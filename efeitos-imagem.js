@@ -6,16 +6,21 @@
    3. Luz pré-calculada (lightmap por vértice): ao ligar, calcula UMA vez quanto do céu cada ponto das construções
       e do chão em volta enxerga (32 direções, com mapas de profundidade). Interiores, beirais, pés de parede e
       vielas ficam com a sombra suave da luz do céu. O cálculo roda aos poucos, sem travar o jogo.
-   Com FSR e SSAO desligados o caminho de desenho é exatamente o de antes. */
+   4. Contorno (site v76): traço escuro na silhueta dos objetos (o pixel da frente quando o vizinho está bem mais longe),
+      some com a distância (a grama e o relevo ao longe não ganham traço). Ligado por padrão (suave).
+   5. Luz dourada (site v76): a força do dourado do sol e do céu (agua-v1226.js / ceu-anime.js lêem window.arcanoLuzDourada).
+   Com FSR, SSAO e contorno desligados o caminho de desenho é exatamente o de antes. */
 (function(){
 'use strict';
 const T=window.THREE;if(!T)return;
 const KEY='arcano.efeitos.v1';
-const cfg={fsr:'0',ssao:'0',luz:'0'};
+const cfg={fsr:'0',ssao:'0',luz:'0',traco:'s',ouro:'n'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}};
 const FSR={'0':1,q:.77,e:.67,d:.5};
 const SSAO={'0':0,s:.75,f:1.25};
+const TRACO={'0':0,s:.68,f:.95},OURO={'0':0,s:.45,n:.75,f:1};
+window.arcanoLuzDourada=OURO[cfg.ouro]!=null?OURO[cfg.ouro]:.75;
 
 function install(){
  const api=window.arcanoWaterV1226;
@@ -52,12 +57,16 @@ void main(){
 
  // composição: oclusão (a imagem interna já está em sRGB)
  const compMat=mk(`
-uniform sampler2D tColor,tAO;uniform float uAO;uniform vec2 uAORes;varying vec2 vUv;
+uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar;uniform vec2 uAORes,uPx;varying vec2 vUv;
+float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
  vec3 c=texture2D(tColor,vUv).rgb;
+ if(uTraco>0.){float d0=texture2D(tDepth,vUv).r;if(d0<.99999){float z0=lz(vUv);
+  float m=max(max(lz(vUv+vec2(uPx.x,0.)),lz(vUv-vec2(uPx.x,0.))),max(lz(vUv+vec2(0.,uPx.y)),lz(vUv-vec2(0.,uPx.y))));
+  float e=smoothstep(.07,.15,(m-z0)/z0)*(1.-smoothstep(45.,110.,z0));c=mix(c,c*vec3(.2,.14,.22),e*uTraco);}}
  if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;c*=ao/9.;}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  {tColor:{value:null},tAO:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()}});
+  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
 
  // FSR 1 · EASU (Edge Adaptive Spatial Upsampling), adaptado do código aberto da AMD (licença MIT)
  const easuMat=mk(`
@@ -133,7 +142,7 @@ void main(){
   if(fs<1&&(!upRT||upRT.width!==W||upRT.height!==H)){if(upRT)upRT.dispose();upRT=rt(W,H,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});}
   return {W,H,w,h};
  }
- const active=()=>GL2&&(FSR[cfg.fsr]<1||SSAO[cfg.ssao]>0);
+ const active=()=>GL2&&(FSR[cfg.fsr]<1||SSAO[cfg.ssao]>0||TRACO[cfg.traco]>0);
 
  // A água do rio copia a tela já desenhada (refração). Com a imagem interna, a cópia sai dela.
   function grab(){
@@ -163,6 +172,7 @@ void main(){
    if(ao>0){const u=aoMat.uniforms;u.tDepth.value=mainRT.depthTexture;u.uProjInv.value.copy(c.projectionMatrixInverse);u.uRes.value.set(S.w,S.h);
     u.uInt.value=ao;u.uP00.value=c.projectionMatrix.elements[0];u.uP11.value=c.projectionMatrix.elements[5];pass(aoMat,aoRT);}
    const cu=compMat.uniforms;cu.tColor.value=mainRT.texture;cu.tAO.value=aoRT.texture;cu.uAO.value=ao>0?1:0;cu.uAORes.value.set(aoRT.width,aoRT.height);
+   {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);cu.uTraco.value=tr;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
    if(fs<1){
     pass(compMat,ldrRT);
     const eu=easuMat.uniforms;eu.tIn.value=ldrRT.texture;eu.uIn.value.set(S.w,S.h);eu.uOut.value.set(S.W,S.H);pass(easuMat,upRT);
@@ -185,16 +195,20 @@ void main(){
     <option value="0">Desligado</option><option value="q">Qualidade (77%)</option><option value="e">Equilibrado (67%)</option><option value="d">Desempenho (50%)</option></select></label>
    <label class="arcano-setting"><span>SSAO · sombra nos cantos e encontros</span><select id="efSsao">
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
+   <label class="arcano-setting"><span>Contorno · traço anime nos objetos</span><select id="efTraco">
+    <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
+   <label class="arcano-setting"><span>Luz dourada de fim de tarde</span><select id="efOuro">
+    <option value="0">Desligada</option><option value="s">Suave</option><option value="n">Normal</option><option value="f">Forte</option></select></label>
    <label class="arcano-setting"><span>Luz pré-calculada (lightmap) nas construções</span><select id="efLuz">
     <option value="0">Desligada</option><option value="1">Ligada</option></select></label>
    <small id="efStatus" style="display:block;opacity:.8;margin-top:4px"></small></div>`;
   const fc=document.getElementById('arcanoQuickForecast');if(fc)panel.insertBefore(det,fc);else panel.appendChild(det);
   const sel=(id,k,fn)=>{const e=document.getElementById(id);e.value=cfg[k];e.addEventListener('change',()=>{cfg[k]=e.value;save();fn&&fn();status();});};
-  sel('efFsr','fsr');sel('efSsao','ssao');sel('efLuz','luz',()=>LM.set(cfg.luz==='1',status));
+  sel('efFsr','fsr');sel('efSsao','ssao');sel('efTraco','traco');sel('efOuro','ouro',()=>{window.arcanoLuzDourada=OURO[cfg.ouro];});sel('efLuz','luz',()=>LM.set(cfg.luz==='1',status));
   status();
  }
  function status(t){const e=document.getElementById('efStatus');if(!e)return;
-  if(!GL2&&(cfg.fsr!=='0'||cfg.ssao!=='0')){e.textContent='FSR e SSAO precisam de WebGL 2, que este aparelho não tem.';return;}
+  if(!GL2&&(cfg.fsr!=='0'||cfg.ssao!=='0'||cfg.traco!=='0')){e.textContent='FSR, SSAO e contorno precisam de WebGL 2, que este aparelho não tem.';return;}
   e.textContent=t||LM.status()||'';}
  ui();
  // calcula depois que o mundo está montado e o jogo começou (com o menu aberto parte do cenário ainda não existe)

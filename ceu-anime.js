@@ -14,7 +14,7 @@ if(!T)return;
 const fragmentShader=`
 precision highp float;
 varying vec3 vSkyDir;
-uniform float uTime,uCoverage,uWind,uSunVisible,uNight,uClock;
+uniform float uTime,uCoverage,uWind,uSunVisible,uNight,uClock,uGold;
 uniform vec3 uSunDir;
 
 // site v69: hash sem seno (Dave Hoskins). O fract(sin(x)*43758.5453) perde precisao nas placas de video de celular e
@@ -47,6 +47,8 @@ void main(){
  vec3 nightTop=vec3(.03,.05,.16),nightHor=vec3(.13,.17,.36);
  float g=pow(clamp(h,0.,1.),.55);
  vec3 skyDay=mix(dayHor,dayTop,g);
+ // luz dourada (site v76): horizonte quente e alto um pouco mais quente
+ skyDay=mix(skyDay,mix(vec3(1.,.85,.64),vec3(.36,.58,.9),g),uGold*.6);
  vec3 skyDusk=mix(mix(duskHor,vec3(.85,.55,.70),smoothstep(.05,.3,h)),duskTop,smoothstep(.15,.85,g));
  skyDusk=mix(skyDusk,duskSun,pow(toSun,6.)*.8*(1.-g));
  vec3 skyNight=mix(nightHor,nightTop,g);
@@ -94,7 +96,7 @@ void main(){
  float sunVis=uSunVisible*(1.-grey*.8);
  float disc=smoothstep(.9988,.9992,toSun);
  float halo=pow(toSun,180.)*.6+pow(toSun,24.)*.22+pow(toSun,5.)*.10*dusk;
- vec3 sunCol=mix(vec3(1.,.97,.86),vec3(1.,.72,.42),dusk);
+ vec3 sunCol=mix(mix(vec3(1.,.97,.86),vec3(1.,.86,.6),uGold),vec3(1.,.72,.42),dusk);
  col+=sunCol*(disc*1.2+halo)*sunVis*smoothstep(-.06,.02,h);
 
  // ---------- Lua (oposta ao sol) com fase crescente ----------
@@ -121,7 +123,7 @@ void main(){
   float mask=smoothstep(threshold,threshold+.035,n);
   // Sombra interna: amostra deslocada na direção do sol.
   float lit=smoothstep(-.02,.06,n-n2+.02);
-  vec3 cLitDay=vec3(1.),cShadeDay=vec3(.70,.80,.95);
+  vec3 cLitDay=mix(vec3(1.),vec3(1.,.9,.74),uGold),cShadeDay=mix(vec3(.70,.80,.95),vec3(.74,.68,.86),uGold*.7);
   vec3 cLitDusk=vec3(1.,.80,.60),cShadeDusk=vec3(.55,.45,.66);
   vec3 cLitNight=vec3(.30,.35,.55),cShadeNight=vec3(.10,.12,.24);
   vec3 cLit=mix(mix(cLitNight,cLitDay,day),cLitDusk,dusk*.9);
@@ -139,14 +141,14 @@ void main(){
 }`;
 
 // Mesma lógica de cor do horizonte, em JS, para tingir a névoa.
-const tmpA=new T.Color(),tmpB=new T.Color(),tmpC=new T.Color();
+const tmpA=new T.Color(),tmpB=new T.Color(),tmpC=new T.Color(),tmpG=new T.Color();
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 function horizonColor(sunY,coverage,out){
  const day=smooth(-.10,.18,sunY);
  const night=1-smooth(-.22,-.02,sunY);
  const dusk=(1-smooth(0,.32,Math.abs(sunY+.02)))*(1-night*.6);
  tmpA.setRGB(.13,.17,.36,T.SRGBColorSpace);
- tmpB.setRGB(.74,.90,1,T.SRGBColorSpace);
+ tmpB.setRGB(.74,.90,1,T.SRGBColorSpace).lerp(tmpG.setRGB(1,.85,.64,T.SRGBColorSpace),(window.arcanoOuro||0)*.6);
  tmpC.setRGB(1,.66,.50,T.SRGBColorSpace);
  out.copy(tmpA).lerp(tmpB,day).lerp(tmpC,dusk*.7);
  const grey=smooth(.55,.95,coverage);
@@ -165,7 +167,7 @@ function install(){
  const old=dome.material,ou=old.uniforms;
  const material=new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,depthTest:true,fog:false,toneMapped:false,
-  uniforms:{uClock:{value:0},uTime:ou.uTime,uCoverage:ou.uCoverage,uWind:ou.uWind,uNight:ou.uNight,
+  uniforms:{uClock:{value:0},uGold:{value:0},uTime:ou.uTime,uCoverage:ou.uCoverage,uWind:ou.uWind,uNight:ou.uNight,
    uSunDir:ou.uSunDir,uSunVisible:ou.uSunVisible},
   vertexShader:old.vertexShader,fragmentShader
  });
@@ -182,7 +184,7 @@ function install(){
  const radius=dome.geometry.boundingSphere?dome.geometry.boundingSphere.radius:
   (dome.geometry.computeBoundingSphere(),dome.geometry.boundingSphere.radius);
  dome.onBeforeRender=function(renderer,sceneRef,camera){
-  material.uniforms.uClock.value=performance.now()/1000;
+  material.uniforms.uClock.value=performance.now()/1000;material.uniforms.uGold.value=window.arcanoOuro||0;
   // O domo original ficava além do alcance da câmera e era cortado,
   // mostrando só o fundo cinza. Agora ele segue a câmera, dentro do alcance.
   if(camera&&camera.isPerspectiveCamera){

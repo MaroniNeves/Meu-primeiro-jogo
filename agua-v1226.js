@@ -278,6 +278,8 @@ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;re
 renderer.shadowMap.type=T.PCFSoftShadowMap;}catch(e){fail(e);return;}
 const ambientSky=new T.HemisphereLight('#fff5e4','#6c8378',1.45);scene.add(ambientSky);
 const light=new T.DirectionalLight('#fff0c8',1.60);light.position.set(-8,13,7);
+// site v76: tons da luz dourada de fim de tarde (sol, céu e chão)
+const OURO_SOL=new T.Color('#ffc27c'),OURO_CEU=new T.Color('#ffdfae'),OURO_CHAO=new T.Color('#8e7654');
 light.castShadow=true;light.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);
 Object.assign(light.shadow.camera,{left:-69,right:69,top:69,bottom:-69,near:.5,far:155});
 light.shadow.bias=-.00035;scene.add(light);scene.add(light.target);
@@ -596,6 +598,11 @@ function updateAtmosphere(dt){
  // Luzes mais baixas: com a soma sol+céu acima de 3x o brilho da textura, pedra e piso estouravam em branco.
  light.intensity=Math.min(1.22,(weatherCfg?weatherCfg.sunPower:2.0)*.50)*dayLight*shade;
  ambientSky.intensity=Math.min(.98,(weatherCfg?weatherCfg.ambientPower:2.1)*.47)*(.30+.70*dayLight);
+ // site v76: luz dourada (Ajustes → Luz dourada; window.arcanoLuzDourada 0..1, padrão .75): o sol e o céu puxam para o
+ // dourado o dia todo, mais forte com o sol baixo; com o tempo fechado quase nada. window.arcanoOuro: força atual (céu)
+ {const G=window.arcanoLuzDourada!=null?window.arcanoLuzDourada:.75,baixo=1-clamp(solar*1.7,0,1),vis=weatherCfg?weatherCfg.sunVisible:1;
+  const k=G*(.5+.5*baixo)*clamp(vis*1.4,0,1)*dayLight;window.arcanoOuro=k;
+  if(weatherCfg){light.color.set(weatherCfg.sun).lerp(OURO_SOL,k);ambientSky.color.set(weatherCfg.ambient).lerp(OURO_CEU,k*.55);ambientSky.groundColor.set(weatherCfg.ground).lerp(OURO_CHAO,k*.45);}}
  renderer.toneMappingExposure=.86+.05*dayLight;
  if(typeof waterM!=='undefined'){
   waterM.uniforms.uSun.value.copy(skySunDir);

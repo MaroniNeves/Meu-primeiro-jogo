@@ -253,6 +253,7 @@ function constroi(api,VM,AM,AT,O,I){
    {tipo:'mansao',w:12.5,d:9,andares:3},{tipo:'jardim',w:8.5,d:9,nome:'Jardim Real'},{tipo:'mansao',w:12,d:9,andares:3},{tipo:'jardim',w:8.5,d:9,nome:'Jardim das Rosas'},{tipo:'mansao',w:12,d:9,andares:3}].map(o=>Object.assign({folga:2.0},o));
   anelLotes({rG:41.6,rc:sp=>41.6+sp.d/2,ry:a=>ryDe(-Math.cos(a),-Math.sin(a)),yb:Y2,faixa:'N2'},N2,[...ALTA.trinch.map(t=>[t,2.7]),...ALTA.mirantes.map(t=>[t,3.0])]);}
  lotes.forEach((l,i)=>{l.v=i;l.seed=1000+i*37;});
+ {let k=0;for(const l of lotes)if(l.tipo==='jardim'&&l.yb==null&&(k++%2===0))l.tipo='patio';}   // site v76: pátios residenciais
  DADOS.predios=lotes;
  const ICONE={taverna:0,armas:1,ferreiro:2,pocoes:3,livraria:4,hotel:5,pousada:5,treino:6,templo:8,academia:9,guilda:10,banco:11,observatorio:12,termas:13,quartel:14,estabulos:15,
   alfaiataria:16,joalheria:17,padaria:18,encantamentos:19,cartografo:20,cha:21};
@@ -307,16 +308,20 @@ function constroi(api,VM,AM,AT,O,I){
    Bd.box('madeira',jw,.05,.08,0,jh*.08,.05,0,{cor:fm});Bd.box('madeira',.05,jh,.08,0,0,.05,0,{cor:fm});
    if(o.venez)for(const s of [-1,1])Bx.box('madeira',jw*.5,jh,.05,s*(jw/2+jw*.27+.06),0,.03,0,{cor:o.venez});
    if(o.flor){Bd.box('madeira',jw+.24,.2,.3,0,-jh/2-.26,.2,0,{cor:pal.madeira});for(let i=0;i<4;i++)Bd.sph('liso',.1,-jw*.36+i*jw*.24,-jh/2-.1,.22,{seg:6,cor:FLOR[(i+Math.floor(Math.abs(x)*3))%FLOR.length]});}
-   if(o.sacada){Bx.box('pedra',jw+.7,.12,.7,0,-jh/2-.12,.38,0,{cor:pal.friso});for(let i=0;i<=6;i++)Bd.box('ferro',.035,.85,.035,-jw/2-.25+i*(jw+.5)/6,-jh/2+.36,.7);Bd.box('ferro',jw+.6,.05,.05,0,-jh/2+.8,.7);for(const s of [-1,1])Bd.box('ferro',.05,.05,.65,s*(jw/2+.28),-jh/2+.8,.4);}
+   if(o.sacada){const L=o.sacadaL||jw+.6,xc=o.sacadaX||0;Bx.box('pedra',L+.12,.12,.72,xc,-jh/2-.12,.38,0,{cor:pal.friso});gradeFerro(Bd,xc-L/2,xc+L/2,.72,-jh/2-.06,.86,.66);maosFrancesas(Bd,[xc-L/2+.22,xc+L/2-.22],-jh/2-.18);}   // site v76: ferro trabalhado
    Bx.pop();Bd.pop();};
   // térreo: janelas nos vãos
   for(const h of furos){if(h.porta)continue;const fi=h.f,yc=F0+(h.y0+h.y1)/2;const [x,z,ry]=fi===0?[h.u,d/2-WT/2,0]:fi===1?[-h.u,-d/2+WT/2,PI]:fi===2?[w/2-WT/2,-h.u,PI/2]:[-w/2+WT/2,h.u,-PI/2];
    janela(x+(fi===2?WT/2:fi===3?-WT/2:0),yc,z+(fi===0?WT/2:fi===1?-WT/2:0),ry,h.w,h.y1-h.y0,{furo:true,venez:h.vit?null:pal.venez,flor:!h.vit&&l.tipo==='simples'&&fi===0});}
   // andares de cima: janelas na face do bloco
   const Rf=mkRng(l.seed+777),florido=['simples','elegante','mansao','pousada','taverna','padaria','cha','hotel','guilda'].includes(l.tipo);
+  // site v76: varanda corrida (mansão, hotel, hospedaria) e sacadas também em tavernas, guilda, padaria, casa de chá... e algumas casas
+  const Rs=mkRng(l.seed+909),corrida=['hotel','pousada'].includes(l.tipo)&&Rs()<.6,extra=['taverna','guilda','padaria','cha','elegante','alfaiataria','joalheria'].includes(l.tipo)||(l.tipo==='simples'&&Rs()<.25);
   for(let a=1;a<nA;a++){const yc=hT+(a-1)*hU+hU*.52+.1,jh=l.tipo==='hotel'?1.6:1.35;
    const nF=Math.max(1,Math.floor(w/2.6)),nL=Math.max(1,Math.floor(d/3.3));
-   for(let k=0;k<nF;k++){const u=-w/2+(k+.5)*w/nF;janela(u,yc,d/2,0,.95,jh,{venez:pal.venez,flor:florido&&(a===1||Rf()<.3)&&Rf()<(l.tipo==='simples'?1:.7),sacada:pal.sacadas&&(a===1||l.tipo==='hotel')&&k%2===(nF>2?1:0)});janela(-u,yc,-d/2,PI,.95,jh,{venez:pal.venez});}
+   const kS=Math.floor(Rs()*nF);
+   for(let k=0;k<nF;k++){const u=-w/2+(k+.5)*w/nF,sac=corrida&&a===1?(k===0?{sacadaL:w-.9,sacadaX:-u}:null):(((pal.sacadas&&(a===1||l.tipo==='hotel')&&k%2===(nF>2?1:0))||(extra&&a===1&&k===kS))&&!(l.tipo==='mansao'&&a===1&&Math.abs(u)<2.7))?{}:null;
+    janela(u,yc,d/2,0,.95,jh,Object.assign({venez:pal.venez,flor:florido&&(a===1||Rf()<.3)&&Rf()<(l.tipo==='simples'?1:.7),sacada:!!sac},sac||{}));janela(-u,yc,-d/2,PI,.95,jh,{venez:pal.venez});}
    for(let k=0;k<nL;k++){const u=-d/2+(k+.5)*d/nL;janela(w/2,yc,-u,PI/2,.9,jh,{venez:pal.venez});janela(-w/2,yc,u,-PI/2,.9,jh,{venez:pal.venez});}}
   // enxaimel nos andares de cima (frechal, montantes, travessas e escoras ligados)
   if(pal.enx&&nA>1)enxaimel(Bx,w,d,hT+.14,topo,pal);
@@ -402,7 +407,7 @@ function constroi(api,VM,AM,AT,O,I){
   if(tp==='estabulos'){for(const s of [-1,1]){const u=s*(w/2-1.1);Bx.box('feno',1.15,.62,.72,u,.31,fz+.75,0);Bx.box('feno',1.15,.62,.72,u+s*.08,.93,fz+.75,.2);const q=Wd(u,fz+.75);O.addBox(Object.assign({x:q.x,z:q.z,hw:.64,hd:.42,rot:l.ry},yr));}
    const tx=-(w/2-3.3);Bx.box('madeira',1.8,.5,.6,tx,.25,fz+.65,0,{cor:pal.madeira});Bx.box('agua',1.6,.04,.44,tx,.47,fz+.65,0);{const q=Wd(tx,fz+.65);O.addBox(Object.assign({x:q.x,z:q.z,hw:.92,hd:.32,rot:l.ry},yr));}}
   if(tp==='mansao'){piso(fz,fz+1.9,2.1);for(const s of [-1,1])coluna(s*1.6,fz+1.45,hT-F0+.02,.2,F0);Bx.box('pedra',4.0,.26,1.9,0,hT+.13,fz+.95,0,{cor:cP});
-   for(let i=0;i<=8;i++)Bd.box('ferro',.035,.8,.035,-1.9+i*3.8/8,hT+.66,fz+1.8);Bd.box('ferro',3.9,.05,.05,0,hT+1.06,fz+1.8);for(const s of [-1,1])Bd.box('ferro',.05,.05,1.6,s*1.95,hT+1.06,fz+1.0);}}
+   gradeFerro(Bd,-1.92,1.92,fz+1.82,hT+.26,.82,1.62);}}   // site v76: ferro trabalhado no balcão do pórtico
  // ---------- vida nas fachadas (site v75): hera nas quinas, glicínia sobre a porta, vasos, floreiras e mercadorias das lojas ----------
  const VERDES=['#4f8f3e','#3c7234','#6aa84a','#58964a','#2f6430','#7cb84e','#457f38'].map(h=>new T.Color(h)),ROXOS=['#9b7fd6','#b59be8','#8566c4','#c9b2f0'].map(h=>new T.Color(h));
  const ICO=new T.IcosahedronGeometry(1,0),FOLHA=new T.OctahedronGeometry(1,0),CONE=new T.ConeGeometry(1,1,6),TERRA=new T.Color('#b5603c'),PAO=new T.Color('#c8893e'),CAIXA=new T.Color('#9a7650'),CINTA=new T.Color('#3a3530');
@@ -454,6 +459,69 @@ function constroi(api,VM,AM,AT,O,I){
     if((tp==='padaria'||tp==='cha')&&w>8){const cx=w/2-1.2,cz=fz+1.7;carrinho(Bd,cx,cz,PI/2+(Rv()-.5)*.3,0,bens,Rv);const q=Wd(cx,cz);O.addBox(Object.assign({x:q.x,z:q.z,hw:.6,hd:.85,rot:l.ry},yr||{}));}}}
   // casas: barril ou caixotes encostados (cara de lugar habitado)
   else if((tp==='simples'||tp==='elegante')&&Rv()<.35){const s=px>0?-1:1,xx=s*(w/2-.55);if(Math.abs(xx-px)>pw/2+.9){if(Rv()<.5)barril(Bd,xx,fz+.4);else{caixote(Bd,xx,fz+.36,0,(Rv()-.5)*.4,null,Rv);saco(Bd,xx-s*.55,fz+.4,0,Rv);}const q=Wd(xx-s*.2,fz+.4);O.addBox(Object.assign({x:q.x,z:q.z,hw:.55,hd:.34,rot:l.ry},yr||{}));}}}
+
+ // ---------- ferro trabalhado, arcos dos becos, varais e pátios (site v76) ----------
+ const ANEL=new T.TorusGeometry(.1,.013,3,12),MEIO=new T.TorusGeometry(.085,.013,3,8,PI);
+ const PANOS=['#f4efe6','#cfe0ee','#f2c9d4','#f3e2a6','#cfe3c4','#e8d2ee','#ffffff','#f0b9a0'].map(h=>new T.Color(h));
+ // grade de sacada: corrimão, travessa de baixo, pilares com pinha nas pontas, argolas e "S" alternados, retorno até a parede
+ function gradeFerro(B,x0,x1,z,y0,h,fundo){const L=x1-x0;B.box('ferro',L+.06,.05,.05,(x0+x1)/2,y0+h,z);B.box('ferro',L,.035,.035,(x0+x1)/2,y0+.06,z);
+  for(const x of [x0,x1]){B.box('ferro',.05,h,.05,x,y0+h/2,z);B.sph('ferro',.045,x,y0+h+.06,z,{seg:6});
+   B.box('ferro',.04,.04,fundo,x,y0+h,z-fundo/2);B.box('ferro',.03,.03,fundo,x,y0+.06,z-fundo/2);B.add('ferro',ANEL,x,y0+h*.5,z-fundo/2,PI/2,{manter:true});}
+  const n=Math.max(2,Math.round(L/.3));for(let i=0;i<n;i++){const xc=x0+(i+.5)*L/n,ym=y0+h*.52;
+   if(i%2===0){B.add('ferro',ANEL,xc,ym,z,0,{manter:true});B.box('ferro',.022,h*.5-.12,.022,xc,y0+.06+(h*.5-.12)/2,z);B.box('ferro',.022,h*.5-.16,.022,xc,ym+.1+(h*.5-.16)/2,z);}
+   else{B.add('ferro',MEIO,xc,ym+.085,z,0,{rz:-PI/2,manter:true});B.add('ferro',MEIO,xc,ym-.085,z,0,{rz:PI/2,manter:true});B.box('ferro',.022,h-.12,.022,xc+L/n/2,y0+.06+(h-.12)/2,z);}}}
+ // mãos-francesas (suportes curvos) sob a laje da sacada
+ function maosFrancesas(B,xs,ySlab){for(const x of xs){B.barra('ferro',[x,ySlab-.5,.03],[x,ySlab-.03,.52],.022);B.box('ferro',.03,.03,.5,x,ySlab-.03,.27);B.add('ferro',ANEL,x,ySlab-.24,.2,PI/2,{manter:true});}}
+ // arco de pedra sobre um beco (W = vão + o que entra nas paredes), com fecho, lanterna e às vezes hera/glicínia
+ function arcoBeco(B,Bd2,x,y,z,ry,W,R){const yS=2.55,raio=W/2,yT=yS+raio+.5,c1=cor('#d9c9ad'),c2=cor('#e8dbc0');B.push(x,y,z,ry);Bd2.push(x,y,z,ry);
+  {const sh=new T.Shape();sh.moveTo(-W/2,yS);sh.lineTo(-W/2,yT);sh.lineTo(W/2,yT);sh.lineTo(W/2,yS);sh.absarc(0,yS,raio,0,PI,false);
+   const g=new T.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:false,curveSegments:10});g.translate(0,0,-.25);B.add('pedra',g,0,0,0,0,{cor:c1});}
+  B.box('pedra',W+.12,.14,.6,0,yT+.07,0,0,{cor:c2});B.box('pedra',.36,.52,.6,0,yS+raio+.08,0,0,{cor:c2});
+  for(const s of [-1,1])B.box('pedra',.3,.16,.58,s*(W/2-.15),yS-.08,0,0,{cor:c2});   // impostas
+  Bd2.barra('ferro',[0,yS+raio-.18,0],[0,yS+raio-.5,0],.012);Bd2.box('ferro',.3,.05,.3,0,yS+raio-.52,0);Bd2.box('lanterna',.22,.3,.22,0,yS+raio-.7,0);Bd2.box('ferro',.26,.04,.26,0,yS+raio-.87,0);
+  if(R()<.45){const roxo=R()<.4;for(let x=-W/2;x<=W/2;x+=.18){const r=.09+R()*.07;Bd2.add('liso',FOLHA,x,yT+.18+R()*.1,(R()-.5)*.5,R()*6.3,{sx:r,sy:r*.7,sz:r,rx:(R()-.5)*.8,cor:VERDES[Math.floor(R()*VERDES.length)],manter:true});
+    if(Math.abs(x)>W/2-.6||R()<.25){const comp=.3+R()*.9;for(let yy=yT;yy>yT-comp;yy-=.17){const rr=.08+R()*.06,lado=R()<.5?-.3:.3;Bd2.add('liso',FOLHA,x+(R()-.5)*.1,yy,lado,R()*6.3,{sx:rr,sy:rr*.8,sz:rr*.35,cor:roxo&&R()<.5?ROXOS[Math.floor(R()*ROXOS.length)]:VERDES[Math.floor(R()*VERDES.length)],manter:true});}}}}
+  B.pop();Bd2.pop();}
+ // varal atravessando o beco (corda levemente caída e roupas penduradas)
+ function varal(B,x,y,z,ry,L,R){B.push(x,y,z,ry);B.barra('liso',[-L/2,0,0],[L/2,-.12,0],.012,{cor:cor('#d8c8a8')});
+  const n=Math.max(2,Math.floor(L/.5));for(let i=0;i<n;i++){const t=(i+.6)/(n+.2),xx=-L/2+t*L,hh=.4+R()*.35,ww=.3+R()*.28,yc=-.12*t;
+   B.box('liso',ww,hh,.02,xx,yc-hh/2-.04,0,(R()-.5)*.25,{cor:PANOS[Math.floor(R()*PANOS.length)]});B.box('madeira',.03,.07,.03,xx-ww*.3,yc-.02,0,0,{cor:cor('#8a6a4a')});B.box('madeira',.03,.07,.03,xx+ww*.3,yc-.02,0,0,{cor:cor('#8a6a4a')});}
+  B.pop();}
+ // pátio residencial: piso de lajes, muros com capeamento, portão em arco na frente, chafariz com a moça do jarro, vasos, banco e varal
+ function patio(l,Bx){const w=l.w,d=l.d,yb=l.yb??FY,Bd=BdDe(l),R=mkRng(l.seed+55),cP=cor('#d6c6aa'),cF=cor('#e6d8be'),H=2.7,E=.3,sj=[yb,yb+1.5,.62];
+  const c=Math.cos(l.ry),sn=Math.sin(l.ry),Wd=(lx,lz)=>({x:l.x+lx*c+lz*sn,z:l.z-lx*sn+lz*c});
+  Bx.push(l.x,yb,l.z,l.ry,true);Bd.push(l.x,yb,l.z,l.ry,true);
+  {const g=new T.PlaneGeometry(w-.3,d-.3);g.rotateX(-PI/2);Bx.add('praca',g,0,.05,0,0);}
+  for(const s of [-1,1]){Bx.box('pedra',E,H,d,s*(w/2-E/2),H/2,0,0,{cor:cP,sujo:sj});Bx.box('guia',E+.12,.1,d+.06,s*(w/2-E/2),H+.05,0,0,{cor:cF});}
+  Bx.box('pedra',w-2*E,H,E,0,H/2,-d/2+E/2,0,{cor:cP,sujo:sj});Bx.box('guia',w-2*E+.1,.1,E+.12,0,H+.05,-d/2+E/2,0,{cor:cF});
+  const GW=2.2,yS=2.25;
+  {const sh=new T.Shape();sh.moveTo(-w/2,0);sh.lineTo(-GW/2,0);sh.lineTo(-GW/2,yS);sh.absarc(0,yS,GW/2,PI,0,true);sh.lineTo(GW/2,0);sh.lineTo(w/2,0);sh.lineTo(w/2,H+.5);sh.lineTo(-w/2,H+.5);sh.lineTo(-w/2,0);
+   const g=new T.ExtrudeGeometry(sh,{depth:E+.06,bevelEnabled:false,curveSegments:12});g.translate(0,0,d/2-E-.03);Bx.add('pedra',g,0,0,0,0,{cor:cP,sujo:sj});
+   Bx.box('guia',w+.1,.12,E+.2,0,H+.56,d/2-E/2,0,{cor:cF});Bx.box('pedra',.42,.5,E+.16,0,yS+GW/2+.08,d/2-E/2,0,{cor:cF});
+   Bd.barra('ferro',[0,yS+GW/2-.15,d/2-E/2],[0,yS+GW/2-.42,d/2-E/2],.012);Bd.box('lanterna',.22,.3,.22,0,yS+GW/2-.6,d/2-E/2);}
+  // chafariz com estátua: bacia octogonal, coluna e a moça com o jarro (o fio d'água cai na bacia)
+  {const mr=cor('#ece6da'),y0=1.05;Bx.cyl('pedra',1.15,1.2,.55,0,0,0,8,{cor:mr});Bx.cyl('agua',1.0,1.0,.04,0,.45,0,8);Bx.cyl('pedra',.28,.36,.75,0,.3,0,10,{cor:mr});
+   {const v=new T.LatheGeometry([[0,0],[.34,0],[.33,.08],[.26,.42],[.19,.74],[.14,.9],[.16,1.0],[.2,1.1],[.21,1.17],[.14,1.24],[.07,1.28],[0,1.29]].map(p=>new T.Vector2(p[0],p[1])),16);Bx.add('liso',v,0,y0,0,0,{cor:mr});}
+   Bx.add('liso',new T.CylinderGeometry(.05,.06,.12,8),0,y0+1.33,0,0,{cor:mr});Bx.sph('liso',.12,0,y0+1.48,.01,{cor:mr,seg:12});Bx.sph('liso',.1,0,y0+1.52,-.06,{cor:mr,seg:8,sx:1,sy:.9,sz:1.1});Bx.sph('liso',.065,0,y0+1.62,-.1,{cor:mr,seg:8});
+   Bx.barra('liso',[.18,y0+1.16,0],[.3,y0+1.36,.02],.04,{cor:mr});Bx.barra('liso',[-.18,y0+1.16,0],[-.24,y0+.9,.06],.038,{cor:mr});Bx.barra('liso',[-.24,y0+.9,.06],[-.16,y0+.66,.12],.034,{cor:mr});
+   {const j=new T.LatheGeometry([[0,0],[.08,0],[.12,.08],[.13,.16],[.09,.25],[.05,.29],[.06,.34],[0,.34]].map(p=>new T.Vector2(p[0],p[1])),12);Bx.add('liso',j,.3,y0+1.32,.04,0,{rz:-1.1,cor:mr});}
+   Bx.barra('agua',[.62,y0+1.42,.05],[.74,y0+.95,.08],.016);Bx.barra('agua',[.74,y0+.95,.08],[.8,.47,.1],.016);
+   const q=Wd(0,0);O.addCircle(q.x,q.z,1.25);}
+  for(const [vx,vz] of [[-w/2+.65,-d/2+.65],[w/2-.65,-d/2+.65],[-w/2+.65,d/2-1.0],[w/2-.65,d/2-1.0]]){vaso(Bd,vx,vz,R);const q=Wd(vx,vz);O.addCircle(q.x,q.z,.3);}
+  varal(Bd,0,2.35,-d/4,0,w-2*E-.06,R);
+  Bx.pop();Bd.pop();
+  {const q=Wd(0,-d/2+.75);bancos.push({x:q.x,z:q.z,ry:l.ry});}
+  for(const s of [-1,1]){const q=Wd(s*(w/2-E/2),0);O.addBox({x:q.x,z:q.z,hw:E/2+.02,hd:d/2,rot:l.ry});const q2=Wd(s*(w/2+GW/2)/2,d/2-E/2);O.addBox({x:q2.x,z:q2.z,hw:(w/2-GW/2)/2,hd:E/2+.03,rot:l.ry});}
+  {const q=Wd(0,-d/2+E/2);O.addBox({x:q.x,z:q.z,hw:w/2,hd:E/2+.02,rot:l.ry});}
+}
+ // depois dos prédios: arco ou varal nos becos entre vizinhos da mesma fileira (frentes alinhadas)
+ function becos(){const FR={A:FAIXA.A.f,B:FAIXA.B.f,C:FAIXA.C.f,N2:41.6},PRED=l=>!['jardim','terraco','forja','patio','treino'].includes(l.tipo);let nA=0,nV=0;const lista=[];
+  for(let i=0;i+1<lotes.length;i++){const a=lotes[i],b=lotes[i+1];if(a.setor!==b.setor||a.faixa!==b.faixa||!(a.faixa in FR)||!PRED(a)||!PRED(b))continue;
+   const Rf=FR[a.faixa],e0=a.a+(a.w/2)/Rf,e1=b.a-(b.w/2)/Rf,gap=dAng(e1,e0)*Rf;if(gap<1.05||gap>4.6)continue;
+   const R=mkRng(a.seed*7+3),ag=e0+dAng(e1,e0)/2,dentro=a.faixa!=='B',fd=dentro?1:-1,ry=dentro?ryDe(-Math.cos(ag),-Math.sin(ag)):ryDe(Math.cos(ag),Math.sin(ag)),yb=a.yb??FY;
+   if(gap<=3.6&&R()<.6){const q=P(Rf+fd*.25,ag);arcoBeco(BxEm(q.x,q.z),BdEm(q.x,q.z),q.x,yb,q.z,ry,gap+.5,R);nA++;lista.push({x:+q.x.toFixed(2),z:+q.z.toFixed(2),ry:+ry.toFixed(3),y:yb});}
+   else if((a.andares||2)>1&&(b.andares||2)>1&&R()<.6){const q=P(Rf+fd*1.1,ag);varal(BdEm(q.x,q.z),q.x,yb+4.9+R()*.6,q.z,ry,gap+.3,R);nV++;}}
+  DADOS.becos={arcos:nA,varais:nV,lista};}
 
  function toldoGeo(w,L,qd){const g=new T.PlaneGeometry(w,L,1,1);g.rotateX(-PI/2+.42);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/.6,uv.getY(i));
   // frente (franja) do toldo
@@ -795,7 +863,8 @@ function constroi(api,VM,AM,AT,O,I){
   for(const l of lotes){const c=Math.cos(l.ry),s=Math.sin(l.ry),dx=x-l.x,dz=z-l.z,lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<l.w/2+.5&&Math.abs(lz)<l.d/2+.5)return false;}
   return true;};
  // prédios e extensões dos lotes primeiro (os postes e bancos precisam saber onde ficam as portas)
- for(const l of lotes){try{if(l.tipo==='forja')forjaAberta(l,BxDe(l));else if(l.tipo==='terraco')terraco(l,BxDe(l));else if(l.tipo==='jardim')jardim(l,BxDe(l));else predio(l,BxDe(l));}catch(e){console.warn('[Cidade] prédio',l.nome||l.tipo,e);}}
+ for(const l of lotes){try{if(l.tipo==='forja')forjaAberta(l,BxDe(l));else if(l.tipo==='terraco')terraco(l,BxDe(l));else if(l.tipo==='jardim')jardim(l,BxDe(l));else if(l.tipo==='patio')patio(l,BxDe(l));else predio(l,BxDe(l));}catch(e){console.warn('[Cidade] prédio',l.nome||l.tipo,e);}}
+ try{becos();}catch(e){console.warn('[Cidade] becos',e);}
  // postes: alameda (lado das casas), Rua do Comércio (dos dois lados, alternando), Rua da Muralha (lado de dentro), ruas radiais
  const fila=(r,passo,fase)=>{const n=Math.round(TAU*r/passo);for(let i=0;i<n;i++){const a=(i+fase)/n*TAU,q=P(r,a);if(livreEm(q.x,q.z))poste(q.x,q.z);}};
  fila(RUA.alameda[1]+.6,17,.25);fila(RUA.comercio[0]-.55,19,.0);fila(RUA.comercio[1]+.55,19,.5);fila(RUA.muralha[0]-.55,21,.3);
