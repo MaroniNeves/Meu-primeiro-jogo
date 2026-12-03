@@ -109,6 +109,7 @@ function install(){
   const ease=t=>{t=Math.max(0,Math.min(1,(Math.abs(t)-7)/18));return t*t*(3-2*t);};
   const mz=x=>(A1*Math.sin(x*f1)+A2*Math.sin(x*f2))*ease(x),cx=z=>(B1*Math.sin(z*g1)+B2*Math.sin(z*g2))*ease(z);
   const main=[];for(let x=-50;x<=site.conn+.1;x+=4)main.push({x,z:mz(x)});
+  {const e=main[main.length-1],e2=main[main.length-2];site.fim=ctx.W(e.x,e.z);site.fimAntes=ctx.W(e2.x,e2.z);}   // fim da estrada (túnel da Cidade Aurora)
   const cross=[];for(let z=-28;z<=28.1;z+=4)cross.push({x:cx(z),z});
   const branches=[];
   for(let i=0;i<3;i++){const sgn=i%2?1:-1,x0=(sgn*(10+R()*20))*(R()<.5?1:-1),a0=sgn*(1.0+R()*1.1),len=15+R()*10;let px=x0,pz=mz(x0),ang=a0;const pts=[{x:px,z:pz}];
@@ -257,6 +258,7 @@ function install(){
  }
  VM.startAnim();
  casasInteracao();
+ window.arcanoVilasProntas=true;   // a Cidade Aurora (cidade-aurora.js) espera as vilas para usar os materiais e o sorteio delas
  console.info('[Vilas] 6 vilas e '+CAMPS.length+' acampamentos montados');
 }
 /* ---- portas e janelas das casas novas: chão interno, tecla E / botão, animação ---- */
@@ -265,13 +267,14 @@ function casasInteracao(){
  const api=window.arcanoWaterV1226,inv=new Map(),tmp=new T.Vector3();
  const refresh=()=>{list.length=0;list.push(...(window.arcanoCasasJogo||[]),...(window.arcanoSalasVilas||[]));for(const h of list){h.updateWorldMatrix(true,false);inv.set(h,h.matrixWorld.clone().invert());}};refresh();setInterval(refresh,2000);
  // chão de dentro da casa (e degrau da porta) para o personagem andar no piso, não no terreno
- (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{for(const h of list){const f=h.userData.floor;tmp.set(x,0,z).applyMatrix4(inv.get(h));
+ // site v71: descarta antes as casas longe do ponto (com a cidade são ~170 casas; antes cada consulta girava todas)
+ (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{for(const h of list){const he=h.matrixWorld.elements;if(Math.abs(he[12]-x)>24||Math.abs(he[14]-z)>24)continue;const f=h.userData.floor;tmp.set(x,0,z).applyMatrix4(inv.get(h));
    for(const rm of h.userData.rooms)if(Math.abs(tmp.x-rm.x)<rm.hw+.2&&Math.abs(tmp.z-rm.z)<rm.hd+.2)return h.matrixWorld.elements[13]+rm.y;
    const st=f.step;if(tmp.x>st.x0&&tmp.x<st.x1&&tmp.z>st.z0&&tmp.z<st.z1)return h.matrixWorld.elements[13]+f.y*.55;}return null;});
  // câmera: com o personagem dentro de uma sala, a câmera fica dentro dela; de fora, não atravessa a parede
  const lf=new T.Vector3(),lc=new T.Vector3();
  const inRoom=(h,p,pad)=>{for(const rm of h.userData.rooms){if(Math.abs(p.x-rm.x)<rm.hw+pad&&Math.abs(p.z-rm.z)<rm.hd+pad&&p.y>rm.y-.6&&p.y<rm.top+1.2)return rm;}return null;};
- window.arcanoCameraLimit=(focus,cam)=>{for(const h of list){const iv=inv.get(h);if(!iv)continue;lf.copy(focus).applyMatrix4(iv);if(Math.abs(lf.x)>40||Math.abs(lf.z)>40)continue;lc.copy(cam).applyMatrix4(iv);
+ window.arcanoCameraLimit=(focus,cam)=>{for(const h of list){const he=h.matrixWorld.elements;if(Math.abs(he[12]-focus.x)>40||Math.abs(he[14]-focus.z)>40)continue;const iv=inv.get(h);if(!iv)continue;lf.copy(focus).applyMatrix4(iv);if(Math.abs(lf.x)>40||Math.abs(lf.z)>40)continue;lc.copy(cam).applyMatrix4(iv);
    const rm=inRoom(h,lf,.1);
    if(rm){const y0=0;lc.x=Math.max(rm.x-rm.hw+.15,Math.min(rm.x+rm.hw-.15,lc.x));lc.z=Math.max(rm.z-rm.hd+.15,Math.min(rm.z+rm.hd-.15,lc.z));lc.y=Math.max(rm.y+.35,Math.min(rm.top-.15,lc.y));cam.copy(lc.applyMatrix4(h.matrixWorld));return true;}
    const rc=inRoom(h,lc,.35);if(rc){let lo=0,hi=1;const a=lf.clone(),b=lc.clone();for(let k=0;k<18;k++){const m=(lo+hi)/2,q=a.clone().lerp(b,m);inRoom(h,q,.35)?hi=m:lo=m;}lc.copy(a.lerp(b,lo));cam.copy(lc.applyMatrix4(h.matrixWorld));return true;}}

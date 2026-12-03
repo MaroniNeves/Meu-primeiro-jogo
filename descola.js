@@ -197,7 +197,7 @@ window.arcanoDescola={run:agenda,relatorio:null};
 let tent=0;
 function espera(){if(/[?&]semdescola/.test(location.search))return;   // teste: medir sem a correção
  const api=window.arcanoWaterV1226,S=api&&api.scene;
- const pronto=S&&window.arcanoCastle&&window.arcanoVilas&&window.arcanoSalasVilas&&S.getObjectByName('Vila da Montanha · casas')&&S.getObjectByName('Capitania · andar de cima');
+ const pronto=S&&window.arcanoCastle&&window.arcanoVilas&&window.arcanoSalasVilas&&S.getObjectByName('Vila da Montanha · casas')&&S.getObjectByName('Capitania · andar de cima')&&window.arcanoCidadePronta;   // site v71: espera a Cidade Aurora
  if(!pronto&&tent++<90){setTimeout(espera,1000);return;}
  if(!S){return;}
  setTimeout(()=>agenda(),3000);}

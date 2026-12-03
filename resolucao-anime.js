@@ -124,6 +124,8 @@ window.arcanoObstacles={
    }
   }
   for(const b of boxes){
+   // site v71: descarte barato antes do seno/cosseno (com a Cidade Aurora são milhares de caixas); |dx| ≤ hw+hd dentro da caixa girada
+   {const e=b.hw+b.hd+pr;if(Math.abs(tx-b.x)>e||Math.abs(tz-b.z)>e)continue;}
    if(b.enabled&&!b.enabled())continue;
    if(outY(b))continue;
    const cs=Math.cos(b.rot||0),sn=Math.sin(b.rot||0);

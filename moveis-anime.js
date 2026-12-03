@@ -393,5 +393,8 @@ function sala(g,o){const n0=g.children.length,tema=salaBase(g,o);
   for(let it=0;it<3;it++)for(let i=0;i<gr.length;i++)for(let j=gr.length-1;j>i;j--)if(gr[i].clone().expandByScalar(.08).intersectsBox(gr[j])){gr[i].union(gr[j]);gr.splice(j,1);}
   for(const b of gr){const hw=(b.max.x-b.min.x)/2,hd=(b.max.z-b.min.z)/2;if(hw*hd<.02)continue;o.colisores.push({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,hw:hw+.04,hd:hd+.04});}}
  return tema;}
-window.arcanoMoveis={sala,pisoDe,temaDe,armario,lampiao,cama,mesa,cadeira,estante,bau,lareira,barril,vaso,lambri,get M(){if(!M)materiais();return M;}};
+// site v71: a Cidade Aurora (cidade-aurora.js) monta tavernas, lojas e hotéis com estas peças também
+window.arcanoMoveis={sala,pisoDe,temaDe,armario,lampiao,cama,mesa,cadeira,estante,bau,lareira,barril,vaso,lambri,
+ prateleira,quadro,banco,mesaLonga,ervas,saco,caixote,bancada,painelFerramentas,tabuasEncostadas,cavalete,escrivaninha,poltrona,balcao,
+ barrilDeitado,mesaRedonda,banquinho,estanteFrascos,almofariz,estanteTecidos,manequim,mesaCorte,rng,get M(){if(!M)materiais();return M;}};
 })();

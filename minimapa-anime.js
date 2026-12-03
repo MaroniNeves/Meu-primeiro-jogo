@@ -19,7 +19,19 @@ const title=dialog&&dialog.querySelector('h2');if(title)title.textContent='Mapa 
 
 const RES=640;
 const base=document.createElement('canvas');base.width=base.height=RES;
-let ready=false,info=null;
+let ready=false,info=null,MAPA=null,cidadeOk=false;
+// Site v71: a Cidade Aurora (cidade-aurora.js) desenha ruas, praças e prédios por cima do fundo quando fica pronta
+function desenhaCidade(){const Cd=window.arcanoCidade;if(!Cd||!MAPA||!ready||cidadeOk)return false;cidadeOk=true;const g=base.getContext('2d'),{x0,z0,step,C}=MAPA,D=Cd.dados;
+ const px=(x,z)=>[(x-x0)/step,(z-z0)/step],[cx,cy]=px(C.x,C.z);
+ g.save();g.fillStyle='rgba(120,108,96,.85)';for(const r of D.ruas){if(r.tipo!=='anel')continue;g.beginPath();g.arc(cx,cy,r.r1/step,0,6.2832);g.arc(cx,cy,r.r0/step,0,6.2832,true);g.fill();}
+ g.strokeStyle='rgba(120,108,96,.85)';for(const r of D.ruas){if(r.tipo!=='radial')continue;const a=r.a*Math.PI/180;g.lineWidth=(r.a===90?10:6)/step;g.beginPath();g.moveTo(cx+Math.cos(a)*75/step,cy+Math.sin(a)*75/step);g.lineTo(cx+Math.cos(a)*124/step,cy+Math.sin(a)*124/step);g.stroke();}
+ g.fillStyle='#efe6d2';for(const q of D.pracas){const [a,b]=px(q.x,q.z);g.beginPath();g.arc(a,b,q.R/step,0,6.2832);g.fill();}
+ const COR={simples:'#c4683f',elegante:'#56708a',taverna:'#d39a3a',hotel:'#8a5aa8',pousada:'#9a6ab0',pocoes:'#7a4fb0',livraria:'#3f8a5a',ferreiro:'#5a5048',armas:'#6a6460',treino:'#7a6a5a',jardim:'#5a9a48',terraco:'#a8824a',forja:'#5a5048'};
+ for(const l of D.predios){const [a,b]=px(l.x,l.z);g.save();g.translate(a,b);g.rotate(-l.ry);g.fillStyle=COR[l.tipo]||'#b5523e';g.fillRect(-l.w/2/step,-l.d/2/step,l.w/step,l.d/step);if(l.tipo!=='jardim'){g.strokeStyle='rgba(40,28,20,.7)';g.lineWidth=.8;g.strokeRect(-l.w/2/step,-l.d/2/step,l.w/step,l.d/step);}g.restore();}
+ g.fillStyle='#5be0c8';for(const q of D.portais){const [a,b]=px(q.x,q.z);g.beginPath();g.arc(a,b,3,0,6.2832);g.fill();if(q.destino){const [c2,d2]=px(q.destino.x,q.destino.z);g.beginPath();g.arc(c2,d2,3,0,6.2832);g.fill();}}
+ g.fillStyle='#3a3530';for(const t of D.tuneis){const [a,b]=px(t.dentro.x,t.dentro.z),[c2,d2]=px(t.fora.x,t.fora.z);g.strokeStyle='#8a8478';g.lineWidth=4.5/step;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d2);g.stroke();}
+ g.restore();return true;}
+window.arcanoMinimapaCidade=desenhaCidade;
 
 function build(){
  const isl=window.arcanoIsland,height=window.arcanoIslandHeight,api=window.arcanoWaterV1226;
@@ -27,7 +39,7 @@ function build(){
  // Espera a floresta da ilha (até ~30 s) para desenhar as árvores também.
  if(!isl.forest&&(build.tries=(build.tries||0)+1)<60){info=isl;setTimeout(build,500);return;}
  info=isl;
- const C=isl.center,R=isl.radius,x0=C.x-R,z0=C.z-R,step=2*R/RES;
+ const C=isl.center,R=isl.radius,x0=C.x-R,z0=C.z-R,step=2*R/RES;MAPA={x0,z0,step,C};
  const g=base.getContext('2d'),img=g.createImageData(RES,RES),d=img.data;
  const water=(x,z)=>{
   const inner=Math.abs(x)<64&&Math.abs(z)<50;
@@ -91,7 +103,7 @@ function build(){
    for(const p of V.pads){const [px,py]=toPx(p.x,p.z),s=Math.max(3,p.w/step);g.save();g.translate(px,py);g.rotate(-p.rot);g.fillStyle='#b5523e';g.fillRect(-s/2,-s/2,s,s*.8);g.strokeStyle='#4a2a1a';g.lineWidth=1;g.strokeRect(-s/2,-s/2,s,s*.8);g.restore();}
    if(V.peakPad){const [px,py]=toPx(V.peakPad.x,V.peakPad.z);g.fillStyle='#3f9a7a';g.beginPath();g.arc(px,py,4,0,6.3);g.fill();}
   }
-  ready=true;
+  ready=true;desenhaCidade();
  }
  chunk();
 }
@@ -169,6 +181,8 @@ big.addEventListener('click',e=>{
   ['Castelo',()=>{const s=window.arcanoCastleSite;return s?[s.x,s.z+31]:null;}],
   ['Jardim',()=>{const s=window.arcanoCastleSite;return s?[s.x+9,s.z+20]:null;}],
   ['Chafariz',()=>{const s=window.arcanoCastleSite;return s?[s.x+9,s.z+88]:null;}],
+  // Cidade Aurora (site v71): cai na frente da porta
+  ...[['Taverna','Taverna do Javali Dourado'],['Ferreiro','Forja do Martelo'],['Armaria','Armaria Aurora'],['Poções','Elixires da Aurora'],['Hotel','Hotel Aurora'],['Livraria','Livraria Arcana'],['Treino','Sala de Treinamento']].map(([n,nome])=>[n,()=>{const l=window.arcanoCidade&&window.arcanoCidade.lotes.find(q=>q.nome===nome&&q.porta);return l?[l.porta.x,l.porta.z]:null;}]),
   ['Portão sul',()=>{const i=info;return i?[i.center.x,i.center.z+i.cityRadius+8]:null;}],
   ['Lago',()=>{const l=info&&info.lake;return l?[l.x+l.rx+6,l.z]:null;}],
   ['Nascente',()=>{const s=info&&info.streams&&info.streams[0].pts[0];return s?[s.x+7,s.z+7]:null;}],

@@ -1005,6 +1005,10 @@ function install(){
   const towerAngles=[];for(let i=0;i<10;i++)towerAngles.push(GATE_A+Math.PI/10+i*(2*Math.PI-Math.PI/5)/9);
   // Paredão em segmentos.
   const segLen=4,count=Math.floor(2*Math.PI*CITY_R/segLen),H=WALL_H+BASE;
+  // Site v71: passagens (túneis) pela muralha no fim das estradas das seis vilas (vilas-mundo.js). Saem os trechos com
+  // centro a menos de 5 m do eixo do túnel; a Cidade Aurora (cidade-aurora.js) fecha a fresta com a parede do túnel.
+  const TUNEIS=[['moinho',192.3],['lenhadores',225],['mediterranea',245.5],['nordica',270],['oriental',315],['cogumelos',352.9]].map(([id,g])=>({id,a:g*Math.PI/180,del:[]}));
+  const naFresta=a=>TUNEIS.find(t=>ang(a,t.a)*CITY_R<5);
   const wallGeo=boxUV(new T.BoxGeometry(segLen*1.04,H,THK),segLen,H,THK,3.2);
   const walls=new T.InstancedMesh(wallGeo,wallMat,count);walls.name='Muralha de Aurora';
   const merlonGeo=boxUV(new T.BoxGeometry(1.3,1.7,.9),1.3,1.7,.9,3.2);
@@ -1015,6 +1019,7 @@ function install(){
   for(let i=0;i<count;i++){
    const a=(i+.5)/count*Math.PI*2;
    if(ang(a,GATE_A)<GATE_HALF+.02)continue;
+   {const t=naFresta(a);if(t){t.del.push(a);continue;}}
    const rot=-a+Math.PI/2,x=C.x+Math.cos(a)*CITY_R,z=C.z+Math.sin(a)*CITY_R;
    M4.compose(P.set(x,CITY_Y-BASE+H/2,z),Q.setFromEuler(E.set(0,rot,0)),S);walls.setMatrixAt(wi++,M4);
    for(const k of [-.25,.25]){
@@ -1026,6 +1031,9 @@ function install(){
    if(O)O.addBox({x,z,hw:segLen*.52,hd:THK/2,rot});
   }
   walls.count=wi;merlons.count=mi;parapet.count=pi;
+  // bordas de cada fresta: do fim do trecho que ficou de um lado ao começo do outro (trechos de segLen*1,04 centrados em a)
+  window.arcanoMuralhaTuneis=TUNEIS.map(t=>{const lo=Math.min(...t.del),hi=Math.max(...t.del),meia=segLen*1.04/2/CITY_R,passo=2*Math.PI/count;
+   return {id:t.id,a:t.a,a0:lo-passo+meia,a1:hi+passo-meia,r:CITY_R,thk:THK,altura:H,base:BASE,wallH:WALL_H,mat:wallMat};});
   for(const im of [walls,merlons,parapet]){im.castShadow=true;im.receiveShadow=true;im.instanceMatrix.needsUpdate=true;if(im.computeBoundingSphere)im.computeBoundingSphere();else im.frustumCulled=false;scene.add(im);}
   // Torre redonda com coroa de ameias (e telhado opcional).
   const towerMerlon=boxUV(new T.BoxGeometry(1.2,1.6,.9),1.2,1.6,.9,3.2);
