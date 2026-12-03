@@ -20,14 +20,17 @@ const SITES=[
  {id:'oriental',nome:'Vila das Cerejeiras',x:181,z:-450,fence:'bamboo'},
  {id:'cogumelos',nome:'Vila dos Cogumelos',x:318,z:-269,fence:'cute'}
 ];
-// tipos de estrada por vila: praça, principal, travessa, ramais, caminhos das portas, ligação ao castelo
+// tipos de estrada por vila: praça, principal, travessa, ramais, caminhos das portas, ligação ao castelo.
+// Site v67: um piso só por vila (antes eram 4 a 6 — terra, lama, cascalho, pedra, laje e tábua na mesma vila — e o chão
+// ficava uma colcha de retalhos). Só muda a textura de cada trecho; a geometria e o sorteio das vilas são os mesmos.
+const PISO=t=>({plaza:t,main:t,cross:t,branch:t,stub:t,conn:t});
 const ROADS={
- moinho:{plaza:'cobble',main:'dirt',cross:'mud',branch:'gravel',stub:'gravel',conn:'dirt'},
- lenhadores:{plaza:'plank',main:'mud',cross:'dirt',branch:'mud',stub:'plank',conn:'mud'},
- mediterranea:{plaza:'flag',main:'flag',cross:'cobble',branch:'gravel',stub:'flag',conn:'gravel'},
- nordica:{plaza:'cobble',main:'cobble',cross:'dirt',branch:'mud',stub:'plank',conn:'mud'},
- oriental:{plaza:'flag',main:'gravel',cross:'flag',branch:'dirt',stub:'flag',conn:'dirt'},
- cogumelos:{plaza:'cobble',main:'dirt',cross:'cobble',branch:'gravel',stub:'gravel',conn:'mud'}
+ moinho:PISO('cobble'),
+ lenhadores:PISO('plank'),
+ mediterranea:PISO('flag'),
+ nordica:PISO('cobble'),
+ oriental:PISO('flag'),
+ cogumelos:PISO('cobble')
 };
 // acampamentos: pontos planos escolhidos longe das vilas, estradas, porto e rios; aceso/apagado alternados
 const CAMPS=[[-198,-446],[66,-403],[-306,-205],[167,-291],[134,-357],[288,-473],[239,-349],[131,-536],[40,-602],[-50,-401],[-317,-439],[-372,-285],[220,-538],[-265,-498]]
@@ -129,13 +132,16 @@ function install(){
   // praça
   // Praça: disco que acompanha o terreno (antes era plano na altura do centro: na encosta a borda flutuava ou sumia)
   // e meio-fio de pedras de verdade (antes um anel chapado com a textura esticada), aberto onde as estradas entram.
-  {const RP=7.2,NR=10,NS=56,P=[],U=[],I=[],plY=(lx,lz)=>gy(lx,lz)+.1;
+  {const RP=7.2,NR=10,NS=56,P=[],U=[],I=[],plY=(lx,lz)=>gy(lx,lz)+.1,TL={dirt:3,mud:3,gravel:2.4,flag:3.2,cobble:2.8,plank:2.4}[RT.plaza]||3;   // TL: mesmo tamanho de ladrilho das ruas (ROAD_TILE)
    P.push(0,plY(0,0),0);U.push(0,0);
-   for(let r=1;r<=NR;r++){const rad=RP*r/NR;for(let s=0;s<NS;s++){const a=s/NS*PI*2,lx=Math.cos(a)*rad,lz=Math.sin(a)*rad;P.push(lx,plY(lx,lz),lz);U.push(lx/3,-lz/3);}}
+   for(let r=1;r<=NR;r++){const rad=RP*r/NR;for(let s=0;s<NS;s++){const a=s/NS*PI*2,lx=Math.cos(a)*rad,lz=Math.sin(a)*rad;P.push(lx,plY(lx,lz),lz);U.push(lx/TL,-lz/TL);}}
    for(let s=0;s<NS;s++)I.push(0,1+(s+1)%NS,1+s);
    for(let r=1;r<NR;r++)for(let s=0;s<NS;s++){const a=1+(r-1)*NS+s,b=1+(r-1)*NS+(s+1)%NS,c=1+r*NS+s,d=1+r*NS+(s+1)%NS;I.push(a,b,c,b,d,c);}
    const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(P,3));pg.setAttribute('uv',new T.Float32BufferAttribute(U,2));pg.setIndex(I);pg.computeVertexNormals();
-   const pm=new T.Mesh(pg,M.cobble.clone());pm.name='Praça da vila';{const PS={moinho:{style:'round',hue:38,sat:20,l0:52,l1:70,seed:301,n:7},lenhadores:{style:'rubble',hue:28,sat:12,l0:38,l1:54,seed:302,n:6},mediterranea:{style:'flag',hue:40,sat:22,l0:66,l1:82,seed:303,n:5},nordica:{style:'rubble',hue:215,sat:8,l0:40,l1:58,seed:304,n:6},oriental:{style:'round',hue:30,sat:10,l0:50,l1:66,seed:305,n:12},cogumelos:{style:'setts',hue:280,sat:10,l0:48,l1:64,seed:306,n:8}}[site.id];if(PS&&window.arcanoTex){const ct=window.arcanoTex.cobble(PS);pm.material.map=ct.map;pm.material.bumpMap=ct.bump;pm.material.needsUpdate=true;}}
+   const pm=new T.Mesh(pg,M.cobble.clone());pm.name='Praça da vila';
+   // site v67: a praça usa o mesmo piso (e o mesmo material) das ruas da vila — antes tinha uma pedra própria e a vila
+   // ficava com até 6 pisos diferentes
+   {const t=RT.plaza,base=ctx.M['rd'+t.charAt(0).toUpperCase()+t.slice(1)];if(base){pm.material=base.clone();pm.material.userData=Object.assign({},base.userData);}}
    pm.material.polygonOffset=true;pm.material.polygonOffsetFactor=-1;pm.material.polygonOffsetUnits=-1;pm.receiveShadow=true;ctx.live.add(pm);
    {const pw=ctx.W(0,0);(window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{const dx=x-pw.x,dz=z-pw.z;return dx*dx+dz*dz<7.3*7.3?window.arcanoIslandHeight(x,z)+.1:null;});}
    // meio-fio: pedras talhadas em volta, 6 cm acima do piso, enterradas 16 cm; nada de pedra no meio das estradas

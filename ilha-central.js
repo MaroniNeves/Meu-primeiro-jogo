@@ -343,8 +343,9 @@ function install(){
   if(z>INNER.z0+.01)return null;
   const le=lakeE(x,z),canal=z>LAKE.z&&Math.abs(x-river.center(z))<half(z)+3;
   const si=streamInfo(x,z);let inS=si&&si.d<STREAM_W+3.4,seca=false;
-  // dois cursos lado a lado (perto das bifurcações): a água fica só no canal, sem escorrer pelo barranco entre eles
-  if(inS&&si.d>STREAM_W*.8&&!STREAMS[si.sid].south&&Math.min(Math.hypot(x-splitB.x,z-splitB.z),Math.hypot(x-splitC.x,z-splitC.z),Math.hypot(x-joinC.x,z-joinC.z))>9){const two=streamInfo2(x,z);if(two.length>1&&two[1].d<STREAM_W+16&&two[1].d-two[0].d<7){if(malha)seca=true;else inS=false;}}
+  // dois cursos lado a lado (perto das bifurcações): a água fica só no canal, sem escorrer pelo barranco entre eles.
+  // Dentro do lago (le<1) não: lá é tudo água no nível do lago (site v67 — antes abria uma faixa seca em frente ao píer)
+  if(inS&&si.d>STREAM_W*.8&&!STREAMS[si.sid].south&&Math.min(Math.hypot(x-splitB.x,z-splitB.z),Math.hypot(x-splitC.x,z-splitC.z),Math.hypot(x-joinC.x,z-joinC.z))>9){const two=streamInfo2(x,z);if(two.length>1&&two[1].d<STREAM_W+16&&two[1].d-two[0].d<7){if(malha&&le>=1)seca=true;else inS=false;}}
   const lakeish=le<1.6||canal;
   if(!lakeish&&!inS)return null;
   const toRiver=sm(LAKE.z,INNER.z0,z);
