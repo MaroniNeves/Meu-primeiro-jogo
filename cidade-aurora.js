@@ -129,6 +129,7 @@ function instalar(){
 
 function constroi(api,VM,AM,AT,O,I){
  const scene=api.scene,M=VM.mats,AMM=AM.M,R=mkRng(20261203);
+ const OB=window.__obst,obst0={c:OB?OB.C.length:0,b:OB?OB.B.length:0},chaoExtra=[];   // exportação para o Godot (?raf=1 grava os obstáculos)
  const raiz=new T.Group();raiz.name='Cidade Aurora';scene.add(raiz);
  const CM=materiais(M,AT);
  const MATS=Object.assign({},CM,{vidro:M.glass,ferro:M.iron,ouro:M.gold,lanterna:M.lantern,agua:M.water,folha:M.leaf,folhaEsc:M.leafDark,rosa:M.pink,feno:M.hay,vermelho:M.red,azul:M.blue,verde:M.green,creme:M.cream,casca:M.bark,tecido:M.cloth,grama:M.turf});
@@ -228,7 +229,7 @@ function constroi(api,VM,AM,AT,O,I){
   Bx.box('pedra',w+.36,.32,d+.36,0,F0-.16,0,0,{cor:pal.base});
   // ---- aberturas do térreo
   const loja=['taverna','armas','ferreiro','pocoes','livraria'].includes(l.tipo),largo=w>=9.5;
-  const pw=l.tipo==='treino'?2.6:l.tipo==='hotel'?2.0:1.35,ph=l.tipo==='treino'?3.4:2.45;
+  const pw=l.tipo==='treino'?2.6:l.tipo==='hotel'?2.0:1.35,ph=l.tipo==='treino'?3.1:2.45;
   const px=l.tipo==='treino'||l.tipo==='hotel'||(largo&&!loja)?0:(loja?-(w/2)+2.0:(Rr()<.5?-1:1)*(w/2-1.6));
   const furos=[];   // {f:face 0 frente 1 fundo 2 direita 3 esquerda, u, w, y0, y1}
   furos.push({f:0,u:px,w:pw,y0:0,y1:ph,porta:true});
@@ -457,7 +458,8 @@ function constroi(api,VM,AM,AT,O,I){
   for(let i=0;i<=6;i++){Bx.box('madeira',.1,.7,.1,-w/2+.1+i*(w-.2)/6,.5,d/2-.62,0,{cor:cw});}Bx.box('madeira',w,.08,.08,0,.82,d/2-.62,0,{cor:cw});
   Bx.pop();const c=Math.cos(l.ry),sn=Math.sin(l.ry),Wd=(lx,lz)=>({x:l.x+lx*c+lz*sn,z:l.z-lx*sn+lz*c});
   for(const s of [-1,1]){const q=Wd(s*w*.22,-.4);O.addCircle(q.x,q.z,.95);const b=Wd(s*(w/2-.6),-d/2+.6);O.addCircle(b.x,b.z,.45);}
-  (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{const dx=x-l.x,dz=z-l.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c;return Math.abs(lx)<w/2&&lz>-d/2&&lz<d/2-.6?FY+.16:null;});}
+  (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{const dx=x-l.x,dz=z-l.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c;return Math.abs(lx)<w/2&&lz>-d/2&&lz<d/2-.6?FY+.16:null;});
+  {const cz=-.3;chaoExtra.push({x:l.x+cz*sn,z:l.z+cz*c,ry:l.ry,hw:w/2,hd:(d-.6)/2,y:FY+.16});}}
  function jardim(l,Bx){const w=l.w,d=l.d;Bx.push(l.x,FY,l.z,l.ry,true);
   {const g=new T.PlaneGeometry(w-.4,d-.4);g.rotateX(-PI/2);Bx.add('grama',g,0,.06,0,0);}
   for(const sz of [-1,1])Bx.box('folhaEsc',w-.2,.55,.45,0,.3,sz*(d/2-.25));for(const sx of [-1,1])Bx.box('folhaEsc',.45,.55,d-1,sx*(w/2-.25),.3,0);
@@ -662,6 +664,7 @@ function constroi(api,VM,AM,AT,O,I){
   for(const s of [-1,1]){const q=Wd(s*(W+AW)/4+s*.2,-D/2);O.addBox({x:q.x,z:q.z,hw:(W-AW)/4,hd:D/2,rot:ry});const q2=Wd(s*(AW/2+1.25),.2);O.addCircle(q2.x,q2.z,.5);}
   {const q=Wd(0,-D-.3);O.addBox({x:q.x,z:q.z,hw:AW/2,hd:.3,rot:ry});}
   (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((px,pz)=>{const dx=px-x,dz=pz-z;if(dx*dx+dz*dz>64)return null;const lx=dx*c-dz*sn,lz=dx*sn+dz*c;return Math.abs(lx)<AW/2+.8&&lz>-D&&lz<2.6?y+.1:null;});
+  {const cz=(2.6-D)/2;chaoExtra.push({x:x+cz*sn,z:z+cz*c,ry,hw:AW/2+.8,hd:(2.6+D)/2,y:y+.1});}
   return {x,z,y,ry,gat:{x:Wd(0,o.morro?-D+1.0:-D*.5),hw:AW/2-.2,hd:.75},saida:Wd(0,3.2),D};};
  const destinos={};
  // portal de volta: o lugar mais plano e livre perto da referência (entrada da mina, chegada ao porto), de frente para ela,
@@ -705,7 +708,7 @@ function constroi(api,VM,AM,AT,O,I){
   for(const s of salas){const dd=Math.hypot(camP.x-s.x,camP.z-s.z);const v=dd<s.R+16&&camP.y<FY+40;if(s.merged.visible!==v)s.merged.visible=v;}
   const LIM=MOBILE?38:62;for(const q of detalhes){const v=camP.distanceTo(q.c)-q.r<LIM;if(q.g.visible!==v)q.g.visible=v;}},250);
 
- window.arcanoCidade={raiz,dados:DADOS,salas,lotes};
+ window.arcanoCidade={raiz,dados:DADOS,salas,lotes,zonasTP,corredores,portasInst,chaoExtra,obst:{c0:obst0.c,b0:obst0.b,c1:OB?OB.C.length:0,b1:OB?OB.B.length:0}};
  if(window.arcanoMinimapaCidade)window.arcanoMinimapaCidade();   // minimapa (se já estava pronto antes da cidade)
 }
 

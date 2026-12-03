@@ -32,6 +32,7 @@ function desenhaCidade(){const Cd=window.arcanoCidade;if(!Cd||!MAPA||!ready||cid
  g.fillStyle='#3a3530';for(const t of D.tuneis){const [a,b]=px(t.dentro.x,t.dentro.z),[c2,d2]=px(t.fora.x,t.fora.z);g.strokeStyle='#8a8478';g.lineWidth=4.5/step;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d2);g.stroke();}
  g.restore();return true;}
 window.arcanoMinimapaCidade=desenhaCidade;
+window.arcanoMinimapaFundo=()=>ready?base:null;   // exportação do fundo para o Godot (ui/minimapa/fundo.png)
 
 function build(){
  const isl=window.arcanoIsland,height=window.arcanoIslandHeight,api=window.arcanoWaterV1226;
