@@ -54,7 +54,7 @@ const TX={
 const AT=window.arcanoTex,TB={};
 if(AT){
  const put=(k,t,sc)=>{TX[k]=t.map;TB[k]=[t.bump,sc];};
- put('wood',AT.wood({hue:28,light:44}),.8);put('woodDark',AT.wood({hue:22,light:30,seed:5}),.8);put('woodLight',AT.wood({hue:32,light:56,seed:8}),.8);
+ put('wood',AT.wood({hue:28,light:44}),.8);put('woodDark',AT.wood({hue:22,light:30,seed:5,peca:true}),.8);put('woodLight',AT.wood({hue:32,light:56,seed:8}),.8);
  put('slate',AT.shingles({hue:216,sat:22,l0:32,l1:48}),.9);
  put('copper',AT.shingles({hue:170,sat:36,l0:40,l1:56,seed:4}),.9);
 }
@@ -966,10 +966,17 @@ const curtainMat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthW
    gl_FragColor=vec4(col,a);}`});
 function buildPlaza(api,site){
  const scene=api.scene,h=window.arcanoIslandHeight,O=window.arcanoObstacles;
- const st=new T.Group();const z0=30.5,z1=74,STEP=.7;
+ // Site v65: degraus de 1 m de pisada e ~28 cm de altura (antes 0,7 m e ~20 cm: degraus baixinhos demais para uma
+ // escadaria deste tamanho). Cada degrau é um bloco que desce abaixo do morro; o topo dele vira chão do personagem
+ // (antes ele andava na rampa do morro e afundava até 27 cm na frente de cada degrau).
+ const st=new T.Group();const z0=30.5,z1=74,STEP=1;
  // Sem grama na escadaria nem na praça do chafariz.
  (window.arcanoNoGrass=window.arcanoNoGrass||[]).push((x,z)=>(Math.abs(x-site.x)<5.4&&z>site.z+z0-2&&z<site.z+z1+2)||Math.hypot(x-site.x,z-site.z-88)<10);
- for(let z=z0;z<z1;z+=STEP){const wz=site.z+z,y=h(site.x,wz);box(st,9,.5,STEP+.05,M.trim,site.x,y-.08,wz,0,2);for(const sx of [-1,1])box(st,.6,1.1,STEP+.05,M.wall,site.x+sx*4.8,y+.45,wz);}
+ const nDeg=Math.round((z1-z0)/STEP),topoDeg=k=>h(site.x,site.z+z0+k*STEP)+.24;
+ for(let k=0;k<nDeg;k++){const wz=site.z+z0+k*STEP,y=topoDeg(k)-.24;box(st,9,.7,STEP+.04,M.trim,site.x,y-.11,wz,0,2);box(st,9.04,.08,.1,M.trim,site.x,y+.21,wz+STEP/2-.01,0,2);
+  for(const sx of [-1,1])box(st,.6,1.1,STEP+.04,M.wall,site.x+sx*4.8,y+.52,wz);}
+ if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((x,z)=>{if(Math.abs(x-site.x)>4.5)return null;const lz=z-site.z-z0;if(lz<-STEP/2||lz>(nDeg-.5)*STEP)return null;
+  return topoDeg(Math.max(0,Math.min(nDeg-1,Math.round(lz/STEP))));});
  for(const sx of [-1,1])for(let z=z0;z<z1;z+=6){const wz=site.z+z,y=h(site.x,wz);box(st,.8,2.2,.8,M.wall,site.x+sx*4.8,y+1,wz);if(O)O.addCircle(site.x+sx*4.8,wz,.55);box(st,.45,.55,.45,M.glass,site.x+sx*4.8,y+2.4,wz);box(st,.6,.15,.6,M.iron,site.x+sx*4.8,y+2.75,wz);}
  mergeInto(st,scene,'Escadaria do castelo');
  // Balaustradas da escadaria bloqueiam (não dá para atravessar pelos lados).

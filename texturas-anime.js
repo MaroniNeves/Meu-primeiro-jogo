@@ -131,7 +131,11 @@ function wood(o){
     - 6 a 8 tábuas de larguras diferentes, cada uma com 1 ou 2 emendas de topo em alturas próprias;
     - cada trecho de tábua tem o seu tom; o veio são fibras longas e onduladas que desviam dos nós;
     - "catedral" só em alguns trechos, suave e irregular; pregos apenas nas emendas. Repete sem emenda. */
- o=o||{};const S=o.size||512,R=rng(o.seed||3),boards=o.boards||(6+Math.floor(R()*3));
+ o=o||{};const S=o.size||512,R=rng(o.seed||3),boards=o.boards||(o.peca?3:6+Math.floor(R()*3));
+ /* site v65: o.limpa = tábuas sem emendas de topo, pregos, nós grandes e rachaduras (paredes de madeira escura);
+    o.peca = peça inteira (viga, poste, móvel): também sem junta entre tábuas, só faixas de tom e veio contínuo.
+    Na madeira escura essas marcas claras/escuras viravam desenhos estranhos que se repetiam a cada placa. */
+ const lisa=!!(o.limpa||o.peca);
  const hue=o.hue!=null?o.hue:28,light=o.light!=null?o.light:38,sat=o.sat!=null?o.sat:46;
  const cm=mk(S),ch=mk(S),g=cm.getContext('2d'),h=ch.getContext('2d');
  h.fillStyle='#8a8a8a';h.fillRect(0,0,S,S);
@@ -142,17 +146,17 @@ function wood(o){
   const bw=ws[b]/sum*S,bH=hue+(R()-.5)*10,bS=sat+(R()-.5)*12,bL=light+(R()-.5)*12;
   g.save();g.beginPath();g.rect(x0,0,bw,S);g.clip();h.save();h.beginPath();h.rect(x0,0,bw,S);h.clip();
   // emendas de topo desta tábua (posições próprias) → trechos cíclicos
-  const nj=1+(R()<.45?1:0),js=[];for(let k=0;k<nj;k++)js.push(R()*S);js.sort((a,c)=>a-c);
-  const trechos=[];for(let k=0;k<js.length;k++){const a=js[k],c=k+1<js.length?js[k+1]:js[0]+S;trechos.push([a,c]);}
+  const nj=lisa?0:1+(R()<.45?1:0),js=[];for(let k=0;k<nj;k++)js.push(R()*S);js.sort((a,c)=>a-c);
+  const trechos=[];for(let k=0;k<js.length;k++){const a=js[k],c=k+1<js.length?js[k+1]:js[0]+S;trechos.push([a,c]);}if(!js.length)trechos.push([0,S]);
   for(const [ya,yb] of trechos){
    const l=bL+(R()-.5)*9,Hh=bH+(R()-.5)*5,Sa=bS+(R()-.5)*8;
    const gr=g.createLinearGradient(x0,0,x0+bw,0);
    gr.addColorStop(0,`hsl(${Hh},${Sa}%,${l-5}%)`);gr.addColorStop(.2+R()*.2,`hsl(${Hh},${Sa}%,${l+1}%)`);gr.addColorStop(.6+R()*.2,`hsl(${Hh+2},${Sa-2}%,${l+3}%)`);gr.addColorStop(1,`hsl(${Hh},${Sa+3}%,${l-6}%)`);
-   wrapY(ya,yb,(a,c)=>{g.fillStyle=gr;g.fillRect(x0,a,bw,c-a);
-    // variação longa de tom ao longo do trecho
+   wrapY(ya,yb,(a,c)=>{g.fillStyle=gr;g.fillRect(x0,a,bw,c-a);if(lisa)return;
+    // variação longa de tom ao longo do trecho (não na madeira lisa: escurecia a borda de cada placa)
     const lg=g.createLinearGradient(0,a,0,c);lg.addColorStop(0,`rgba(40,20,8,${.04+R()*.06})`);lg.addColorStop(.5,'rgba(255,236,200,0)');lg.addColorStop(1,`rgba(40,20,8,${.04+R()*.06})`);g.fillStyle=lg;g.fillRect(x0,a,bw,c-a);});
    // nós do trecho (0 ou 1, raramente 2)
-   const nos=[];const nk=(R()<.35?1:0)+(R()<.08?1:0);
+   const nos=[];const nk=lisa?(R()<.1?1:0):(R()<.35?1:0)+(R()<.08?1:0);
    for(let k=0;k<nk;k++)nos.push({x:x0+bw*(.25+R()*.5),y:ya+(yb-ya)*(.2+R()*.6),r:3.5+R()*6});
    // veio: fibras longas onduladas que desviam dos nós
    const nf=Math.round(bw*(.28+R()*.14));
@@ -161,7 +165,7 @@ function wood(o){
    for(let k=0;k<nf;k++){
     const fx=x0+R()*bw,f1=.006+R()*.012,f2=.03+R()*.05,a1=1.5+R()*4,a2=.3+R()*1.2,ph=R()*6.3,ph2=R()*6.3;
     const tardio=R()<.45,al=tardio?.04+R()*.06:.02+R()*.04,lw=tardio?.7+R()*1.1:.5+R()*.6;
-    const cor=tardio?`rgba(${48+R()*24},${24+R()*12},${8+R()*8},${al})`:`rgba(255,232,196,${al*.9})`;
+    const cor=tardio?`rgba(${48+R()*24},${24+R()*12},${8+R()*8},${al})`:`rgba(255,232,196,${al*(lisa?.45:.9)})`;
     g.strokeStyle=cor;g.lineWidth=lw;
     for(const oy of [-S,0,S]){g.beginPath();let first=true;
      for(let yy=ya;yy<=yb;yy+=6){let xx=fx+Math.sin(yy*f1+ph)*a1+Math.sin(yy*f2+ph2)*a2;
@@ -171,7 +175,7 @@ function wood(o){
     if(tardio&&R()<.3){h.strokeStyle=`rgba(40,40,40,${al*1.4})`;h.lineWidth=lw;h.beginPath();for(let yy=ya;yy<=yb;yy+=10){const xx=fx+Math.sin(yy*f1+ph)*a1;yy===ya?h.moveTo(xx,yy):h.lineTo(xx,yy);}h.stroke();}
    }
    // "catedral" suave e irregular só em alguns trechos (antes: elipses perfeitas em todas as tábuas)
-   if(R()<.32){const cx=x0+bw*(.3+R()*.4),cy=ya+(yb-ya)*(.3+R()*.5),na=4+Math.floor(R()*4);let rx=bw*.06;
+   if(R()<(o.peca?.12:.32)){const cx=x0+bw*(.3+R()*.4),cy=ya+(yb-ya)*(.3+R()*.5),na=4+Math.floor(R()*4);let rx=bw*.06;
     for(let r=0;r<na;r++){rx+=bw*(.04+R()*.05);const alto=rx*(5+R()*4),al=.04+R()*.06;
      g.strokeStyle=`rgba(${60+R()*20},${30+R()*12},10,${al})`;g.lineWidth=.8+R()*1.4;
      for(const oy of [-S,0,S]){g.beginPath();for(let t=-1;t<=1.001;t+=.08){const wob=Math.sin(t*7+r*2.1)*rx*.08;const xx=cx+t*rx+wob,yy=cy-alto*(1-t*t)+oy;t===-1?g.moveTo(xx,yy):g.lineTo(xx,yy);}g.stroke();}}}
@@ -182,8 +186,8 @@ function wood(o){
     g.strokeStyle='rgba(40,18,6,.35)';g.lineWidth=.9;for(let r=1;r<=3;r++){g.beginPath();g.ellipse(n.x,n.y+oy,n.r*(.9+r*.35),n.r*(1.35+r*.6),0,0,6.3);g.stroke();}
     h.fillStyle='rgba(25,25,25,.6)';h.beginPath();h.ellipse(n.x,n.y+oy,n.r*.8,n.r*1.2,0,0,6.3);h.fill();}
    // desgaste ocasional e rachadura curta
-   if(R()<.4){const wy=ya+R()*(yb-ya),wh=30+R()*90;wrapY(wy,wy+wh,(a,c)=>{const wg=g.createLinearGradient(0,a,0,c);wg.addColorStop(0,'rgba(205,195,175,0)');wg.addColorStop(.5,`rgba(205,195,175,${.04+R()*.06})`);wg.addColorStop(1,'rgba(205,195,175,0)');g.fillStyle=wg;g.fillRect(x0,a,bw,c-a);});}
-   if(R()<.3){let cx2=x0+bw*(.2+R()*.6),cy2=ya+R()*(yb-ya)*.8;g.strokeStyle='rgba(22,10,4,.6)';g.lineWidth=1;g.beginPath();g.moveTo(cx2,cy2);for(let t=0;t<4;t++){cx2+=(R()-.5)*2.5;cy2+=5+R()*12;g.lineTo(cx2,cy2);}g.stroke();}
+   if(!lisa&&R()<.4){const wy=ya+R()*(yb-ya),wh=30+R()*90;wrapY(wy,wy+wh,(a,c)=>{const wg=g.createLinearGradient(0,a,0,c);wg.addColorStop(0,'rgba(205,195,175,0)');wg.addColorStop(.5,`rgba(205,195,175,${.04+R()*.06})`);wg.addColorStop(1,'rgba(205,195,175,0)');g.fillStyle=wg;g.fillRect(x0,a,bw,c-a);});}
+   if(!lisa&&R()<.3){let cx2=x0+bw*(.2+R()*.6),cy2=ya+R()*(yb-ya)*.8;g.strokeStyle='rgba(22,10,4,.6)';g.lineWidth=1;g.beginPath();g.moveTo(cx2,cy2);for(let t=0;t<4;t++){cx2+=(R()-.5)*2.5;cy2+=5+R()*12;g.lineTo(cx2,cy2);}g.stroke();}
   }
   // emendas de topo (linha escura) e pregos só nelas, em posições levemente diferentes
   for(const jy of js){for(const oy of [-S,0,S]){g.fillStyle='rgba(18,8,4,.75)';g.fillRect(x0,jy+oy-1,bw,2.2);g.fillStyle='rgba(255,228,190,.12)';g.fillRect(x0,jy+oy+1.2,bw,1.2);h.fillStyle='#121212';h.fillRect(x0,jy+oy-1.5,bw,3);}
@@ -191,8 +195,8 @@ function wood(o){
     for(const oy of [-S,0,S]){g.fillStyle='rgba(30,22,20,.8)';g.beginPath();g.arc(nx,ny+oy,1.9+R()*.6,0,6.3);g.fill();g.fillStyle='rgba(220,200,170,.35)';g.beginPath();g.arc(nx-.5,ny+oy-.5,.7,0,6.3);g.fill();h.fillStyle='#cfcfcf';h.beginPath();h.arc(nx,ny+oy,2.1,0,6.3);h.fill();}}}
   g.restore();h.restore();
   // junta funda entre tábuas
-  g.fillStyle='rgba(20,9,5,.85)';g.fillRect(x0,0,2.2,S);g.fillStyle='rgba(255,226,184,.1)';g.fillRect(x0+2.6,0,1.6,S);
-  h.fillStyle='#0c0c0c';h.fillRect(x0,0,3.2,S);h.fillStyle='#bdbdbd';h.fillRect(x0+3.6,0,2,S);
+  if(!o.peca){g.fillStyle=o.limpa?'rgba(20,9,5,.5)':'rgba(20,9,5,.85)';g.fillRect(x0,0,2.2,S);g.fillStyle=`rgba(255,226,184,${o.limpa?.05:.1})`;g.fillRect(x0+2.6,0,1.6,S);
+  h.fillStyle='#0c0c0c';h.fillRect(x0,0,3.2,S);h.fillStyle='#bdbdbd';h.fillRect(x0+3.6,0,2,S);}
   x0+=bw;
  }
  grain(g,S,R,S*2,'40,24,12','255,240,215',.05);

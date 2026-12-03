@@ -41,7 +41,7 @@ const M={
  const set=(m,t,sc)=>{m.map=t.map;m.bumpMap=t.bump;m.bumpScale=sc;m.needsUpdate=true;};
  {const wt=AT.windowTile();M.glass.map=wt.map;M.glass.emissiveMap=wt.emit;M.glass.color.set('#ffffff');M.glass.emissive.set('#ffffff');M.glass.needsUpdate=true;}
  set(M.plaster,AT.plaster({hue:38,sat:38,l:84}),.6);set(M.stone,AT.stone({hue:32,sat:9,l0:50,l1:66,seed:51}),.8);
- set(M.timber,AT.wood({hue:24,light:28,seed:52}),.8);set(M.wood,AT.wood({hue:30,light:46,seed:53}),.8);
+ set(M.timber,AT.wood({hue:24,light:28,seed:52,peca:true}),.8);set(M.wood,AT.wood({hue:30,light:46,seed:53}),.8);
  [[8,55,38,54],[212,35,34,50],[160,30,32,48],[30,45,30,46],[350,40,28,44]].forEach(([h,s,a,b],i)=>set(M.roofs[i],AT.shingles({hue:h,sat:s,l0:a,l1:b,seed:60+i}),.9));
 }}
 
@@ -169,7 +169,8 @@ function housePagode(g,w,d,roof){
  hip(g,w*.72,d*.72,7.15,2.2,roof,.8);
  door(g,w,d/2,M.redWood,M.redWood,fy,true);
  // degraus de pedra até a plataforma
- for(let i=0;i<3;i++)box(g,1.9,.27*(i+1),.42,M.stone,0,.27*(i+1)/2,d/2+.6+1.26-(i+.5)*.42);
+ // site v65: 4 degraus de 20 cm × 46 cm (antes 3 de 27 × 42), blocos que descem abaixo do chão (sem fresta em terreno baixo)
+ for(let i=0;i<4;i++){const tp=.2*(i+1);box(g,1.9,tp+.6,.46,M.stone,0,(tp-.6)/2,d/2+.6+1.84-(i+.5)*.46);}
  // janelas de treliça na frente e nos lados
  const lattice=(x,z,ry)=>{const lat=new T.Group();for(let i=0;i<4;i++)box(lat,1.4,.06,.08,M.redWood,0,-.6+i*.4,0);for(let i=0;i<4;i++)box(lat,.06,1.3,.08,M.redWood,-.6+i*.4,0,0);box(lat,1.3,1.2,.04,M.glass,0,0,-.03);
   box(lat,1.52,.12,.16,M.redWood,0,.66,0);box(lat,1.6,.12,.24,M.redWood,0,-.66,.02);for(const s2 of [-1,1])box(lat,.12,1.44,.16,M.redWood,s2*.71,0,0);lat.position.set(x,2.8,z);lat.rotation.y=ry;g.add(lat);};

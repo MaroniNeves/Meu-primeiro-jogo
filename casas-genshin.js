@@ -54,12 +54,13 @@ function mats(S){
  M.plaster=new T.MeshToonMaterial({map:tex(plaster.c),gradientMap:gm});
  M.timber=new T.MeshToonMaterial({map:cleanWood(S.timber,7,false),gradientMap:gm});
  M.timberH=new T.MeshToonMaterial({map:cleanWood(S.timber,9,true),gradientMap:gm});
- // vigamento (madeira escura) com a mesma madeira nova das tábuas claras (arcanoTex.wood: tábuas de larguras
+ // vigamento (madeira escura): site v65 usa a madeira de peça inteira (arcanoTex.wood peca: sem emendas, pregos e nós que
+ // se repetiam e viravam desenhos estranhos nas vigas). Antes: a mesma madeira das tábuas claras (tábuas de larguras
  // diferentes, emendas desencontradas, veio ondulado); antes ficava com o desenho antigo, só riscos. Cor do estilo.
  {const AT=window.arcanoTex;if(AT){const C=mats.timberCache||(mats.timberCache={}),k=S.timber.join();
    if(!C[k]){const n=parseInt(S.timber[1].slice(1),16),r=(n>>16&255)/255,g2=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g2,b),mn=Math.min(r,g2,b),l=(mx+mn)/2,d=mx-mn;
     let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=mx===r?((g2-b)/d)%6:mx===g2?(b-r)/d+2:(r-g2)/d+4;h*=60;if(h<0)h+=360;}
-    const o={hue:h,sat:Math.max(10,s*100),light:l*100,boards:2};C[k]=[AT.wood(Object.assign({seed:461},o)),AT.wood(Object.assign({seed:462,horizontal:true},o))];}
+    const o={hue:h,sat:Math.max(10,s*100),light:l*100,peca:true};C[k]=[AT.wood(Object.assign({seed:461},o)),AT.wood(Object.assign({seed:462,horizontal:true},o))];}
    const [tv,th]=C[k];M.timber.map=tv.map;M.timber.bumpMap=tv.bump;M.timber.bumpScale=.5;M.timberH.map=th.map;M.timberH.bumpMap=th.bump;M.timberH.bumpScale=.5;}}
  // telhas: escamas pintadas
  const sh=brush(S.roof[0],S.roof,240,31,{l0:20,l1:60,w0:8,w1:16,spread:1.6});const g=sh.g;g.strokeStyle=S.roofLine;g.lineWidth=3;g.globalAlpha=.75;

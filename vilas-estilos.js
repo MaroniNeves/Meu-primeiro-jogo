@@ -206,7 +206,7 @@ KIT.moinho={
   VM.gableRoof(bg,1.8,1.4,.8,M.thatch,M.plaster,-w/4,F+h+.5,d/2+.15,.2,.2,2);
   return bg;},
  celeiro(ctx,x,z,ry){const M=ctx.M,w=10,d=7.4,h=3.4,bg=base(ctx,x,z,ry,w,d);
-  box(bg,w,h,d,M.woodDark,0,F,0,0,2.5);for(const sx of [-1,1])for(const sz of [-1,1])box(bg,.3,h,.3,M.wood,sx*w/2,F,sz*d/2,0,1);
+  box(bg,w,h,d,M.woodDarkT||M.woodDark,0,F,0,0,2.5);for(const sx of [-1,1])for(const sz of [-1,1])box(bg,.3,h,.3,M.wood,sx*w/2,F,sz*d/2,0,1);
   VM.gableRoof(bg,w,d,3.1,M.roofShake,M.woodDark,0,F+h,0,.7,.7,2.6);box(bg,w+1.6,.3,.5,M.woodDark,0,F+h+3.1,0,0,1.5);
   // portão duplo com X e janela do palheiro
   box(bg,3.6,3.0,.12,M.wood,0,F,d/2+.03,0,1.4);box(bg,.14,3.0,.2,M.woodDark,0,F,d/2+.06,0,1);
@@ -312,10 +312,13 @@ KIT.mediterranea={
   wallBox(bg,w,h,d,M.white,F,3);bandBox(bg,w+.12,.22,d+.12,M.stone,F+h-.1,2);
   if(o.terraco){
    // terraço com parapeito, pérgula e escada externa
-   box(bg,w+.3,.3,d+.3,M.white,0,F+h,0,0,3);for(const sx of [-1,1])box(bg,.3,.8,d+.3,M.white,sx*(w/2+.1),F+h+.3,0,0,3);box(bg,w,.8,.3,M.white,0,F+h+.3,-d/2-.1,0,3);
+   box(bg,w+.3,.3,d+.3,M.white,0,F+h,0,0,3);box(bg,.3,.8,d+.3,M.white,-(w/2+.1),F+h+.3,0,0,3);box(bg,.3,.8,d-.8,M.white,w/2+.1,F+h+.3,.55,0,3);box(bg,w,.8,.3,M.white,0,F+h+.3,-d/2-.1,0,3);
    for(const sx of [-1,1])for(const sz of [0,1])cyl(bg,.1,.1,2.2,M.woodDark,sx*(w/2-.5),F+h+.3,(sz?1:-1)*(d/2-.6),6,1);
    for(let i=0;i<6;i++)box(bg,w-.6,.07,.1,M.woodDark,0,F+h+2.5,-d/2+.6+i*(d-1.2)/5,0,1);box(bg,.1,.1,d-1,M.woodDark,-w/2+.5,F+h+2.5,0,0,1);box(bg,.1,.1,d-1,M.woodDark,w/2-.5,F+h+2.5,0,0,1);
-   {const n=9,rise=(h+.3)/n,run=Math.min(.5,(d-.6)/n);for(let i=0;i<n;i++)box(bg,.9,F+(i+1)*rise,run+.02,M.white,w/2+.6,0,d/2-.3-(i+.5)*run,0,2);box(bg,.12,F+h+.3,d-.6,M.white,w/2+1.1,0,0,0,2);}
+   // site v65: degraus de ~25 cm e 40 cm de pisada (antes 9 degraus de 40 cm e o primeiro com 90 cm), começando à frente
+   // da fachada; mureta de fora acompanha os degraus e o parapeito do terraço abre onde a escada chega
+   {const topo=F+h+.3,n=Math.ceil(topo/.25),rise=topo/n,run=.4,z0=-d/2+.3+n*run;
+    for(let i=0;i<n;i++){const zt=z0-(i+.5)*run,tp=(i+1)*rise;box(bg,.95,tp+1.2,run+.02,M.white,w/2+.62,-1.2,zt,0,2);box(bg,.14,1.0,run+.02,M.white,w/2+1.165,tp-.05,zt,0,2);}}
    sph(bg,.45,M.leaf,-w/2+.8,F+h+1.0,-d/2+.8,1,.8,1,8);
   }else VM.hipRoof(bg,w+1.2,d+1.2,1.25,M.roofTerra,0,F+h,0,2.4);
   arcDoor(bg,M,-w/5,d/2,1.2,2.1,M.blueDoor);
@@ -371,11 +374,11 @@ KIT.nordica={
   barrel(bg,M,-w/2+.5,F-.45,d/2+.5);return bg;},
  celeiro(ctx,x,z,ry){const M=ctx.M,w=3.6,d=3.2,pd=ctx.pad(x,z,w+.6,d+.6,ry),bg=new T.Group();bg.position.set(x,pd.y,z);bg.rotation.y=ry;ctx.g.add(bg);
   for(const sx of [-1,1])for(const sz of [-1,1]){cyl(bg,.2,.28,pd.depth+1.0,M.stoneDark,sx*w*.4,-pd.depth,sz*d*.4,7,1.2);cyl(bg,.34,.34,.1,M.stone,sx*w*.4,.95,sz*d*.4,8,1);}
-  box(bg,w,2.7,d,M.woodDark,0,1.05,0,0,2.2);box(bg,w+.4,.14,d+.4,M.wood,0,3.75,0,0,1.5);
+  box(bg,w,2.7,d,M.woodDarkT||M.woodDark,0,1.05,0,0,2.2);box(bg,w+.4,.14,d+.4,M.wood,0,3.75,0,0,1.5);
   VM.gableRoof(bg,w,d,2.0,M.turf,M.woodDark,0,3.75,0,1.0,.7,2.8);dragonEnds(bg,M,w-.2,5.75);
   box(bg,1.0,1.8,.1,M.wood,0,1.15,d/2+.02,0,1);// escada de toras até a porta (antes os degraus subiam se afastando da casa e ficavam soltos no ar)
-  for(let i=0;i<4;i++){const top=1.05*(i+1)/4,zz=d/2+.2+(3-i)*.32;box(bg,1.1,top+pd.depth,.34,M.wood,0,-pd.depth,zz,0,1);box(bg,1.16,.06,.38,M.woodDark,0,top-.03,zz,0,1);}
-  ctx.colBox(x,z,w/2+.3,d/2+.3,ry);ctx.noGrassC(x,z,3.4);return bg;},
+  for(let i=0;i<5;i++){const top=1.05*(i+1)/5,zz=d/2+.2+(4-i)*.45;box(bg,1.1,top+pd.depth,.47,M.wood,0,-pd.depth,zz,0,1);box(bg,1.16,.06,.51,M.woodDark,0,top-.03,zz,0,1);}   // site v65: 5 degraus de 21 cm × 45 cm (antes 4 de 26 × 32)
+  ctx.colBox(x,z,w/2+.3,d/2+.3,ry);ctx.noGrassC(x,z,4.4);return bg;},
  runa(ctx,x,z,ry){const M=ctx.M,y=ctx.gy(x,z),g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;ctx.g.add(g);
   const st=box(g,1.3,3.2,.6,M.stoneDark,0,0,0,0,2);st.rotation.z=.04;box(g,.9,.7,.5,M.stoneDark,0,3.2,0,0,2).rotation.z=.04;
   for(const [rx,ry2,rw,rh] of [[0,2.7,.12,.7],[-.2,2.5,.5,.1],[.2,2.2,.5,.1],[0,1.6,.12,.8],[-.25,1.2,.4,.1],[.25,.9,.4,.1],[0,3.3,.5,.1]])box(g,rw,rh,.05,M.rune,rx,ry2-rh/2,.32,0,1);
@@ -388,7 +391,7 @@ KIT.nordica={
   ctx.colBox(x,z,1.6*Math.abs(Math.cos(ry))+.7,1.6*Math.abs(Math.sin(ry))+.7,0);},
  poco(ctx,x,z){well(ctx,x,z,{roof:ctx.M.turf,stone:ctx.M.stoneDark});},
  cabana(ctx,x,z,ry){const M=ctx.M,w=3.8,d=3.2,bg=base(ctx,x,z,ry,w,d,M.stoneDark);
-  box(bg,w,1.9,d,M.woodDark,0,F,0,0,2.2);VM.gableRoof(bg,w,d,1.7,M.turf,M.woodDark,0,F+1.9,0,.8,.6,2.8);doorAt(bg,M,0,d/2,.9,1.8,M.red,M.gold,false);
+  box(bg,w,1.9,d,M.woodDarkT||M.woodDark,0,F,0,0,2.2);VM.gableRoof(bg,w,d,1.7,M.turf,M.woodDark,0,F+1.9,0,.8,.6,2.8);doorAt(bg,M,0,d/2,.9,1.8,M.red,M.gold,false);
   const dd=cyl(bg,.3,.3,.06,M.blue,0,0,0,12,1);dd.rotation.x=PI/2;dd.position.set(-1.2,F+1.6,d/2+.06);return bg;}
 };
 

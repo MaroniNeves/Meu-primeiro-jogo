@@ -47,7 +47,7 @@ function install(){
    if(i%14===0||i===b.pts.length-1){if(x0<1e9)regions.push({x0:x0-8,x1:x1+8,z0:z0-8,z1:z1+8,n:Math.round(L*26)});L=0;x0=x1=p.x;z0=z1=p.z;}else{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}}}
   const G2=BR.lagoon;regions.push({x0:G2.x-G2.rx-3,x1:G2.x+G2.rx+3,z0:G2.z-G2.rz-3,z1:G2.z+G2.rz+3,n:1400});}}
 
- const rocks=[],moss=[],blades=[],pads=[],flowers=[];
+ const rocks=[],moss=[],blades=[],pads=[],flowers=[],pedras=[];
  const blade=(x,y,z,h,kind,lean)=>blades.push(x,y,z, R()*TAU,h,R()*TAU,kind, lean[0],lean[1],R());
  for(const rg of regions){
   const n=Math.round(rg.n*K);
@@ -90,8 +90,24 @@ function install(){
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.2*Math.sin(x*2.3+1)*Math.cos(y*2.1)+.14*Math.sin(z*2.9+x*1.7)+.06*Math.sin(x*6+z*5+y*4);p.setXYZ(i,x*f,y*f*.72,z*f);}
   g.computeVertexNormals();
   const n=rocks.length/4,im=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:'#9c988e',roughness:1}),n);im.name='Pedras do fundo d\'água';
-  for(let i=0;i<n;i++){const s=rocks[i*4+3];Q.setFromEuler(E.set((R()-.5)*.5,R()*TAU,(R()-.5)*.5));M.compose(V.set(rocks[i*4],rocks[i*4+1]+s*.22,rocks[i*4+2]),Q,S.set(s*(1+R()*.4),s*(.8+R()*.4),s*(.85+R()*.3)));im.setMatrixAt(i,M);}
+  for(let i=0;i<n;i++){const s=rocks[i*4+3];Q.setFromEuler(E.set((R()-.5)*.5,R()*TAU,(R()-.5)*.5));M.compose(V.set(rocks[i*4],rocks[i*4+1]+s*.22,rocks[i*4+2]),Q,S.set(s*(1+R()*.4),s*(.8+R()*.4),s*(.85+R()*.3)));im.setMatrixAt(i,M);
+   // site v65: guarda o tamanho de verdade de cada pedra (a escala sorteada acima) para os bichos e o personagem
+   if(s>=.16)pedras.push({x:rocks[i*4],z:rocks[i*4+2],bed:rocks[i*4+1],r:Math.max(S.x,S.z)*.95,top:rocks[i*4+1]+s*.22+S.y*.72*1.12});}
   im.frustumCulled=false;im.receiveShadow=true;root.add(im);}
+ // ---------- pedras do fundo como obstáculo (site v65) ----------
+ // Antes só as pedras grandes que saíam da água barravam o personagem, e nenhuma barrava os bichos: peixes, patos,
+ // tartarugas e o personagem atravessavam as outras. Agora:
+ //  - personagem: cada pedra é um círculo que só vale abaixo do topo dela (ymax) — quem nada bem acima de uma pedra
+ //    funda passa por cima; pedras baixas dá para subir (o topo vira chão);
+ //  - bichos da água: water() devolve "sem água" onde uma pedra chega perto da superfície (peixes nadam até 40 cm
+ //    abaixo dela, patos e patinadores na superfície), então eles desviam como desviam da margem.
+ const PG=new Map(),PC=2,pk=(i,j)=>i*100003+j;
+ for(const p of pedras){for(let i=Math.floor((p.x-p.r)/PC);i<=Math.floor((p.x+p.r)/PC);i++)for(let j=Math.floor((p.z-p.r)/PC);j<=Math.floor((p.z+p.r)/PC);j++){const k=pk(i,j);if(!PG.has(k))PG.set(k,[]);PG.get(k).push(p);}
+  if(O&&p.top-p.bed>.25)O.addCircle(p.x,p.z,p.r*.92,{ymax:p.top-.15});}
+ const pedraEm=(x,z,y)=>{const l=PG.get(pk(Math.floor(x/PC),Math.floor(z/PC)));if(!l)return null;for(const p of l){if(p.top<y)continue;const dx=x-p.x,dz=z-p.z;if(dx*dx+dz*dz<p.r*p.r)return p;}return null;};
+ const waterF=(x,z)=>{const w=water(x,z);if(!w)return null;return pedraEm(x,z,w.level-.55)?null:w;};
+ const groundF=(x,z)=>{const g0=ground(x,z),p=pedraEm(x,z,g0+.3);return p?Math.max(g0,p.top):g0;};
+ if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((x,z)=>{const p=pedraEm(x,z,-1e9);return p&&p.top-p.bed>.3?p.top-.04:null;});
  // ---------- tapetes de musgo ----------
  {const g=new T.SphereGeometry(1,9,5,0,TAU,0,PI/2),n=moss.length/4,im=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:'#ffffff',roughness:1}),n);im.name='Musgo do fundo';
   for(let i=0;i<n;i++){const s=moss[i*4+3];Q.setFromEuler(E.set(0,R()*TAU,0));M.compose(V.set(moss[i*4],moss[i*4+1]-.03,moss[i*4+2]),Q,S.set(s*(1+R()*.5),s*.16,s*(.8+R()*.4)));im.setMatrixAt(i,M);im.setColorAt(i,C.setHSL(.26+R()*.08,.5+R()*.2,.3+R()*.14));}
@@ -153,7 +169,7 @@ function install(){
  (function tick(t){requestAnimationFrame(tick);U.uTime.value=t/1000;
   const rv=window.arcanoAnimeRiver&&window.arcanoAnimeRiver.material.uniforms;if(rv){const s=rv.uSun.value;U.uDay.value=Math.min(1,Math.max(0,(s.y+.1)/.28));U.uFogColor.value.copy(rv.fogColor.value);U.uFogNear.value=rv.fogNear.value;U.uFogFar.value=rv.fogFar.value;}})(0);
  const ground=(x,z)=>(x>B.x0+.5&&x<B.x1-.5&&z>B.z0+.5&&z<B.z1-.5)?G.heightAt(x,z):H(x,z);
- window.arcanoFundoAquatico={water,ground,regions,makeRibbons,pads,U,root,counts:{pedras:rocks.length/4,musgo:moss.length/4,fitas:blades.length/10,regias:pads.length/5,flores:flowers.length/5}};
+ window.arcanoFundoAquatico={water:waterF,waterRaw:water,ground:groundF,groundRaw:ground,pedras,pedraEm,regions,makeRibbons,pads,U,root,counts:{pedras:rocks.length/4,musgo:moss.length/4,fitas:blades.length/10,regias:pads.length/5,flores:flowers.length/5}};
  console.info('[Vida aquática]',JSON.stringify(window.arcanoFundoAquatico.counts));
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(install,2500));else setTimeout(install,2500);

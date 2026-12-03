@@ -95,9 +95,9 @@ function materiais(){
  M={
   piso:w({hue:30,light:50,horizontal:true,boards:8,seed:301},.5),
   lambri:w({hue:26,light:38,boards:7,seed:302}),
-  moldura:w({hue:22,light:28,horizontal:true,seed:303}),
+  moldura:w({hue:22,light:28,horizontal:true,seed:303,peca:true}),
   movel:w({hue:29,light:44,seed:304}),movelH:w({hue:29,light:44,horizontal:true,seed:305}),
-  escuro:w({hue:22,light:30,seed:306}),escuroH:w({hue:22,light:30,horizontal:true,seed:307}),
+  escuro:w({hue:22,light:30,seed:306,peca:true}),escuroH:w({hue:22,light:30,horizontal:true,seed:307,peca:true}),
   pedra:AT?tx(AT.stone({hue:30,sat:8,l0:46,l1:62,seed:308,rows:5}),.8):mat({color:'#8c8780'}),
   fuligem:mat({color:'#1c1612'}),
   ferro:mat({map:metalTex('#3a3b42',61),roughness:.55,metalness:.35}),lata:mat({map:metalTex('#c9a24e',62),roughness:.4,metalness:.45}),
