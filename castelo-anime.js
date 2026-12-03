@@ -209,15 +209,69 @@ function gablePrism(g,len,w,h,roofM,faceM,x,y,zc,tile){tile=tile||3.5;const hw=w
  const Q=[],V=[];pushTri(Q,V,[-hw,0,zf],[hw,0,zf],[0,h,zf],[-hw/2.5,0],[hw/2.5,0],[0,h/2.5]);
  return roofMesh(g,Q,V,faceM,x,y,0);}
 function crenels(g,x0,x1,z0,z1,y,step=1.6){for(let x=x0;x<=x1+1e-3;x+=step){box(g,.8,1,.6,M.wall,x,y+.5,z0);box(g,.8,1,.6,M.wall,x,y+.5,z1);}for(let z=z0+step;z<=z1-step+1e-3;z+=step){box(g,.6,1,.8,M.wall,x0,y+.5,z);box(g,.6,1,.8,M.wall,x1,y+.5,z);}}
+// ---------- Torres detalhadas (site v64) ----------
+// Embasamento com moldura, pedras de canto (cunhais) em marfim alternando o lado comprido, faixas entre os andares das
+// janelas, janelas com moldura (ombreiras, peitoril, arco com pedra de fecho e vidro em meia-lua), seteiras nas torres
+// baixas, mata-cães (mísulas em degrau) sob um parapeito em balanço, merlões com capa, beiral do telhado, lucarnas nas
+// torres altas e pináculo de ouro com bandeirola. Nada aqui usa rnd(): as posições do resto do castelo não mudam.
+const NORMAIS=[[0,1],[0,-1],[1,0],[-1,0]];
+// janela de vidro w×hh com o centro (cx,cy,cz) já 2 cm à frente da face de normal (nx,nz)
+function janelaArco(g,cx,cy,cz,nx,nz,w,hh){
+ const r=nx?Math.PI/2:0,ry=Math.atan2(nx,nz),tx=nx?0:1,tz=nx?1:0,hw=w/2,yA=cy+hh/2;
+ box(g,w,hh,.1,M.winTile||M.glass,cx,cy,cz,r,1);
+ for(const s of [-1,1])box(g,.13,hh+.12,.2,M.trim,cx+tx*s*(hw+.075),cy+.06,cz+tz*s*(hw+.075),r);
+ box(g,w+.44,.12,.3,M.trim,cx+nx*.08,cy-hh/2-.07,cz+nz*.08,r);
+ const a=new T.Mesh(new T.TorusGeometry(hw+.07,.07,6,12,Math.PI),M.trim);a.position.set(cx+nx*.03,yA,cz+nz*.03);a.rotation.y=ry;g.add(a);
+ const v=new T.Mesh(new T.CircleGeometry(hw,12,0,Math.PI),M.winTile||M.glass);v.position.set(cx+nx*.025,yA,cz+nz*.025);v.rotation.y=ry;g.add(v);
+ box(g,.17,.27,.2,M.trim,cx+nx*.07,yA+hw+.1,cz+nz*.07,r);}
+// seteira: fenda escura com moldura (centro já 2 cm à frente da face)
+function seteira(g,cx,cy,cz,nx,nz){const r=nx?Math.PI/2:0,tx=nx?0:1,tz=nx?1:0;
+ box(g,.12,1,.08,M.iron,cx,cy,cz,r);for(const s of [-1,1])box(g,.09,1.12,.12,M.trim,cx+tx*s*.105,cy,cz+tz*s*.105,r);
+ box(g,.34,.09,.14,M.trim,cx,cy+.58,cz,r);box(g,.36,.09,.17,M.trim,cx+nx*.015,cy-.58,cz+nz*.015,r);}
+// merlões com capa no contorno de meia-largura R (o primeiro e o último ficam nos cantos)
+function ameias(g,cx,cz,R,y){const n=Math.max(2,Math.round(2*R/1.4)),st=2*R/n,am=(px,pz,r)=>{box(g,.8,1,.6,M.wall,px,y+.5,pz,r);box(g,.94,.1,.74,M.trim,px,y+1.05,pz,r);};
+ for(let i=0;i<=n;i++){const u=-R+i*st;am(cx+u,cz-R,0);am(cx+u,cz+R,0);}for(let i=1;i<n;i++){const u=-R+i*st;am(cx-R,cz+u,Math.PI/2);am(cx+R,cz+u,Math.PI/2);}}
+// mísulas em degrau sob uma cornija: n por face, da face (meia-largura hs) até 'sai' para fora; topo em yTop
+function misulas(g,cx,cz,hs,yTop,n,sai){for(const [nx,nz] of NORMAIS){const tx=nx?0:1,tz=nx?1:0,r=nx?Math.PI/2:0;
+ for(let i=0;i<n;i++){const u=-hs+(i+.5)*2*hs/n,px=cx+tx*u,pz=cz+tz*u;
+  box(g,.26,.34,sai*.5,M.trim,px+nx*(hs+sai*.25),yTop-.53,pz+nz*(hs+sai*.25),r);box(g,.26,.36,sai,M.trim,px+nx*(hs+sai*.5),yTop-.18,pz+nz*(hs+sai*.5),r);}}}
+// pináculo: gola de cobre, bola e ponta de ouro e bandeirola vermelha virada para +x
+function pinaculo(g,x,y,z,k=1){const G=M.goldM||M.gold;cyl(g,.2*k,.14*k,.42*k,M.copper,x,y-.08*k,z,10);
+ const b=new T.Mesh(new T.SphereGeometry(.22*k,12,10),G);b.position.set(x,y+.52*k,z);g.add(b);
+ const p=new T.Mesh(new T.ConeGeometry(.07*k,1.3*k,8),G);p.position.set(x,y+1.35*k,z);g.add(p);
+ const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1.1*k,-.2*k,0,0,-.5*k,0],3));fg.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,.6,0,0],2));fg.computeVertexNormals();
+ const f=new T.Mesh(fg,M.red);f.position.set(x+.05*k,y+1.6*k,z);g.add(f);}
 // ux,uz (lados de fora) e cut: torre num canto do prédio — abaixo de cut ela fica em L e não invade as salas de canto
-// (antes a base de 2 m e o corpo da torre entravam 2,5 m em cada sala de canto, em todos os andares).
+// (antes a base de 2 m e o corpo da torre entravam 2,5 m em cada sala de canto, em todos os andares). Abaixo de cut só as
+// faces e quinas de fora recebem detalhes (antes os vidros das faces de dentro ficavam soltos dentro das salas de canto).
 function squareTower(g,x,z,s,h,ux,uz,cut){
  const tb=(w,hh,d,m,yc)=>{if(!ux){box(g,w,hh,d,m,x,yc,z);return;}const y0=yc-hh/2,y1=yc+hh/2;if(y0>=cut){box(g,w,hh,d,m,x,yc,z);return;}
   if(y1>cut)box(g,w,y1-cut,d,m,x,(cut+y1)/2,z);const yb=Math.min(y1,cut),hc=yb-y0,ym=(y0+yb)/2,e=.45,hw=w/2,hd=d/2;
   box(g,hw+e,hc,d,m,x+ux*(hw-e)/2,ym,z);box(g,hw-e,hc,hd+e,m,x-ux*(hw+e)/2,ym,z+uz*(hd-e)/2);};
- tb(s+.6,2,s+.6,M.base,1);tb(s,h,s,M.wall,h/2);for(const y of [h*.35,h*.7])tb(s+.3,.5,s+.3,M.trim,y);box(g,s+.6,.7,s+.6,M.trim,x,h-.35,z);crenels(g,x-s/2,x+s/2,z-s/2,z+s/2,h,1.4);
- for(let lv=0;lv<Math.floor(h/6.5);lv++)for(const [dx,dz,r] of [[0,s/2+.02,0],[0,-s/2-.02,0],[s/2+.02,0,Math.PI/2],[-s/2-.02,0,Math.PI/2]])box(g,.8,1.8,.1,M.winTile||M.glass,x+dx,3.5+lv*6.5,z+dz,r,1);
- pyramid(g,s+1,s+1,s*.95,M.slate,x,h+1,z);box(g,.3,1.4,.3,M.copper,x,h+1+s*.95+.7,z);}
+ const hs=s/2,curta=h<14,face=(nx,nz,y)=>!ux||y>=cut||nx===ux||nz===uz,quina=(sx,sz,y)=>!ux||y>=cut||sx===ux||sz===uz;
+ tb(s+.6,2,s+.6,M.base,1);tb(s+.82,.26,s+.82,M.trim,2.08);tb(s+.66,.12,s+.66,M.trim,2.27);
+ tb(s,h,s,M.wall,h/2);
+ // faixas fora da altura das janelas (torre baixa: janela no meio, entre duas faixas)
+ const jan=curta?[5.6]:Array.from({length:Math.floor(h/6.5)},(_,lv)=>3.5+lv*6.5);
+ const faixas=curta?[3.95,h-2.95]:[...new Set([.35,.7].map(f=>6.75+6.5*Math.round((h*f-6.75)/6.5)))];
+ for(const y of faixas){tb(s+.32,.44,s+.32,M.trim,y);tb(s+.4,.1,s+.4,M.trim,y+.25);}
+ // cunhais: fiadas de 0,5 m, peça comprida e curta alternando em cada quina, 4 cm para fora
+ for(let k=0,y=2.45;y+.5<h-1.6;k++,y+=.5)for(const sx of [-1,1])for(const sz of [-1,1]){if(!quina(sx,sz,y))continue;
+  const a=(k+(sx*sz>0?0:1))%2?.95:.5,b=a>.7?.5:.95;box(g,a,.44,b,M.trim,x+sx*(hs-a/2+.04),y+.25,z+sz*(hs-b/2+.04));}
+ for(const yv of jan)for(const [nx,nz] of NORMAIS)if(face(nx,nz,yv))janelaArco(g,x+nx*(hs+.02),yv,z+nz*(hs+.02),nx,nz,.8,1.8);
+ if(curta)for(const [nx,nz] of NORMAIS)seteira(g,x+nx*(hs+.02),2.95,z+nz*(hs+.02),nx,nz);
+ // parapeito em balanço sobre mísulas, com friso embaixo e merlões com capa
+ misulas(g,x,z,hs,h-.72,Math.max(3,Math.round(s/.8)),.44);
+ box(g,s+.9,.74,s+.9,M.trim,x,h-.35,z);box(g,s+1.02,.1,s+1.02,M.trim,x,h-.69,z);
+ ameias(g,x,z,hs+.15,h);
+ // telhado de ardósia sobre os merlões: beiral, lucarnas nas torres altas e pináculo
+ const H=s*.95,yT=h+1.1;pyramid(g,s+1,s+1,H,M.slate,x,yT,z);
+ for(const [nx,nz] of NORMAIS)box(g,nx?.16:s+1.18,.16,nx?s+1.18:.16,M.trim,x+nx*(hs+.52),yT+.02,z+nz*(hs+.52));
+ if(s>=5.5)for(const [nx,nz] of NORMAIS){const hb=1.1,dep=1.5,fr=(hs+.5)*(1-hb/H)+.25,cn=fr-dep/2;
+  box(g,nx?dep:1,1.15,nx?1:dep,M.wall,x+nx*cn,yT+hb+.575,z+nz*cn);
+  box(g,nx?.06:.5,.62,nx?.5:.06,M.glass,x+nx*(fr+.02),yT+hb+.6,z+nz*(fr+.02));
+  if(nx)prismX(g,dep+.2,1.25,.55,M.slate,x+nx*(cn+.1),yT+hb+1.15,z);else prismZ(g,dep+.2,1.25,.55,M.slate,x,yT+hb+1.15,z+nz*(cn+.1));}
+ pinaculo(g,x,yT+H,z,s>=5.5?1.25:1);}
 // UV pelas coordenadas do castelo (faces retas): as fiadas de pedra continuam de uma peça de parede para a outra
 // e começam no piso de cada andar (6,5 m = 13 fiadas), em vez de recomeçar em cada caixa.
 function worldUV(g,tile){const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;
@@ -672,12 +726,21 @@ function build(api,site){
  for(const sx of [-1,1])for(let z=BZ0+5;z<=BZ1-4;z+=6){box(ext,1.4,TOP*.75,1.4,M.wall,sx*(BX+.9),TOP*.375,z);pyramid(ext,1.6,1.6,1.4,M.slate,sx*(BX+.9),TOP*.75,z);}
  // Campanário atrás, com o núcleo dentro do sino.
  const BZB=-23;
- {box(ext,11,2,11,M.base,0,1,BZB);box(ext,10,44,10,M.wall,0,22,BZB);for(const y of [13,26,39])box(ext,10.5,.6,10.5,M.trim,0,y,BZB);
-  for(let lv=0;lv<6;lv++)for(const [dx,dz,r] of [[0,5.02,0],[5.02,0,Math.PI/2],[-5.02,0,Math.PI/2],[0,-5.02,0]])box(ext,1,2.2,.1,M.winTile||M.glass,dx,4+lv*6.5,BZB+dz,r,1);
+ // (v64: embasamento com moldura, cunhais, janelas com moldura, sineira com arcos e parapeito, mísulas sob a cornija,
+ //  merlões com capa, torrezinhas com friso e pináculos)
+ {box(ext,11,2,11,M.base,0,1,BZB);box(ext,11.3,.26,11.3,M.trim,0,2.08,BZB);box(ext,11.1,.12,11.1,M.trim,0,2.27,BZB);
+  box(ext,10,44,10,M.wall,0,22,BZB);for(const y of [13,26,39]){box(ext,10.5,.6,10.5,M.trim,0,y,BZB);box(ext,10.62,.1,10.62,M.trim,0,y+.33,BZB);}
+  for(let k=0,y=2.45;y+.5<43.6;k++,y+=.5)for(const sx of [-1,1])for(const sz of [-1,1]){const a=(k+(sx*sz>0?0:1))%2?1.1:.6,b=a>.8?.6:1.1;box(ext,a,.44,b,M.trim,sx*(5-a/2+.05),y+.25,BZB+sz*(5-b/2+.05));}
+  for(let lv=0;lv<6;lv++)for(const [nx,nz] of NORMAIS)janelaArco(ext,nx*5.02,4+lv*6.5,BZB+nz*5.02,nx,nz,1,2.2);
   for(const sx of [-1,1])for(const sz of [-1,1])box(ext,1.6,8,1.6,M.wall,sx*4.2,48,BZB+sz*4.2);
-  box(ext,10.6,1.1,10.6,M.trim,0,52.5,BZB);crenels(ext,-5.1,5.1,BZB-5.1,BZB+5.1,53);pyramid(ext,8,8,9,M.slate,0,53,BZB);
-  cyl(ext,1,1.2,2.4,M.copper,0,62,BZB,8);pyramid(ext,2.4,2.4,2.6,M.copper,0,64.4,BZB);box(ext,.16,1.6,.16,M.gold,0,67.8,BZB);
-  for(const sx of [-1,1])for(const sz of [-1,1]){cyl(ext,.9,.9,4.5,M.wall,sx*5.1,53,BZB+sz*5.1,10);const cg=new T.ConeGeometry(1.15,2.4,10);shingleUV(cg,7.2,2.7);const c=new T.Mesh(cg,M.copper);c.position.set(sx*5.1,58.7,BZB+sz*5.1);ext.add(c);}
+  for(const [nx,nz] of NORMAIS){const r=nx?Math.PI/2:0;
+   const a=new T.Mesh(new T.TorusGeometry(3.25,.22,8,24,Math.PI),M.trim);a.position.set(nx*4.85,48.45,BZB+nz*4.85);a.rotation.y=Math.atan2(nx,nz);ext.add(a);
+   box(ext,6.8,.9,.34,M.trim,nx*4.85,44.45,BZB+nz*4.85,r);box(ext,7,.1,.46,M.trim,nx*4.85,44.95,BZB+nz*4.85,r);}
+  misulas(ext,0,BZB,5,51.95,12,.3);
+  box(ext,10.6,1.1,10.6,M.trim,0,52.5,BZB);ameias(ext,0,BZB,5.05,53);pyramid(ext,8,8,9,M.slate,0,53,BZB);
+  cyl(ext,1,1.2,2.4,M.copper,0,62,BZB,8);pyramid(ext,2.4,2.4,2.6,M.copper,0,64.4,BZB);pinaculo(ext,0,67,BZB,1.6);
+  for(const sx of [-1,1])for(const sz of [-1,1]){cyl(ext,.9,.9,4.5,M.wall,sx*5.1,53,BZB+sz*5.1,10);for(const y of [55,57.28])cyl(ext,1.02,1.02,.22,M.trim,sx*5.1,y,BZB+sz*5.1,12);
+   const cg=new T.ConeGeometry(1.15,2.4,10);shingleUV(cg,7.2,2.7);const c=new T.Mesh(cg,M.copper);c.position.set(sx*5.1,58.7,BZB+sz*5.1);ext.add(c);pinaculo(ext,sx*5.1,59.9,BZB+sz*5.1,.7);}
   if(O){const w=W(0,BZB);O.addBox({x:w.x,z:w.z,hw:5.5,hd:5.5,rot:0});}}
  // Pórtico com colunas na entrada.
  box(ext,10,.5,4,M.trim,0,.25,BZ1+2);for(const sx of [-1,1])for(const dx of [1.8,4.2])cyl(ext,.45,.55,7.5,M.trim,sx*dx,.5,BZ1+3.3,12);
