@@ -241,8 +241,9 @@ function build(api,isl){
  for(const f of [-1,1]){const sg=new T.Mesh(new T.PlaneGeometry(8.9,2.0),M.sign);sg.position.set(U0+1+f*.18,Y+7.25,0);sg.rotation.y=f<0?-Math.PI/2:Math.PI/2;g.add(sg);}
  for(const s of [-1,1]){const CLm=window.arcanoCloth;box(g,.12,.1,1.7,M.gold,U0+.6,Y+5.02,s*3.6);
   if(CLm){const bm=CLm.banner(1.4,3.2,{kind:s>0?'blue':'red'});bm.position.set(U0+.6,Y+5.0,s*3.6);bm.rotation.y=-Math.PI/2;root.add(bm);}else box(g,.06,3.2,1.4,s>0?M.blue:M.red,U0+.6,Y+3.4,s*3.6);}
- cyl(g,1.4,1.7,.6,M.stone,R-30,Y,0,16);cyl(g,.7,.9,2.2,M.tiles,R-30,Y+.6,0,12);cyl(g,1.0,.8,.25,M.gold,R-30,Y+2.8,0,16);obsC(R-30,0,1.8);
- for(let i=0;i<4;i++){const a=i*Math.PI/2;const r=new T.Mesh(new T.TorusGeometry(.55,.04,5,16,Math.PI),M.gold);r.position.set(R-30+Math.cos(a)*.75,Y+2.1,Math.sin(a)*.75);r.rotation.y=-a;g.add(r);}
+ // site v68: a coluna com o cristal deu lugar à estátua de mármore da maga com duas orbes (castelo-anime.js, junto da do
+ // chafariz); aqui fica só o obstáculo do pedestal
+ obsC(R-30,0,1.8);
  for(const [u,v,ry] of [[R-20,-7.5,0],[R-20,7.5,Math.PI],[R-42,-6.5,0],[R-42,6.5,Math.PI]]){bench(g,u,Y,v,ry);obs(u,v,1,.4);}
  for(const [u,v] of [[R-52,-9],[R-52,9],[R-12,-12],[R-12,12]]){planter(g,u,Y,v);obs(u,v,1.2,.6);}
 
@@ -359,7 +360,6 @@ function build(api,isl){
  // ---------- Farol (oco, porta que abre, sala dentro) ----------
  const crystals=[];
  const mkCrystal=(parent,u,y,v,s)=>{const c=new T.Mesh(new T.OctahedronGeometry(s,0),M.crystal);c.position.set(u,y,v);parent.add(c);crystals.push(c);return c;};
- mkCrystal(root,R-30,Y+4.2,0,.8);
  let lighthouse;
  {const fu=PU1-6,fv=-6.5,RI=2.2,H=3.4,gap=.42;
   const bg=new T.Group();bg.position.set(fu,DY,fv);root.add(bg);const up=new T.Group();bg.add(up);

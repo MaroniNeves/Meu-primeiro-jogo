@@ -198,7 +198,9 @@ export async function gerar(T, GL, BGU, opts = {}) {
     const ondula = 1 + .07 * fl * Math.sin(a * 6 + 1);
     Q.push(o.clone().addScaledVector(S, Math.cos(a) * rs * ondula).addScaledVector(Dv, sa * rD * ondula).addScaledVector(Y, -.05 * fl * Math.max(0, sa))); } }
   const g = grade(Q, seg, N, 'marmore'); mangas.push(g); tubo(Q.slice(N * (seg + 1), N * (seg + 1) + seg), .008, .008, 5, true); };
- manga('Left', 1, [.04, .015, .17]); manga('Right', .72, [.035, .012, .12]);
+ // comprimento e abertura de cada manga (opts.mangas: a estátua do porto tem os dois braços à frente)
+ const MG = Object.assign({ Left: [1, [.04, .015, .17]], Right: [.72, [.035, .012, .12]] }, opts.mangas || {});
+ manga('Left', MG.Left[0], MG.Left[1]); manga('Right', MG.Right[0], MG.Right[1]);
  for (const lado of ['Right', 'Left']) { const w = wp(lado + 'Hand'), d = wp(lado + 'Hand').sub(wp(lado + 'ForeArm')).normalize(), g = new T.TorusGeometry(.042, .009, 6, 18);
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(Z, d)); g.translate(w.x - d.x * .045, w.y - d.y * .045, w.z - d.z * .045); add('ouro', g); }
  await etapa('mangas');
@@ -279,11 +281,13 @@ export async function gerar(T, GL, BGU, opts = {}) {
   fita(pts, t => .05 * (1 - .7 * t), t => .014 * (1 - .5 * t), o => { const d = o.clone().sub(base); d.y = 0; return d.lengthSq() < 1e-6 ? X.clone() : d.normalize(); }, 10, 'marmore'); }
  {const g = new T.LatheGeometry([[0, 0], [.42, 0], [.46, .04], [.41, .1], [.3, .14], [.18, .16], [0, .17]].map(q => new T.Vector2(q[0], q[1])), 32); g.translate(base.x, base.y, base.z); add('marmore', g);
   const r = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; r.push(V(base.x + Math.cos(a) * .44, base.y + .045, base.z + Math.sin(a) * .44)); } tubo(r.slice(0, 40), .012, .012, 6, true); }
- // orbe acima da palma direita
- const palma = wp('RightHand').lerp(wp('RightHandMiddle1'), .5).addScaledVector(normalPalma('Right'), .03), orbe = palma.clone().add(V(0, .19, 0));
+ // orbe acima da palma (o chafariz tem só a da direita; opts.orbes = ['Right', 'Left'] põe uma em cada mão)
+ const orbeDe = lado => wp(lado + 'Hand').lerp(wp(lado + 'HandMiddle1'), .5).addScaledVector(normalPalma(lado), .03).add(V(0, .19, 0));
+ const orbes = (opts.orbes || ['Right']).map(lado => [lado, orbeDe(lado)]);
  await etapa('espiral');
  // ---------- junta por material, base na origem, UV de mármore por projeção ----------
- const grupo = new T.Group(); grupo.name = 'Estátua da maga'; const mats = opts.mats || {};
+ const NOME = opts.nome || 'Estátua da maga';
+ const grupo = new T.Group(); grupo.name = NOME; const mats = opts.mats || {};
  for (const k of Object.keys(geos)) { if (!geos[k].length) continue;
   const lista = geos[k].map(g => { const h = new T.BufferGeometry(); h.setAttribute('position', g.attributes.position); h.setAttribute('normal', g.attributes.normal); h.setIndex(g.index); return h; });
   const g = BGU.mergeGeometries(lista, false); g.translate(-base.x, -base.y, -base.z);
@@ -292,12 +296,13 @@ export async function gerar(T, GL, BGU, opts = {}) {
    if (ax >= ay && ax >= az) { u = p.getZ(i); v = p.getY(i); } else if (az >= ay) { u = p.getX(i); v = p.getY(i); } else { u = p.getX(i); v = p.getZ(i); } uv[i * 2] = u * EU; uv[i * 2 + 1] = v * EU; }
   g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.computeBoundingSphere(); g.computeBoundingBox();
   const me = new T.Mesh(g, mats[k] || new T.MeshStandardMaterial({ color: k === 'ouro' ? '#d9ad52' : k === 'gema' ? '#7fe2ff' : '#ece6dc', roughness: .45, side: T.DoubleSide }));
-  me.name = 'Estátua da maga · ' + k; grupo.add(me); }
- const orbeN = new T.Object3D(); orbeN.name = 'Estátua da maga · orbe'; orbeN.position.copy(orbe).sub(base); grupo.add(orbeN);
+  me.name = NOME + ' · ' + k; grupo.add(me); }
+ const orbesN = orbes.map(([lado, p]) => { const o = new T.Object3D(); o.name = NOME + ' · orbe' + (lado === 'Left' ? ' esquerda' : ''); o.position.copy(p).sub(base); grupo.add(o); return o; });
+ const orbeN = orbesN[0];
  const bb = new T.Box3().setFromObject(grupo);
  await etapa('junta');
  return { grupo, info: { tempos: tempos.join(', '), vertices: grupo.children.reduce((s, o) => s + (o.geometry ? o.geometry.attributes.position.count : 0), 0), triangulos: grupo.children.reduce((s, o) => s + (o.geometry ? o.geometry.index.count / 3 : 0), 0),
-  altura: +bb.max.y.toFixed(3), tam: bb.getSize(V(0, 0, 0)).toArray().map(v => +v.toFixed(2)), orbe: orbeN.position.toArray().map(v => +v.toFixed(3)), fenda: +(aS * 180 / Math.PI).toFixed(1), cabeca: wp('Head').sub(base).toArray().map(v => +v.toFixed(3)), joelho: wp('RightLeg').sub(base).toArray().map(v => +v.toFixed(3)), cintura: Cw.toArray().map(v => +v.toFixed(3)), barra: +yBarra.toFixed(3) } };
+  altura: +bb.max.y.toFixed(3), tam: bb.getSize(V(0, 0, 0)).toArray().map(v => +v.toFixed(2)), orbe: orbeN.position.toArray().map(v => +v.toFixed(3)), orbes: orbesN.map(o => o.position.toArray().map(v => +v.toFixed(3))), fenda: +(aS * 180 / Math.PI).toFixed(1), cabeca: wp('Head').sub(base).toArray().map(v => +v.toFixed(3)), joelho: wp('RightLeg').sub(base).toArray().map(v => +v.toFixed(3)), cintura: Cw.toArray().map(v => +v.toFixed(3)), barra: +yBarra.toFixed(3) } };
 }
 
 // textura de mármore (veios cinza suaves sobre branco-creme), sem emenda

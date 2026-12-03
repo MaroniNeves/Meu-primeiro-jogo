@@ -1023,11 +1023,14 @@ function buildPlaza(api,site){
  const aneis=[[.3,.42],[.37,1.15]].map(([r,rx],i)=>{const a=new T.Mesh(new T.TorusGeometry(r,.012,8,56),M.goldM);a.name='Orbe da maga · anel '+i;a.rotation.x=rx;orbG.add(a);return a;});
  const haloO=new T.Sprite(glowMat.clone());haloO.material.color=new T.Color('#9fe8ff');haloO.scale.setScalar(1.5);orbG.add(haloO);
  const estatua={grupo:null,orbG,aneis,y0:0,pronta:false,promessa:null};
+ // materiais das estátuas (chafariz e porto usam os mesmos: mármore creme, ouro e gemas)
+ let matsEst=null;const matsEstatua=()=>{if(!matsEst){matsEst={marmore:new T.MeshStandardMaterial({map:marbleTex({fundo:[40,24,90],veio:[30,14,58],veios:5,finos:12,dir:1.1,seed:91}).map,roughness:.36,metalness:0,emissive:new T.Color('#1c1a17'),side:T.DoubleSide}),ouro:M.goldM,
+   gema:new T.MeshStandardMaterial({color:'#bff3ff',emissive:new T.Color('#3fb6e8'),emissiveIntensity:1.1,roughness:.15})};
+  matsEst.marmore.name='Mármore da estátua';matsEst.gema.name='Gemas da estátua';}return matsEst;};
+ const modulosEstatua=()=>Promise.all([import('./estatua-maga.js?v=2'),import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/utils/BufferGeometryUtils.js')]);
  const geraEstatua=()=>estatua.promessa||(estatua.promessa=(async()=>{try{
-   const [mod,{GLTFLoader},BGU]=await Promise.all([import('./estatua-maga.js?v=1'),import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/utils/BufferGeometryUtils.js')]);
-   const mats={marmore:new T.MeshStandardMaterial({map:marbleTex({fundo:[40,24,90],veio:[30,14,58],veios:5,finos:12,dir:1.1,seed:91}).map,roughness:.36,metalness:0,emissive:new T.Color('#1c1a17'),side:T.DoubleSide}),ouro:M.goldM,
-    gema:new T.MeshStandardMaterial({color:'#bff3ff',emissive:new T.Color('#3fb6e8'),emissiveIntensity:1.1,roughness:.15})};
-   mats.marmore.name='Mármore da estátua';mats.gema.name='Gemas da estátua';
+   const [mod,{GLTFLoader},BGU]=await modulosEstatua();
+   const mats=matsEstatua();
    const r=await mod.gerar(T,GLTFLoader,BGU,{mats});const gr=r.grupo;
    gr.scale.setScalar(ESC_EST);gr.position.set(fx,fy+4,fz);gr.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(gr);gr.updateMatrixWorld(true);
    gr.getObjectByName('Estátua da maga · orbe').getWorldPosition(orbG.position);estatua.y0=orbG.position.y;orbG.visible=true;
@@ -1047,9 +1050,46 @@ function buildPlaza(api,site){
  const jets=new T.Points(pg,jetMat);jets.frustumCulled=false;jets.name='Jatos do chafariz';scene.add(jets);
  window.arcanoChafariz={fx,fy,fz,fWaters,curtains,jets,orb,curtainMat,fountainWaterMat,jetMat,estatua,geraEstatua};   // para a exportação do Godot
  if(O)O.addCircle(fx,fz,7.6);
+ // ---------- Estátua do porto (site v68) ----------
+ // A mesma maga de mármore do chafariz em outra pose: flutuando sobre a espiral, a perna direita levemente erguida e os
+ // dois braços abertos à frente com as palmas para cima, uma orbe (esfera + 2 anéis de ouro + halo) sobre cada mão.
+ // Fica num pedestal do mármore cinza-azulado do chafariz, no centro da praça do Porto dos Ventos (no lugar da coluna
+ // com o cristal, que saiu de porto-anime.js), de frente para quem chega pelo portal. Gerada a menos de 260 m.
+ const POSE_PORTO={quadril:[-3,-6,0],coluna:[-4,5,2],cabeca:[-10,4,-5],
+  bracoD:[-.82,-.12,.5],antebD:[-.42,.5,.76],maoD:[-.2,.18,.96],palmaD:[0,1,0],
+  bracoE:[.84,-.2,.48],antebE:[.46,.42,.78],maoE:[.2,.16,.96],palmaE:[0,1,0],
+  coxaD:[-.14,-.8,.56],canelaD:[-.04,-.96,-.26],peD:[-.02,-.9,-.42],
+  dedosD:{Index:8,Middle:10,Ring:12,Pinky:15,Thumb:6},dedosE:{Index:8,Middle:10,Ring:12,Pinky:15,Thumb:6}};
+ let estPorto=null;
+ const criaEstPorto=()=>{const I=window.arcanoIsland,PS=I&&I.portSite;if(!PS||typeof PS.y!=='number'||!PS.at)return null;
+  const w=PS.at(I.radius-30,0),y0=PS.y+.06,ry=Math.atan2(-Math.cos(PS.angle),-Math.sin(PS.angle)),TOPO=1.74;
+  // pedestal: torno de perfil fechado (UV pela face, como o chafariz) e dois frisos de ouro
+  const gp=new T.Group();
+  const ped=new T.Mesh(new T.LatheGeometry([[0,0],[1.65,0],[1.65,.18],[1.5,.26],[1.45,.36],[1.2,.42],[1.05,.5],[.98,.62],[.92,.9],[.9,1.2],[.95,1.42],[1.08,1.52],[1.22,1.58],[1.28,1.66],[1.22,TOPO],[0,TOPO]].map(p=>new T.Vector2(p[0],p[1])),40),MF);
+  ped.position.set(w.x,y0,w.z);gp.add(ped);
+  mergeInto(gp,scene,'Pedestal da estátua do porto');
+  for(const [r,y] of [[1.29,1.62],[1.47,.31]]){const a=new T.Mesh(new T.TorusGeometry(r,.035,8,64),M.goldM);a.rotation.x=Math.PI/2;a.position.set(w.x,y0+y,w.z);a.name='Pedestal da estátua do porto · friso';a.castShadow=true;scene.add(a);}
+  const orbes=['Right','Left'].map((lado,i)=>{const og=new T.Group();og.name='Orbe do porto · '+(lado==='Left'?'esquerda':'direita');og.visible=false;scene.add(og);
+   const e=new T.Mesh(new T.SphereGeometry(.19,24,16),M.core);e.name=og.name+' · esfera';og.add(e);
+   const an=[[.3,.42],[.37,1.15]].map(([r,rx],k)=>{const a=new T.Mesh(new T.TorusGeometry(r,.012,8,56),M.goldM);a.name=og.name+' · anel '+k;a.rotation.x=rx;og.add(a);return a;});
+   const h=new T.Sprite(glowMat.clone());h.material.color=new T.Color('#9fe8ff');h.scale.setScalar(1.5);og.add(h);
+   return {og,an,y0:0,ph:i*1.9,lado};});
+  const est={grupo:null,orbes,pronta:false,promessa:null,pos:[w.x,y0+TOPO,w.z],ry,base:[w.x,y0,w.z],topo:TOPO};
+  est.gera=()=>est.promessa||(est.promessa=(async()=>{try{
+    const [mod,{GLTFLoader},BGU]=await modulosEstatua();
+    const r=await mod.gerar(T,GLTFLoader,BGU,{mats:matsEstatua(),pose:POSE_PORTO,orbes:['Right','Left'],mangas:{Left:[.82,[.035,.012,.13]],Right:[.82,[.035,.012,.13]]},nome:'Estátua do porto'});
+    const gr=r.grupo;gr.scale.setScalar(ESC_EST);gr.position.set(w.x,y0+TOPO,w.z);gr.rotation.y=ry;gr.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(gr);gr.updateMatrixWorld(true);
+    for(const o of orbes){gr.getObjectByName('Estátua do porto · orbe'+(o.lado==='Left'?' esquerda':'')).getWorldPosition(o.og.position);o.y0=o.og.position.y;o.og.visible=true;}
+    est.grupo=gr;est.pronta=true;est.info=r.info;return est;
+   }catch(e){console.warn('[Arcano] estátua do porto:',e);est.promessa=null;}})());
+  (function vigia(){const pl=api.getGrassPlayer&&api.getGrassPlayer(),cam=api.getMainCamera&&api.getMainCamera(),pp=pl||cam;
+   if(pp&&Math.hypot(pp.position.x-w.x,pp.position.z-w.z)<260)est.gera();else setTimeout(vigia,2000);})();
+  return est;};
+ (function tentaPorto(){estPorto=criaEstPorto();if(estPorto)window.arcanoEstatuaPorto=estPorto;else setTimeout(tentaPorto,1000);})();   // window.arcanoEstatuaPorto: para a exportação do Godot
  const start=performance.now();
  (function tick(){requestAnimationFrame(tick);const t=(performance.now()-start)/1000;fountainWaterMat.uniforms.uTime.value=t;curtainMat.uniforms.uTime.value=t;
-  if(estatua.pronta){orbG.position.y=estatua.y0+.05*Math.sin(t*1.4);aneis[0].rotation.y=t*.9;aneis[1].rotation.z=-t*.7;}})();
+  if(estatua.pronta){orbG.position.y=estatua.y0+.05*Math.sin(t*1.4);aneis[0].rotation.y=t*.9;aneis[1].rotation.z=-t*.7;}
+  if(estPorto&&estPorto.pronta)for(const o of estPorto.orbes){o.og.position.y=o.y0+.05*Math.sin(t*1.4+o.ph);o.an[0].rotation.y=t*.9+o.ph;o.an[1].rotation.z=-t*.7-o.ph;}})();
 }
 
 // ---------- Jardim dentro do muro do castelo ----------
