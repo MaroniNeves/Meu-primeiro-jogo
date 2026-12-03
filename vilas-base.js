@@ -106,7 +106,7 @@ VM.makeMats=function(){
   M.stone=tex(AT.stone({hue:36,sat:8,l0:52,l1:68,seed:81}),.8);M.stoneDark=tex(AT.stone({hue:222,sat:8,l0:38,l1:52,seed:82,moss:.35}),.8);
   M.plaster=tex(AT.plaster({hue:38,sat:34,l:84}),.6);M.white=tex(AT.plaster({hue:42,sat:10,l:94,seed:15}),.5);
   M.wood=tex(AT.wood({hue:30,light:46,seed:83}),.8);M.woodDark=tex(AT.wood({hue:22,light:27,seed:84,peca:true}),.8);M.woodDarkT=tex(AT.wood({hue:22,light:27,seed:86,limpa:true}),.8);M.woodH=tex(AT.wood({hue:28,light:42,horizontal:true,seed:85}),.8);
-  M.log=tex(AT.wood({hue:25,light:34,horizontal:true,boards:6,seed:86}),.9);M.deck=tex(AT.wood({hue:30,light:52,horizontal:true,seed:87}),.7);
+  M.log=tex(AT.wood({hue:25,light:34,horizontal:true,boards:6,seed:86,limpa:true}),.9);M.deck=tex(AT.wood({hue:30,light:52,horizontal:true,seed:87}),.7);
   M.cobble=tex(AT.cobble({hue:34,sat:18,l0:56,l1:74,seed:88,n:7}),.8);
   M.roofTerra=tex(AT.shingles({hue:14,sat:58,l0:40,l1:57,seed:90}),.9,{side:T.DoubleSide});
   M.roofSlate=tex(AT.shingles({hue:212,sat:16,l0:30,l1:44,seed:91}),.9,{side:T.DoubleSide});

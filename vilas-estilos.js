@@ -323,7 +323,8 @@ KIT.mediterranea={
   }else VM.hipRoof(bg,w+1.2,d+1.2,1.25,M.roofTerra,0,F+h,0,2.4);
   arcDoor(bg,M,-w/5,d/2,1.2,2.1,M.blueDoor);
   winAt(bg,M,w/4+.2,F+2.0,d/2+.02,0,1.0,1.3,{shut:M.blue,flowers:true,frame:M.stone});
-  winAt(bg,M,w/2+.02,F+2.0,0,PI/2,.9,1.2,{shut:M.blue,frame:M.stone});winAt(bg,M,-w/2-.02,F+2.0,0,-PI/2,.9,1.2,{shut:M.blue,frame:M.stone});
+  // site v66: na casa com terraço a escada externa passa na frente da janela do lado +x (ela ficava enterrada nos degraus)
+  if(!o.terraco)winAt(bg,M,w/2+.02,F+2.0,0,PI/2,.9,1.2,{shut:M.blue,frame:M.stone});winAt(bg,M,-w/2-.02,F+2.0,0,-PI/2,.9,1.2,{shut:M.blue,frame:M.stone});
   // toldo listrado e vasos
   {const aw=box(bg,2.2,.06,1.1,M.blue,w/4+.2,F+2.65,d/2+.55,0,1);aw.rotation.x=.35;for(let i=0;i<4;i++)box(bg,.3,.07,1.12,M.cloth,w/4+.2-.8+i*.55,F+2.66,d/2+.55,0,1).rotation.x=.35;}
   for(const s of [-1,1]){cyl(bg,.22,.16,.4,M.roofTerra,-w/5+s*1.2,F,d/2+.5,8,1);sph(bg,.3,M.leaf,-w/5+s*1.2,F+.55,d/2+.5,1,.8,1,7);}

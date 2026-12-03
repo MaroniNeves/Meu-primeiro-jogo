@@ -75,7 +75,7 @@ function mats(S){
  const WP=['#6f5f4a','#85735a','#9a876c','#b09b7d'];
  M.plank=new T.MeshToonMaterial({map:plankWood(WP,5,true),gradientMap:gm});
  M.door=new T.MeshToonMaterial({map:plankWood(S.door||WP,21,false),gradientMap:gm});
- {const AT=window.arcanoTex;if(AT){const W=mats.wood||(mats.wood=[AT.wood({hue:30,light:42,horizontal:true,boards:7,seed:401}),AT.wood({hue:26,light:36,boards:6,seed:402})]);const t1=W[0],t2=W[1];M.plank.map=t1.map;M.door.map=t2.map;for(const t of [t1.map,t2.map]){t.wrapS=t.wrapT=T.RepeatWrapping;}}}
+ {const AT=window.arcanoTex;if(AT){const W=mats.wood||(mats.wood=[AT.wood({hue:30,light:42,horizontal:true,boards:7,seed:401}),AT.wood({hue:26,light:36,boards:6,seed:402,limpa:true})]);const t1=W[0],t2=W[1];M.plank.map=t1.map;M.door.map=t2.map;for(const t of [t1.map,t2.map]){t.wrapS=t.wrapT=T.RepeatWrapping;}}}
  M.sashDoor=new T.MeshToonMaterial({map:M.door.map,gradientMap:gm,side:T.DoubleSide});
  M.sashGlass=new T.MeshToonMaterial({color:S.glass,emissive:S.glassEm,emissiveIntensity:.5,gradientMap:gm,side:T.DoubleSide});
  M.sashWood=new T.MeshToonMaterial({map:M.timber.map,gradientMap:gm,side:T.DoubleSide});

@@ -94,7 +94,7 @@ function materiais(){
  const w=(o,sc)=>AT?tx(AT.wood(o),sc==null?.6:sc):mat({color:`hsl(${o.hue},40%,${o.light}%)`});
  M={
   piso:w({hue:30,light:50,horizontal:true,boards:8,seed:301},.5),
-  lambri:w({hue:26,light:38,boards:7,seed:302}),
+  lambri:w({hue:26,light:38,boards:7,seed:302,limpa:true}),
   moldura:w({hue:22,light:28,horizontal:true,seed:303,peca:true}),
   movel:w({hue:29,light:44,seed:304}),movelH:w({hue:29,light:44,horizontal:true,seed:305}),
   escuro:w({hue:22,light:30,seed:306,peca:true}),escuroH:w({hue:22,light:30,horizontal:true,seed:307,peca:true}),
