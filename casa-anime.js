@@ -78,6 +78,7 @@ const M={
  woodLight:mat('#c49a72',TEX.wood),floor:mat('#ffffff',TEX.floor),roof:mat('#ffffff',TEX.roof),
  roofDark:mat('#284a7e'),metal:mat('#3b3a40'),
  glass:mat('#b9e2f2',null,{transparent:true,opacity:.32,emissive:new T.Color('#ffcf7a'),emissiveIntensity:0,depthWrite:false}),
+ glassUp:mat('#46647f',null,{roughness:.35,metalness:.15,emissive:new T.Color('#ffcf7a'),emissiveIntensity:0}),
  lamp:mat('#ffe2a0',null,{emissive:new T.Color('#ffc766'),emissiveIntensity:.4}),
  fire:mat('#ff9a3c',null,{emissive:new T.Color('#ff7a1a'),emissiveIntensity:1.8}),
  cloth:mat('#3e78b8'),clothRed:mat('#b8453e'),white:mat('#f4efe6'),rug:mat('#ffffff',TEX.rug),
@@ -187,14 +188,27 @@ function buildHouse(state){
  part(upper,W+over*2-.1,H2,D+over*2-.1,M.plaster,0,y2+.24+H2/2,0,{tile:1.8});
  for(const sx of [-1,1])for(const sz of [-1,1])part(upper,.2,H2,.2,M.wood,sx*(W/2+over-.05),y2+.24+H2/2,sz*(D/2+over-.05),{outline:false});
  const fz=D/2+over-.03;
- part(upper,W+over*2,.16,.14,M.wood,0,y2+.24+H2*.5,fz,{outline:false});
- for(const sx of [-1,1])part(upper,.14,1.25,.14,M.wood,sx*(W/2+over)*.62,y2+.24+H2*.27,fz,{rot:[0,0,sx*.75],outline:false});
- // Janelas falsas do andar de cima (acendem à noite).
- for(const sx of [-1.5,1.5]){
-  part(upper,.95,1.0,.06,M.glass,sx,y2+.24+H2*.58,fz+.02,{outline:false,shadow:false});
-  part(upper,1.1,.1,.12,M.wood,sx,y2+.24+H2*.58+.55,fz+.03,{outline:false});
-  part(upper,1.1,.1,.12,M.wood,sx,y2+.24+H2*.58-.55,fz+.03,{outline:false});
- }
+ // Enxaimel do andar de cima (site v70). Antes a viga do meio atravessava as janelas, que só tinham verga e peitoril
+ // soltos, e duas escoras ficavam soltas no reboco. Agora cada peça encosta em outra: frechal nos quatro lados,
+ // montantes dos dois lados de cada janela (a janela vai até o frechal), peitoril embaixo do vidro, uma escora inteira
+ // em cada painel do canto (do pé do poste do canto ao topo do montante) e cruz no painel do meio, embaixo da
+ // travessa. Escoras 1–2 cm mais fundas que postes e travessas (nenhuma face no mesmo plano de outra).
+ {const n0=upper.children.length,PW=.14,yb=y2+.24,yt=yb+H2,ytp=yt-.16,xc=W/2+over-.15,zc=D/2+over-.15;
+  const wx=1.5,wh=.48,ysil=ytp-1.0,pi=wx-wh-PW/2,po=wx+wh+PW/2,xm=pi-PW/2;   // vidro: centro wx, meia largura wh; montantes em pi e po
+  const tira=(x0,y0,x1,y1,fundo)=>{const dx=x1-x0,dy=y1-y0;part(upper,PW,Math.hypot(dx,dy)-.06,fundo,M.wood,(x0+x1)/2,(y0+y1)/2,fz,{rot:[0,0,-Math.atan2(dx,dy)],outline:false});};
+  for(const sz of [-1,1])part(upper,2*xc,.16,PW,M.wood,0,yt-.08,sz*fz,{outline:false});                  // frechal da frente e dos fundos
+  for(const sx of [-1,1])part(upper,PW,.16,2*zc,M.wood,sx*(W/2+over-.03),yt-.08,0,{outline:false});      // frechal dos lados
+  for(const s of [-1,1]){
+   for(const x of [pi,po])part(upper,PW,ytp-yb,PW,M.wood,s*x,(yb+ytp)/2,fz,{outline:false});              // montantes da janela
+   part(upper,2*wh,PW,PW+.06,M.wood,s*wx,ysil-PW/2,fz+.03,{outline:false});                               // peitoril (sai 6 cm)
+   // Janelas falsas do andar de cima (acendem à noite): vidro escuro (o transparente deixava ver o reboco atrás)
+   part(upper,2*wh,1.0,.04,M.glassUp,s*wx,ysil+.5,fz-.03,{outline:false,shadow:false});
+   part(upper,.05,1.0,.05,M.wood,s*wx,ysil+.5,fz-.01,{outline:false,shadow:false});                       // cruzeta
+   part(upper,2*wh,.05,.05,M.wood,s*wx,ysil+.55,fz-.01,{outline:false,shadow:false});
+   tira(s*xc,yb,s*(po+PW/2),ytp,.12);}                                                                    // escora do canto
+  part(upper,2*xm,PW,PW,M.wood,0,ysil-PW/2,fz,{outline:false});                                          // travessa do meio
+  tira(-xm,yb,xm,ysil-PW,.12);tira(xm,yb,-xm,ysil-PW,.10);                                               // cruz embaixo dela
+  for(const m of upper.children.slice(n0))m.name='Enxaimel do andar de cima';}
  const roofY=y2+.24+H2,roofH=2.1,roofW=(W+over*2)/2+.7,roofD=D+over*2+1.1;
  const slope=Math.atan2(roofH,roofW-.25),len=Math.hypot(roofW,roofH)+.15;
  for(const sx of [-1,1])part(upper,len,.26,roofD,M.roof,sx*roofW/2,roofY+roofH/2,0,{rot:[0,0,-sx*slope],tile:1.4});
@@ -402,7 +416,7 @@ function install(){
   // Noite: janelas e lareira brilham mais.
   const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;
   const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;
-  M.glass.emissiveIntensity=night*1.1;M.lamp.emissiveIntensity=.4+night*1.4;
+  M.glass.emissiveIntensity=night*1.1;M.glassUp.emissiveIntensity=night*.9;M.lamp.emissiveIntensity=.4+night*1.4;
   state.light.intensity=.7+night*1.3;
   M.fire.emissiveIntensity=1.6+Math.sin(now*.013)*.25+Math.sin(now*.031)*.15;
  }
