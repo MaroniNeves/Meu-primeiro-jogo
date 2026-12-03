@@ -11,7 +11,9 @@ const sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t);};
 const mkR=seed=>{let s=seed>>>0||1;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296;};
 
 const NOISE=`
-float nh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// site v69: hash sem seno (Dave Hoskins). O fract(sin(x)*43758.5453) perde precisao nas placas de video de celular e
+// celulas vizinhas saiam iguais: as nuvens ficavam em blocos quadrados (no PC nao aparecia). So ASCII aqui: e GLSL.
+float nh(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+vec2(1,1)),f.x),f.y);}
 float nf(vec2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*nn(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return a;}`;
 

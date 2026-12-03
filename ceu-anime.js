@@ -17,7 +17,9 @@ varying vec3 vSkyDir;
 uniform float uTime,uCoverage,uWind,uSunVisible,uNight,uClock;
 uniform vec3 uSunDir;
 
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// site v69: hash sem seno (Dave Hoskins). O fract(sin(x)*43758.5453) perde precisao nas placas de video de celular e
+// celulas vizinhas saiam iguais: as nuvens ficavam em blocos quadrados (no PC nao aparecia). So ASCII aqui: e GLSL.
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float noise(vec2 p){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
