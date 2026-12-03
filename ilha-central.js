@@ -1128,7 +1128,7 @@ function install(){
   const ring=new T.RingGeometry(CASTLE_R+27,CITY_R-1.2,128,6);ring.rotateX(-Math.PI/2);
   const ruv=ring.attributes.uv,rp=ring.attributes.position;
   for(let i=0;i<rp.count;i++)ruv.setXY(i,rp.getX(i)/(2*CITY_R)+.5,rp.getZ(i)/(2*CITY_R)+.5);
-  const pave=new T.Mesh(ring,new T.MeshStandardMaterial({map:tex,bumpMap:pbump,bumpScale:.7,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  const pave=new T.Mesh(ring,new T.MeshStandardMaterial({map:tex,bumpMap:pbump,bumpScale:.7,roughness:1,color:'#d3bea0',polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));   // site v75: tom mais quente e escuro (a cidade estava esbranquiçada); no Godot: mundo.gd _cidade_prepara
   pave.position.set(C.x,CITY_Y+.09,C.z); // 9 cm acima do terreno (antes 4: as duas superfícies brigavam)
   if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((px,pz)=>{const d=Math.hypot(px-C.x,pz-C.z);return d>CASTLE_R+27&&d<CITY_R-1.2?CITY_Y+.09:null;});
   pave.receiveShadow=true;pave.name='Piso da cidade Aurora (área a construir)';
