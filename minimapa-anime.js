@@ -190,7 +190,9 @@ big.addEventListener('click',e=>{
   ['Jardim',()=>{const s=window.arcanoCastleSite;return s?[s.x+9,s.z+20]:null;}],
   ['Chafariz',()=>{const s=window.arcanoCastleSite;return s?[s.x+9,s.z+88]:null;}],
   // Cidade Aurora (site v71): cai na frente da porta
-  ...[['Taverna','Taverna do Javali Dourado'],['Ferreiro','Forja do Martelo'],['Armaria','Armaria Aurora'],['Poções','Elixires da Aurora'],['Hotel','Hotel Aurora'],['Livraria','Livraria Arcana'],['Treino','Sala de Treinamento']].map(([n,nome])=>[n,()=>{const l=window.arcanoCidade&&window.arcanoCidade.lotes.find(q=>q.nome===nome&&q.porta);return l?[l.porta.x,l.porta.z]:null;}]),
+  ...[['Taverna','Taverna do Javali Dourado'],['Ferreiro','Forja do Martelo'],['Armaria','Armaria Aurora'],['Poções','Elixires da Aurora'],['Hotel','Hotel Aurora'],['Livraria','Livraria Arcana'],['Treino','Sala de Treinamento'],
+   // Cidade Alta (site v73)
+   ['Templo','Templo da Aurora'],['Academia','Academia Arcana'],['Guilda','Guilda dos Aventureiros'],['Banco','Banco Real'],['Observatório','Observatório Real'],['Termas','Termas Reais'],['Quartel','Quartel da Guarda Real'],['Estábulos','Estábulos Reais']].map(([n,nome])=>[n,()=>{const l=window.arcanoCidade&&window.arcanoCidade.lotes.find(q=>q.nome===nome&&q.porta);return l?[l.porta.x,l.porta.z]:null;}]),
   ['Portão sul',()=>{const i=info;return i?[i.center.x,i.center.z+i.cityRadius+8]:null;}],
   ['Lago',()=>{const l=info&&info.lake;return l?[l.x+l.rx+6,l.z]:null;}],
   ['Nascente',()=>{const s=info&&info.streams&&info.streams[0].pts[0];return s?[s.x+7,s.z+7]:null;}],
