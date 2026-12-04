@@ -2992,7 +2992,7 @@ function displayWaterHeightAt(x,z){
  return h+(d>=SURFACE_VISIBLE?d+.015:.010);
 }
 // Gotas físicas visuais: cilindro alongado, brilho em pixels e halos suaves.
-const MAX_DROPS=mobile?1800:3400,MAX_SPLASH=mobile?205:340,MAX_RIPPLES=mobile?38:64;
+const MAX_DROPS=mobile?2800:5000,MAX_SPLASH=mobile?205:340,MAX_RIPPLES=mobile?38:64;
 const drops=[],splashes=[],ripples=[],dropPos=new Float32Array(MAX_DROPS*3);
 const dropG=new T.BufferGeometry();dropG.setAttribute('position',new T.BufferAttribute(dropPos,3));
 const dropTexture=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
@@ -3003,8 +3003,13 @@ const dropTexture=(()=>{const c=document.createElement('canvas');c.width=c.heigh
 const halo=new T.Points(dropG,new T.PointsMaterial({color:'#bad4df',map:dropTexture,transparent:true,
  size:mobile?10:9,sizeAttenuation:false,depthWrite:false,opacity:.46}));
 halo.frustumCulled=false;halo.renderOrder=0;scene.add(halo); // ordem 0: com ordem>0 a chuva sumia fora da área da ponte
-const streak=new T.InstancedMesh(new T.CylinderGeometry(.012,.016,.32,6),
- new T.MeshBasicMaterial({color:'#b0cdd9',transparent:true,opacity:.66,depthWrite:false}),MAX_DROPS);
+// site v79: a gota é um traço fino que afina para cima e some na cauda (antes um cilindro claro e opaco: na chuva forte parecia
+// feixe de luz). A cor segue a névoa do horizonte (dia, tempestade, noite), então de noite a chuva não acende.
+const streakAlpha=(()=>{const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);
+ g.addColorStop(0,'#1a1a1a');g.addColorStop(.45,'#5e5e5e');g.addColorStop(.86,'#ffffff');g.addColorStop(1,'#cccccc');x.fillStyle=g;x.fillRect(0,0,4,64);return new T.CanvasTexture(c);})();
+const RAIN_TINT=new T.Color('#c9d6de'),rainCol=new T.Color();
+const streak=new T.InstancedMesh(new T.CylinderGeometry(.004,.0105,.32,5,1,true),
+ new T.MeshBasicMaterial({color:'#a9bcc6',alphaMap:streakAlpha,transparent:true,opacity:.5,depthWrite:false}),MAX_DROPS);
 streak.frustumCulled=false;streak.renderOrder=0;streak.count=0;scene.add(streak);
 // Sprays: true droplets of soil or water moving in small arcs.
 const splashMesh=new T.InstancedMesh(new T.IcosahedronGeometry(.055,0),
@@ -3166,9 +3171,9 @@ const RAIN_SCALE=[
  {rate:0,       dropsM:0,   dropsD:0,   speed:0,   speedVar:0, length:0,    thick:0},
  {rate:.00013,  dropsM:27,  dropsD:42,  speed:3.2, speedVar:1.4,length:.37,  thick:.58},
  {rate:.00042,  dropsM:64,  dropsD:100, speed:4.2, speedVar:2.0,length:.53,  thick:.68},
- {rate:.00140,  dropsM:130, dropsD:210, speed:5.5, speedVar:2.5,length:.75,  thick:.82},
- {rate:.00330,  dropsM:235, dropsD:380, speed:7.5, speedVar:3.3,length:1.05, thick:.91},
- {rate:.01220,  dropsM:2100,dropsD:3800,speed:13.5,speedVar:5.5,length:2.15,thick:1.08}
+ {rate:.00140,  dropsM:150, dropsD:240, speed:5.5, speedVar:2.5,length:.64,  thick:.82},
+ {rate:.00330,  dropsM:420, dropsD:680, speed:7.5, speedVar:3.3,length:.82,  thick:.91},
+ {rate:.01220,  dropsM:3700,dropsD:6000,speed:13.5,speedVar:5.5,length:1.15, thick:1.08}
 ];
 const rainLevels=[0,.18,.38,.66,.87,1];
 const rainMeters=RAIN_SCALE.map(p=>p.rate);
@@ -3600,7 +3605,7 @@ function dropStep(dt){
  const dropsPerSecond=(mobile?profile.dropsM:profile.dropsD)*availability;
  if(dropsPerSecond===0)spawnAcc=0;
  else spawnAcc=Math.min(MAX_DROPS,spawnAcc+Math.max(level>0?8:0,dropsPerSecond)*dt);
- const toSpawn=Math.min(severe?(mobile?160:260):65,Math.floor(spawnAcc));
+ const toSpawn=Math.min(severe?(mobile?220:340):level>=5?(mobile?150:240):65,Math.floor(spawnAcc));
  spawnAcc-=toSpawn;
  for(let k=0;k<toSpawn&&drops.length<MAX_DROPS;k++){
   let x=0,z=0,accepted=!physicalWeather;
@@ -3608,7 +3613,7 @@ function dropStep(dt){
   for(let attempt=0;attempt<(physicalWeather?4:1);attempt++){
    {// a chuva visível acompanha quem está vendo, no mapa inteiro (antes ficava presa à área da ponte)
     const focus=game.active?game.position:camera.position;
-    const near=random()<(level>=4?.7:.5),radius=near?(level===5?14:20):46;
+    const near=random()<(level>=5?.8:level>=4?.7:.5),radius=near?(level===5?14:20):46;
     const a=random()*Math.PI*2,rr=radius*Math.sqrt(random());
     x=focus.x+Math.cos(a)*rr;z=focus.z+Math.sin(a)*rr;
    }
@@ -3650,9 +3655,10 @@ function dropStep(dt){
   }
  }
  const enhanced=rainStyle==='enhanced';
- streak.material.opacity=Math.max((enhanced?1:.75)*[0,.31,.43,.56,.73,.92][level],drops.some(d=>d.fromLeaf)?.42:0);
- halo.material.size=(mobile?8.0:7.3)*Math.max(.56,profile.thick);
- halo.material.opacity=Math.max([0,.19,.25,.32,.38,.48][level],drops.some(d=>d.fromLeaf)?.18:0);
+ streak.material.opacity=Math.max((enhanced?1:.8)*[0,.46,.52,.58,.62,.68][level],drops.some(d=>d.fromLeaf)?.42:0);
+ if(scene.fog){rainCol.copy(scene.fog.color).lerp(RAIN_TINT,.32);const lum=rainCol.r*.3+rainCol.g*.59+rainCol.b*.11;rainCol.multiplyScalar(Math.min(1,lum*1.3+.05)/Math.max(.02,lum));streak.material.color.copy(rainCol);halo.material.color.copy(rainCol);}
+ halo.material.size=(mobile?6.6:6.0)*Math.max(.56,profile.thick);
+ halo.material.opacity=Math.max([0,.19,.21,.2,.14,.07][level],drops.some(d=>d.fromLeaf)?.18:0);
  for(let i=0;i<drops.length;i++){
   const d=drops[i],o=i*3;dropPos[o]=d.x;dropPos[o+1]=d.y-.1;dropPos[o+2]=d.z;
   dropObj.position.set(d.x,d.y,d.z);const windSlant=physicalWeather?clamp(atmWindMean*(severe?.15:.055),0,severe?.42:.20):.07;
