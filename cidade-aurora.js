@@ -1233,12 +1233,12 @@ function constroi(api,VM,AM,AT,O,I){
   uniforms:{uT:{value:0},uK:{value:.35},uCor:{value:new T.Color(c0)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec2 vUv;uniform float uT,uK;uniform vec3 uCor;
-   float anel(float r,float c,float w){return smoothstep(w,0.,abs(r-c));}
+   float anel(float r,float c,float w){return 1.-smoothstep(0.,w,abs(r-c));}   /* smoothstep com limites invertidos é indefinido em GPU de celular */
    void main(){vec2 p=vUv*2.-1.;float r=length(p);if(r>1.)discard;float a=atan(p.y,p.x);
     float g=anel(r,.95,.03)+anel(r,.8,.02)+anel(r,.52,.018)*.9;
     float ar=a+uT*.3,banda=step(.83,r)*step(r,.92),runa=banda*step(.42,fract(ar*7.6394))*(.6+.4*step(.5,fract(ar*22.9183+.3*sin(ar*5.))));
     float a2=a-uT*.18,hx=0.;for(int i=0;i<6;i++){float an=a2+float(i)*1.0472+.5236;hx=max(hx,anel(r*cos(an),.26,.014)*step(r,.52));}
-    float pulso=.8+.2*sin(uT*3.),v=(g+runa*.9+hx)*(.3+.7*uK)*pulso+smoothstep(.55,0.,r)*.45*uK*uK;
+    float pulso=.8+.2*sin(uT*3.),v=(g+runa*.9+hx)*(.3+.7*uK)*pulso+(1.-smoothstep(0.,.55,r))*.45*uK*uK;
     gl_FragColor=vec4(uCor*v*1.7,clamp(v,0.,1.));}`});
  const colunaMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false,fog:false,
   uniforms:{uT:{value:0},uA:{value:0},uCor:{value:new T.Color('#8fe8ff')}},
@@ -1246,7 +1246,7 @@ function constroi(api,VM,AM,AT,O,I){
   fragmentShader:'varying vec2 vUv;uniform float uT,uA;uniform vec3 uCor;void main(){float f=(1.-vUv.y)*(1.-vUv.y);float s=.6+.4*sin(vUv.x*37.7+uT*4.)*sin(vUv.y*9.-uT*6.);gl_FragColor=vec4(uCor*f*s*uA*1.4,f*uA);}'});
  const criaCirculo=(x,y,z,ry,nome,c0,fundo,B)=>{
   // laje de pedra clara quase rente ao chão (no destino ela é mais alta para cobrir o desnível) e um aro de runa
-  const th=fundo?.34:.06;B.cyl('pedra',CIRC_R+.3,CIRC_R+.36,th,x,y+.01-th,z,32,{cor:cor('#ece6da')});B.add('runa',new T.TorusGeometry(CIRC_R+.12,.05,4,40),x,y+.02,z,0,{rx:PI/2});
+  const th=fundo?.62:.06;B.cyl('pedra',CIRC_R+.3,CIRC_R+.36,th,x,y+.01-th,z,32,{cor:cor('#ece6da')});B.add('runa',new T.TorusGeometry(CIRC_R+.12,.05,4,40),x,y+.02,z,0,{rx:PI/2});
   const mat=circuloMat(c0),m=new T.Mesh(new T.CircleGeometry(CIRC_R,48),mat);m.rotation.x=-PI/2;m.position.set(x,y+.035,z);m.name='Cidade Aurora · círculo de teleporte · '+nome;m.renderOrder=5;raiz.add(m);
   const cm=colunaMat.clone();cm.uniforms.uCor.value=new T.Color(c0);const col=new T.Mesh(new T.CylinderGeometry(CIRC_R*.85,CIRC_R*.85,3.6,32,1,true),cm);col.position.set(x,y+1.8,z);col.visible=false;col.name='Cidade Aurora · luz do círculo · '+nome;col.renderOrder=6;raiz.add(col);
   // dois pilares com cristal atrás do círculo
@@ -1263,9 +1263,12 @@ function constroi(api,VM,AM,AT,O,I){
    for(const q of longe||[])if(Math.hypot(x-q[0],z-q[1])<q[2])ruim+=4;
    const nota=(hi-lo)*6+ruim*3+r*.05;if(!best||nota<best.nota)best={x,z,ry,nota,dy:hi-lo};}
   return best;};
- // porto: na praça, ao lado da estátua (fora do caminho que vem da entrada); minas: longe da boca e da estrada
- {const I2=window.arcanoIsland,ps=I2&&I2.portSite;if(ps){const est=ps.at(I2.radius-30,0),ant=ps.at(I2.radius-90,0);const q=lugarPlano(est.x,est.z,[[ant.x,ant.z,est.x,est.z,4.5]],8,15,[[est.x,est.z,6.5]]);if(q)destinos.porto=q;}
-  for(const m of (window.arcanoMinas||[])){if(!m.front)continue;const q=lugarPlano(m.front[0],m.front[1],m.road?[[m.road[0],m.road[1],m.front[0],m.front[1],5]]:[],9,17,[[m.front[0],m.front[1],8]]);if(q)destinos[m.id]=q;}}
+ // porto: na praça, ao lado da estátua (fora do caminho que vem da entrada); minas: longe da boca e da estrada.
+ // Posições fixas: a escolha automática mudava a cada abertura (os cervos andando entram no O.blocked); o Godot usa as mesmas.
+ const DEST_FIXO={"porto":{"x":407.454,"z":-209.098,"ry":-1.5708},"leste":{"x":294.153,"z":-129.38,"ry":2.8798},"estrada":{"x":167.198,"z":-18.742,"ry":3.1416},"oeste":{"x":-132.559,"z":-13.357,"ry":-2.1598},"antiga":{"x":-264.975,"z":-219.01,"ry":0.3927}};
+ {const I2=window.arcanoIsland,ps=I2&&I2.portSite;if(ps&&!DEST_FIXO.porto){const est=ps.at(I2.radius-30,0),ant=ps.at(I2.radius-90,0);const q=lugarPlano(est.x,est.z,[[ant.x,ant.z,est.x,est.z,4.5]],8,15,[[est.x,est.z,6.5]]);if(q)destinos.porto=q;}
+  for(const m of (window.arcanoMinas||[])){if(!m.front||DEST_FIXO[m.id])continue;const q=lugarPlano(m.front[0],m.front[1],m.road?[[m.road[0],m.road[1],m.front[0],m.front[1],5]]:[],9,17,[[m.front[0],m.front[1],8]]);if(q)destinos[m.id]=q;}}
+ for(const k in DEST_FIXO)destinos[k]=Object.assign({},DEST_FIXO[k]);
  for(const pt of PORTAIS){try{const a=pt.a*DEG,q=P(ALTA.r1[1]+2.35,a),ry=ryDe(Math.cos(a),Math.sin(a));
   const ida=criaCirculo(q.x,FY,q.z,ry,pt.nome,'#8fe8ff',false,BT);
   {const w=P(ALTA.r1[1]+.1,a);placaNome(BT,'Portal · '+pt.nome,w.x,FY+3.3,w.z,ry,3.8);}
