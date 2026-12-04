@@ -50,14 +50,9 @@ function install(){
  }
  // lampiões sobre o parapeito
  for(const i of [1,9,19,28])for(const s of [-1,1]){const x=X0+s*(W/2+.31),z=zOf(i),y=tops[i]+1.07;lantern(x,y,z,-s,0,1.9,tops[i]);}
- // patamar e pórtico no alto
+ // patamar no alto (site v77: sem o pórtico — ele formava um segundo arco na frente do portão da cidade)
  {const topY=tops[N-1],zc=ZE-2.2;
   box(g,W+1.6,.5,4.4,M.stone,X0,topY-.4,zc,0,2);
-  for(const s of [-1,1]){const x=X0+s*(W/2+.6);box(g,.9,4.6,.9,M.stoneDark,x,topY,ZE-.2,0,2);box(g,1.14,.3,1.14,M.stone,x,topY+4.6,ZE-.2,0,2);sph(g,.34,M.gold,x,topY+5.15,ZE-.2,1,1,1,8);}
-  box(g,W+2.4,.55,1.1,M.stone,X0,topY+4.2,ZE-.2,0,2);box(g,W+1.2,.3,.9,M.stoneDark,X0,topY+3.9,ZE-.2,0,2);
-  // placa e bandeiras
-  box(g,2.6,.7,.12,M.wood,X0,topY+4.3,ZE+.4,0,1);
-  const CL=window.arcanoCloth;if(CL)for(const s of [-1,1]){const bm=CL.banner(1.1,2.8,{kind:s>0?'blue':'red'});bm.position.set(X0+s*(W/2+.6),topY+3.7,ZE+.4);root.add(bm);}
  }
  // piso e colisão da escada
  (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{
@@ -65,7 +60,6 @@ function install(){
   if(z<ZE)return tops[N-1]+.02;
   const i=Math.min(N-1,Math.max(0,Math.floor((ZS-z)/run)));return tops[i]+.02;});
  for(const s of [-1,1])O.addBox({x:X0+s*(W/2+.31),z:(ZS+ZE)/2,hw:.34,hd:Math.abs(ZS-ZE)/2+.1,rot:0});
- for(const s of [-1,1])O.addBox({x:X0+s*(W/2+.6),z:ZE-.2,hw:.5,hd:.5,rot:0});
 
  /* ---------- Píer ---------- */
  const PZ0=ZS+.2,PZ1=-66.5,TZ1=-62.2,PW=3.6,TW=9.6;       // corpo do píer e cabeça em T

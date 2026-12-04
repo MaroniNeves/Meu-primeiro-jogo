@@ -4177,6 +4177,8 @@ function applyGameCamera(){
  gameCameraActualDistance=game.camDistance;
  // Casas com interior: a câmera não atravessa paredes (vilas-mundo.js).
  if(window.arcanoCameraLimit)window.arcanoCameraLimit(gameCameraFocus,camera.position);
+ // site v77: prédios e paredões da cidade entre a câmera e o personagem aproximam a câmera (cidade-aurora.js)
+ if(window.arcanoCameraColisao)window.arcanoCameraColisao(gameCameraFocus,camera.position);
  camera.lookAt(gameCameraFocus);
  updateGameCameraOcclusion(gameCameraFocus,camera.position);
  occU.uOccCam.value.copy(camera.position);occU.uOccFoco.value.copy(gameCameraFocus);occU.uOccOn.value=1;
