@@ -3943,6 +3943,7 @@ function solidGameFootHeight(x,z){
  }
  return support;
 }
+window.arcanoChaoPes=solidGameFootHeight;   // site v81: o mesmo chão dos pés do personagem (ponte, pisos, pedras baixas), usado pelos NPCs
 // Árvore espacial por blocos de 3 unidades; evita percorrer milhares
 // de modelos a cada passo do jogador.
 const gameTreeGrid=new Map();let gameTreeCount=-1;
