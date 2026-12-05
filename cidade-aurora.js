@@ -949,9 +949,11 @@ function constroi(api,VM,AM,AT,O,I){
   for(let i=0;i<9;i++)Bg.sph('liso',.12,-.8+(i%5)*.4,1.0,-.25+Math.floor(i/5)*.3,{seg:6,cor:bens[i%3]});Bg.pop();
   B.cyl('madeira',.26,.26,.5,-1.5,0,.2,10,{cor:cw});B.box('madeira',.5,.4,.5,1.5,.2,.3,.3,{cor:cor('#9a7650')});B.pop();
   O.addBox({x,z,hw:1.2,hd:.6,rot:ry});}
+ // site v80: o telhado do poço vai no lugar dele (antes o tel.position era ignorado pelo absorve, que mede em relação ao
+ // próprio grupo, e todos os telhados de poço caíam na origem — embaixo da ponte do início)
  function poco(B,x,z,pequeno){const k=pequeno?.8:1;B.cyl('pedra',1.1*k,1.2*k,.9,x,FY,z,16,{cor:cor('#a49c90')});B.cyl('agua',.95*k,.95*k,.04,x,FY+.6,z,16);
   if(!pequeno){for(const s of [-1,1])B.box('madeira',.14,2.2,.14,x+s*.95,FY+1.1,z,0,{cor:cor('#6b4630')});B.box('madeira',2.1,.1,.1,x,FY+1.9,z,0,{cor:cor('#6b4630')});
-   const tel=new T.Group();VM.gableRoof(tel,2.6,1.6,.7,CM.telha,null,0,0,0,.25,.2,2);tel.position.set(x,FY+2.15,z);B.absorve(tel,m=>m===CM.telha?'telha':null,{cor:cor('#b5523e')});
+   const tel=new T.Group();VM.gableRoof(tel,2.6,1.6,.7,CM.telha,null,x,FY+2.15,z,.25,.2,2);B.absorve(tel,m=>m===CM.telha?'telha':null,{cor:cor('#b5523e')});
    B.cyl('madeira',.18,.14,.26,x,FY+1.2,z+.1,8,{cor:cor('#5a3a24')});B.barra('ferro',[x,FY+1.9,z],[x,FY+1.46,z+.1],.01);}
   O.addCircle(x,z,1.25*k);}
  function estatua(B,x,z,ry){const bz=cor('#6f9a86'),mr=cor('#e8e2d6');B.push(x,FY,z,ry);
