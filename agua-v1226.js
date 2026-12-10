@@ -2939,13 +2939,13 @@ function updateReflections(dt){
    mirrorCamera.projectionMatrix,mirrorCamera.matrixWorldInverse);
  waterM.uniforms.uMirrorY.value=mirrorY;
  const previous=[water.visible,foamMesh.visible,splashMesh.visible,
-   halo.visible,streak.visible];
+   halo.visible,streak.visible,gpuRain.visible];
  const ringVisibility=ripplePool.map(mesh=>mesh.visible);
  const oldClipping=renderer.clippingPlanes;
  const oldTarget=renderer.getRenderTarget();
  const oldClipEnabled=renderer.localClippingEnabled;
  water.visible=false;foamMesh.visible=false;splashMesh.visible=false;
- halo.visible=false;streak.visible=false;
+ halo.visible=false;streak.visible=false;gpuRain.visible=false;
  ripplePool.forEach(mesh=>mesh.visible=false);
  mirrorPlane.constant=-mirrorY+.02;
  try{
@@ -2968,7 +2968,7 @@ function updateReflections(dt){
   renderer.clippingPlanes=oldClipping;
   renderer.localClippingEnabled=oldClipEnabled;
   [water.visible,foamMesh.visible,splashMesh.visible,
-   halo.visible,streak.visible]=previous;
+   halo.visible,streak.visible,gpuRain.visible]=previous;
   ripplePool.forEach((mesh,i)=>mesh.visible=ringVisibility[i]);
  }
 }
@@ -3011,6 +3011,50 @@ const RAIN_TINT=new T.Color('#c9d6de'),rainCol=new T.Color();
 const streak=new T.InstancedMesh(new T.CylinderGeometry(.004,.0105,.32,5,1,true),
  new T.MeshBasicMaterial({color:'#a9bcc6',alphaMap:streakAlpha,transparent:true,opacity:.5,depthWrite:false}),MAX_DROPS);
 streak.frustumCulled=false;streak.renderOrder=0;streak.count=0;scene.add(streak);
+// site v84: CHUVA NA GPU — cada gota tem só uma semente (aSeed); a queda, o vento e o ponto de impacto (num mapa de alturas do
+// chão, uHMap) são calculados no shader. A CPU só passa alguns valores por quadro e refaz o mapa de alturas aos poucos quando
+// você anda (antes cada gota era simulada na CPU: posição, chão e matriz de cada uma, a cada quadro).
+const GPU_N=mobile?2600:5200,HM_N=64,HM_TAM=100,HM_GRADE=8;
+const gpuRainGeo=new T.InstancedBufferGeometry();
+{const base=new T.CylinderGeometry(.004,.0105,.32,5,1,true);gpuRainGeo.index=base.index;
+ for(const k of ['position','normal','uv'])gpuRainGeo.setAttribute(k,base.attributes[k]);
+ const s=new Float32Array(GPU_N*4);for(let i=0;i<GPU_N;i++){s[i*4]=Math.random();s[i*4+1]=Math.random();s[i*4+2]=Math.random();s[i*4+3]=(i+.5)/GPU_N;}
+ gpuRainGeo.setAttribute('aSeed',new T.InstancedBufferAttribute(s,4));gpuRainGeo.instanceCount=GPU_N;}
+const hmData=new Float32Array(HM_N*HM_N).fill(-50),hmNovo=new Float32Array(HM_N*HM_N);
+const hmTex=new T.DataTexture(hmData,HM_N,HM_N,T.RedFormat,T.FloatType);hmTex.magFilter=hmTex.minFilter=T.NearestFilter;hmTex.needsUpdate=true;
+const gpuRainU={uTime:{value:0},uCenter:{value:new T.Vector3()},uRNear:{value:20},uRFar:{value:46},uH:{value:9},uSpeed:{value:6},uLen:{value:1},
+ uThick:{value:1},uRatio:{value:0},uSlant:{value:new T.Vector2()},uHMap:{value:hmTex},uHWin:{value:new T.Vector4(0,0,HM_TAM,HM_TAM)}};
+const gpuRainMat=new T.MeshBasicMaterial({color:'#a9bcc6',alphaMap:streakAlpha,transparent:true,opacity:.5,depthWrite:false});
+gpuRainMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,gpuRainU);
+ sh.vertexShader='attribute vec4 aSeed;\nuniform float uTime,uRNear,uRFar,uH,uSpeed,uLen,uThick,uRatio;\nuniform vec3 uCenter;\nuniform vec2 uSlant;\nuniform sampler2D uHMap;\nuniform vec4 uHWin;\n'+
+  sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  {
+   float vivo=step(aSeed.w,uRatio);
+   float spd=uSpeed*(.8+.4*aSeed.z);
+   float ph=uTime*spd/uH+aSeed.z*7.13;
+   float t=fract(ph),k=floor(ph);
+   float R=mix(uRNear,uRFar,step(.8,fract(aSeed.x*7.0)));
+   // a cada queda a gota cai num lugar novo da caixa, que acompanha quem joga sem arrastar as gotas junto
+   vec2 jit=vec2(fract(sin(k*12.9898+aSeed.x*78.233)*43758.5453),fract(sin(k*39.346+aSeed.y*11.135)*24634.6345));
+   vec2 tile=vec2(2.0*R);
+   vec2 xz=uCenter.xz+(fract((fract(aSeed.xy+jit*.37)*tile-uCenter.xz)/tile)-.5)*tile;
+   float g=texture2D(uHMap,clamp((xz-uHWin.xy)/uHWin.zw,0.,1.)).r;
+   float alto=uH*(1.-t);
+   vec3 p=transformed;p.xz*=uThick;p.y*=uLen;p.xz-=uSlant*p.y;          // o rastro aponta para de onde vem o vento
+   transformed=vec3(xz.x-uSlant.x*alto*.6,g+alto,xz.y-uSlant.y*alto*.6)+p;  // vem de lado e cai em xz
+   transformed.y-=(1.-vivo)*5000.;
+  }`);};
+const gpuRain=new T.Mesh(gpuRainGeo,gpuRainMat);gpuRain.name='Chuva (GPU)';gpuRain.frustumCulled=false;gpuRain.renderOrder=0;gpuRain.visible=false;scene.add(gpuRain);
+// mapa de alturas do chão (o mesmo impactHeightAt de antes) em volta de quem joga: refeito em 4 quadros quando você anda 8 m
+let hmJob=null,hmCx=1e9,hmCz=1e9;
+function hmPasso(f){
+ const cx=Math.round(f.x/HM_GRADE)*HM_GRADE,cz=Math.round(f.z/HM_GRADE)*HM_GRADE;
+ if(!hmJob&&(cx!==hmCx||cz!==hmCz))hmJob={cx,cz,row:0};
+ if(!hmJob)return;
+ const x0=hmJob.cx-HM_TAM/2,z0=hmJob.cz-HM_TAM/2,pas=HM_TAM/HM_N,linhas=hmCx>1e8?HM_N:16;
+ for(let r=0;r<linhas&&hmJob.row<HM_N;r++,hmJob.row++){const z=z0+(hmJob.row+.5)*pas;for(let c=0;c<HM_N;c++)hmNovo[hmJob.row*HM_N+c]=impactHeightAt(x0+(c+.5)*pas,z);}
+ if(hmJob.row>=HM_N){hmData.set(hmNovo);hmTex.needsUpdate=true;gpuRainU.uHWin.value.set(x0,z0,HM_TAM,HM_TAM);hmCx=hmJob.cx;hmCz=hmJob.cz;hmJob=null;}
+}
 // Sprays: true droplets of soil or water moving in small arcs.
 const splashMesh=new T.InstancedMesh(new T.IcosahedronGeometry(.055,0),
  new T.MeshBasicMaterial({color:'#e1ebee',transparent:true,opacity:.80,depthWrite:false}),MAX_SPLASH);
@@ -3593,7 +3637,7 @@ function emitGameWaterFootstep(x,z,heading,running,side){
 }
 function dropStep(dt){
  // Sem chuva, sem gotas no ar e com a mata seca: nada a calcular (gotas, respingos, folhas pingando, materiais molhados).
- if(level===0&&!drops.length&&!splashes.length&&wetBarkLeaves<=0){if(streak.count||splashMesh.count){streak.count=0;dropG.setDrawRange(0,0);splashMesh.count=0;}rainIdle=true;return;}
+ if(level===0&&!drops.length&&!splashes.length&&wetBarkLeaves<=0){gpuRain.visible=false;if(streak.count||splashMesh.count){streak.count=0;dropG.setDrawRange(0,0);splashMesh.count=0;}rainIdle=true;return;}
  rainIdle=false;
  // A densidade visual segue o MESMO nível aplicado à física.
  // O clima só modula o número de gotas e a distribuição entre as regiões.
@@ -3603,36 +3647,20 @@ function dropStep(dt){
    Math.max(MIN_RAIN_VISUAL[level],
     clamp(Math.pow(appliedRainMean/Math.max(.0000001,profile.rate),.48),0,1));
  const dropsPerSecond=(mobile?profile.dropsM:profile.dropsD)*availability;
- if(dropsPerSecond===0)spawnAcc=0;
- else spawnAcc=Math.min(MAX_DROPS,spawnAcc+Math.max(level>0?8:0,dropsPerSecond)*dt);
- const toSpawn=Math.min(severe?(mobile?220:340):level>=5?(mobile?150:240):65,Math.floor(spawnAcc));
- spawnAcc-=toSpawn;
- for(let k=0;k<toSpawn&&drops.length<MAX_DROPS;k++){
-  let x=0,z=0,accepted=!physicalWeather;
-  // Amostragem espacial favorece regiões de precipitação sem fabricar gotas onde está seco.
-  for(let attempt=0;attempt<(physicalWeather?4:1);attempt++){
-   {// a chuva visível acompanha quem está vendo, no mapa inteiro (antes ficava presa à área da ponte)
-    const focus=game.active?game.position:camera.position;
-    const near=random()<(level>=5?.8:level>=4?.7:.5),radius=near?(level===5?14:20):46;
-    const a=random()*Math.PI*2,rr=radius*Math.sqrt(random());
-    x=focus.x+Math.cos(a)*rr;z=focus.z+Math.sin(a)*rr;
-   }
-   if(!physicalWeather)accepted=true;
-   if(Math.abs(x)>W*.49||Math.abs(z)>L*.49){accepted=true;break;} // fora da área simulada: segue a chuva média
-   if(!physicalWeather){accepted=true;break;}
-   const local=atmosphereRainAt(x,z);
-   if(local>0&&random()<clamp(local/Math.max(.0000001,atmRainPeak),0,1)){
-    accepted=true;break;
-   }
-  }
-  // Partículas esparsas representam garoa; a chuva física continua
-  // controlada pelo campo de precipitação da atmosfera.
-  if(!accepted&&level<=2)accepted=true;
-  if(!accepted)continue;
-  drops.push({x,z,y:impactHeightAt(x,z)+3.0+random()*6.5,
-   speed:profile.speed+random()*profile.speedVar,
-   stretch:profile.length*(.79+random()*.44)});
- }
+ // site v84: a chuva do céu é desenhada na GPU (gpuRain); aqui ficam só os valores do quadro, o mapa de alturas e os respingos
+ spawnAcc=0;
+ {const focus=game.active?game.position:camera.position,enh=rainStyle==='enhanced',spd=Math.max(1,profile.speed+profile.speedVar*.5);
+  gpuRainU.uTime.value=weatherTime%600;gpuRainU.uCenter.value.set(focus.x,focus.y,focus.z);
+  gpuRainU.uRNear.value=level===5?14:20;gpuRainU.uSpeed.value=spd;
+  gpuRainU.uLen.value=profile.length*(severe?1.15:enh?.91:.78);gpuRainU.uThick.value=profile.thick*(enh?1:.79);
+  gpuRainU.uRatio.value=level===0?0:Math.min(1,dropsPerSecond*(gpuRainU.uH.value/spd)/GPU_N);
+  const ws=physicalWeather?clamp(atmWindMean*(severe?.15:.055),0,severe?.42:.20):.07;
+  gpuRainU.uSlant.value.set(Math.cos(atmWindHeading)*ws,Math.sin(atmWindHeading)*ws);
+  gpuRain.visible=gpuRainU.uRatio.value>0;
+  hmPasso(focus);
+  // respingos: o mesmo número por segundo que antes saía dos impactos (no máximo [0,1,2,4,7,13] por quadro)
+  const n=Math.min([0,1,2,4,7,13][level],Math.floor(dropsPerSecond*.75*dt+random()));
+  for(let q=0;q<n;q++){const a=random()*Math.PI*2,rr=14*Math.sqrt(random()),x=focus.x+Math.cos(a)*rr,z=focus.z+Math.sin(a)*rr;spawnSplash(x,z,impactHeightAt(x,z));}}
  const factor=1+Math.log2(timeScale)*.12;
  let displayedImpacts=0;
  for(let i=drops.length-1;i>=0;i--){
@@ -3658,6 +3686,7 @@ function dropStep(dt){
  streak.material.opacity=Math.max((enhanced?1:.8)*[0,.46,.52,.58,.62,.68][level],drops.some(d=>d.fromLeaf)?.42:0);
  if(scene.fog){rainCol.copy(scene.fog.color).lerp(RAIN_TINT,.32);const lum=rainCol.r*.3+rainCol.g*.59+rainCol.b*.11;rainCol.multiplyScalar(Math.min(1,lum*1.3+.05)/Math.max(.02,lum));streak.material.color.copy(rainCol);halo.material.color.copy(rainCol);}
  halo.material.size=(mobile?6.6:6.0)*Math.max(.56,profile.thick);
+ gpuRainMat.color.copy(streak.material.color);gpuRainMat.opacity=(enhanced?1:.8)*[0,.46,.52,.58,.62,.68][level];
  halo.material.opacity=Math.max([0,.19,.21,.2,.14,.07][level],drops.some(d=>d.fromLeaf)?.18:0);
  for(let i=0;i<drops.length;i++){
   const d=drops[i],o=i*3;dropPos[o]=d.x;dropPos[o+1]=d.y-.1;dropPos[o+2]=d.z;

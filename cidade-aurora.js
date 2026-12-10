@@ -1294,7 +1294,7 @@ function constroi(api,VM,AM,AT,O,I){
   // laje de pedra clara quase rente ao chão (no destino ela é mais alta para cobrir o desnível) e um aro de runa
   const th=fundo?.62:.06;B.cyl('pedra',CIRC_R+.3,CIRC_R+.36,th,x,y+.01-th,z,32,{cor:cor('#ece6da')});B.add('runa',new T.TorusGeometry(CIRC_R+.12,.05,4,40),x,y+.02,z,0,{rx:PI/2});
   const mat=circuloMat(c0),m=new T.Mesh(new T.CircleGeometry(CIRC_R,48),mat);m.rotation.x=-PI/2;m.position.set(x,y+.035,z);m.name='Cidade Aurora · círculo de teleporte · '+nome;m.renderOrder=5;raiz.add(m);
-  const cm=colunaMat.clone();cm.uniforms.uCor.value=new T.Color(c0);const col=new T.Mesh(new T.CylinderGeometry(CIRC_R*.85,CIRC_R*.85,3.6,32,1,true),cm);col.position.set(x,y+1.8,z);col.visible=false;col.name='Cidade Aurora · luz do círculo · '+nome;col.renderOrder=6;raiz.add(col);
+  const cm=colunaMat.clone();cm.uniforms.uCor.value=new T.Color(c0);const col=new T.Mesh(new T.CylinderGeometry(CIRC_R*.85,CIRC_R*.85,3.6,32,1,true),cm);col.position.set(x,y+1.8,z);col.userData.semCongelar=true;col.visible=false;col.name='Cidade Aurora · luz do círculo · '+nome;col.renderOrder=6;raiz.add(col);
   // dois pilares com cristal atrás do círculo
   const c=Math.cos(ry),sn=Math.sin(ry),Wd=(lx,lz)=>({x:x+lx*c+lz*sn,z:z-lx*sn+lz*c});
   for(const s of [-1,1]){const q=Wd(s*(CIRC_R+.8),-.9);B.box('pedra',.46,1.5,.46,q.x,y+.75,q.z,ry,{cor:cor('#d8d0c0')});B.box('pedra',.6,.14,.6,q.x,y+1.55,q.z,ry,{cor:cor('#ece6da')});B.add('runa',new T.OctahedronGeometry(.24,0),q.x,y+2.05,q.z,0,{sy:1.6});O.addCircle(q.x,q.z,.34);}
