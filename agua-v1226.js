@@ -2771,7 +2771,7 @@ function initRiverSimulation(){
  waterG.setAttribute('waveHeight',new T.BufferAttribute(wave,1));
  const normal=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);normal.needsUpdate=true;
  console.warn('[Arcano] Interactive waves unavailable; keeping calm water.');
- return {normal,wave,step(){},disturb(){}};
+ return {normal,wave,estatico:true,step(){},disturb(){}};
 }
 const riverSimulation=initRiverSimulation();
 function createInteractiveRiver(){
@@ -3370,6 +3370,21 @@ const terrainPrevCover=new Float32Array(size),terrainPrevRoad=new Float32Array(s
 const terrainPrevAbrasion=new Float32Array(size),terrainPrevEcoCover=new Float32Array(size);
 const terrainPrevNest=new Uint8Array(size),terrainPrevDry=new Float32Array(size*3);
 let terrainCacheReady=false,terrainPrevShowWet=false,terrainPrevEcoActive=false;
+// v86: o que só depende do nível manual do rio e do relevo é calculado uma vez (e de novo só se um deles mudar)
+let riverSurfaceKey=null,riverVolumeDirty=true,riverCellKey=null;
+const riverCellOn=new Uint8Array(size),riverCellFlow=new Float64Array(size*2);
+const riverStaticKey=()=>riverManualFill+'|'+(window.arcanoWaterV1226?.soilVersion||0)+'|'+!!window.arcanoOuterWater;
+function riverCellsCache(){
+ const key=riverStaticKey();if(key===riverCellKey)return;riverCellKey=key;
+ for(let k=0;k<size;k++){
+  if(riverDepthAt(gridX[k],gridZ[k])>.006){
+   const z=gridZ[k],turn=(center(z+.25)-center(z-.25))/.5;
+   const fall=Math.max(0,(riverLevelAt(z-.25)-riverLevelAt(z+.25))/.5);
+   const speed=clamp(.26+fall*3.6,.30,1.25),norm=Math.hypot(turn,1);
+   riverCellOn[k]=1;riverCellFlow[k*2]=speed*turn/norm;riverCellFlow[k*2+1]=speed/norm;
+  }else riverCellOn[k]=0;
+ }
+}
 const terrainWetBrown=[.22,.11,.07],terrainDryPath=[.66,.49,.31],terrainMudPath=[.27,.18,.12];
 function rebuild(){
  let count=0;foamCount=0;
@@ -3379,6 +3394,7 @@ function rebuild(){
  terrainDirtyRows.fill(forceAll?1:0);
  terrainShoreDamp.fill(0);
  reflectWetBlocks.fill(0);
+ riverCellsCache();
  // Ler a grade física uma única vez, mantendo fluxos/águas exatos;
  // identificar linhas cujo solo mudou enquanto os dados já estão no cache.
  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){
@@ -3394,13 +3410,7 @@ function rebuild(){
   const up=gridNeighbors[base+2],down=gridNeighbors[base+3];
   flow[k*2]=flowXField[k]=(soil[left]+depth[left]-soil[right]-depth[right])*.6;
   flow[k*2+1]=flowZField[k]=(soil[up]+depth[up]-soil[down]-depth[down])*.6;
-  if(riverDepthAt(gridX[k],gridZ[k])>.006){
-   const z=gridZ[k],turn=(center(z+.25)-center(z-.25))/.5;
-   const fall=Math.max(0,(riverLevelAt(z-.25)-riverLevelAt(z+.25))/.5);
-   const speed=clamp(.26+fall*3.6,.30,1.25),norm=Math.hypot(turn,1);
-   flow[k*2]=flowXField[k]=speed*turn/norm;
-   flow[k*2+1]=flowZField[k]=speed/norm;
-  }
+  if(riverCellOn[k]){flow[k*2]=flowXField[k]=riverCellFlow[k*2];flow[k*2+1]=flowZField[k]=riverCellFlow[k*2+1];}
 
   const road=ecoActive?(eco.roadMask[k]||0):0;
   const abrasion=ecoActive?(eco.traffic[k]||0):0;
@@ -3515,6 +3525,9 @@ function rebuild(){
  wetted=count*area;
  updateRiverEdges();
  // A malha cobre a largura inundada real, até o encontro com o terreno.
+ // v86: só depende do nível manual e do relevo; antes era refeita (41 mil pontos) e reenviada à GPU em toda repintura
+ const riverKey=riverStaticKey();
+ if(riverKey!==riverSurfaceKey){riverSurfaceKey=riverKey;riverVolumeDirty=true;
  for(let j=0;j<VIS_NZ;j++)for(let i=0;i<VIS_NX;i++){
   const k=j*VIS_NX+i,z=wz(j),x=wx(i,z),level=riverLevelAt(z);
   // Todas as seções compartilham a mesma lamina, inclusive onde o leito e mais baixo.
@@ -3536,6 +3549,7 @@ function rebuild(){
  waterG.attributes.waterDepth.needsUpdate=true;
  waterG.attributes.mudAmount.needsUpdate=true;
  waterG.attributes.waterFlow.needsUpdate=true;
+ }
 
  // Espuma localizada apenas em alguns trechos calmos da margem.
  if(showFoam)for(let j=1;j<NZ-1&&foamCount<foamLimit;j++)
@@ -4859,7 +4873,9 @@ function loop(now){
   animateClimate(dt);
   animateForest(dt);
   setView();
-  riverSimulation.step(Math.min(rawDt,.12));updateRiverVolume();
+  riverSimulation.step(Math.min(rawDt,.12));
+  // v86: sem ondas interativas a lâmina é fixa; o volume só é refeito quando ela muda
+  if(riverVolumeDirty||!riverSimulation.estatico){riverVolumeDirty=false;updateRiverVolume();}
   if(!water.userData.water2)updateReflections(dt);
   updateInfo(false);
  }

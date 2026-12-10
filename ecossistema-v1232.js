@@ -555,6 +555,7 @@ function makeRoad(){
      }
     }
     if(excavated){
+     api.soilVersion=(api.soilVersion||0)+1;   // v86: o rio (agua-v1226) refaz a lâmina quando o relevo muda
      const terrainPositions=api.terrain.geometry.attributes.position;
      for(let k=0;k<cells;k++)terrainPositions.setY(k,api.soil[k]);
      terrainPositions.needsUpdate=true;api.terrain.geometry.computeVertexNormals();
@@ -1687,6 +1688,7 @@ function movementCost(x,z){
   -clamp(Math.max(roadMask[k],animalTrail[k]),0,1)*.55;
 }
 let ecologicalAccumulator=0,time=0,grassAccumulator=0,uiAccumulator=0;
+let permanentBase=null;   // v86: estrada fixa ou margem do rio (não mudam): feito uma vez em vez de a cada 0,7 s
 function update(dt){
  if(!ready)return;
  dt=Math.min(dt,.09);time+=dt;ecologicalAccumulator+=ecologicalDayRate(dt);
@@ -1713,14 +1715,14 @@ function update(dt){
   // Grama recupera volume somente com tempo sem novas passadas.
   // Não há fotossíntese, fertilidade, umidade ou química do solo nessa regra.
   const dtBio=.7;
+  if(!permanentBase){permanentBase=new Uint8Array(cells);for(let c=0;c<cells;c++){const p=position(c);permanentBase[c]=(fixedRoadMask[c]>.06||Math.abs(p.x-riverX(p.z))<riverGrassEdge(p.z))?1:0;}}
   for(let cell=0;cell<cells;cell++){
    traffic[cell]=Math.max(0,traffic[cell]-.00085*dtBio);
    animalTrail[cell]=Math.max(0,animalTrail[cell]-.00075*dtBio);
    const wear=Math.max(traffic[cell],animalTrail[cell]);
    const normalized=clamp((wear-.18)/.65,0,1);
    roadMask[cell]=Math.max(fixedRoadMask[cell],normalized*normalized*(3-2*normalized));
-   const p=position(cell);
-   const permanent=fixedRoadMask[cell]>.06||nestBareMask[cell]>190||Math.abs(p.x-riverX(p.z))<riverGrassEdge(p.z);
+   const permanent=permanentBase[cell]===1||nestBareMask[cell]>190;
    const desired=permanent?0:clamp(1-roadMask[cell]*1.1,0,1);
    cover[cell]=permanent?0:clamp(cover[cell]+(desired-cover[cell])*.008,0,1);
   }
