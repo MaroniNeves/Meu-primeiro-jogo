@@ -50,7 +50,10 @@ function install(){
    if(!STATIC.test(nm))continue;top.updateMatrixWorld(true);
    top.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;
     const c=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),sc=new (window.THREE.Vector3)();o.matrixWorld.decompose(new (window.THREE.Vector3)(),new (window.THREE.Quaternion)(),sc);
-    const r=g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z);pieces.push({o,c,lim:45+r*55,off:false});});}
+    const r=g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z);
+    // v87: a lista é refeita quando a cena muda; a peça começa no estado em que está (antes começava 'visível' e, se
+    // estivesse escondida e a câmera já tivesse chegado perto, ficava escondida até a câmera ir longe e voltar)
+    pieces.push({o,c,lim:45+r*55,off:o.layers.isEnabled(FAR)&&!o.layers.isEnabled(0)});});}
   built=scene.children.length;}
  setTimeout(collect,8000);setInterval(()=>{if(scene.children.length!==built)collect();},15000);
  let li=0;setInterval(()=>{const cam=api.getMainCamera&&api.getMainCamera();if(!cam||!pieces.length)return;const p=cam.position;

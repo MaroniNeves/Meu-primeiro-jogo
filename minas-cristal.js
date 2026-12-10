@@ -730,15 +730,21 @@ function build(api,H){
    if(d<bd){bd=d;best=o;}
    if(pp&&d<55&&s.L){const l=s.toL(pp.x,pp.z),c=findCell(s,l.x,l.z,pp.y-s.g);if(c&&!(c.L===0&&l.z>PZ-3.5))inside={o,c,deep:c.L===0?sm(PZ-3.5,-14,l.z):1};}
    if(d>85)continue;
-   if(o.fires){for(const f of o.fires){for(const q of f.sp){const a=Math.sin(t*11+q.ph),b=Math.sin(t*23+q.ph*1.7),c=Math.sin(t*7+q.ph*.5);
+   // v87: chamas e auras que piscam viram lotes animados na placa de vídeo (efeitos-gpu.js), um por andar; brasas e
+   // faíscas passam a ter a posição calculada no vertex shader. Os laços abaixo só cuidam do que sobrar.
+   const FX=window.arcanoFxGPU;
+   if(FX&&o.fires){FX.lista(o.fires,f=>f.sp.map(q=>({s:q.m,tipo:'chamaMina',pai:f.g.parent,pos:[f.x+q.dx,f.y,f.z],esc:[q.w,q.h],p:[q.ph,f.sz]})));
+    FX.lista(o.flick,(h,i)=>({s:h,tipo:'flick',esc:[h.userData.base,h.userData.base],op:h.userData.op,p:[i]}));}
+   if(o.fires){for(let k=o.fires.gpuN||0;k<o.fires.length;k++){const f=o.fires[k];for(const q of f.sp){const a=Math.sin(t*11+q.ph),b=Math.sin(t*23+q.ph*1.7),c=Math.sin(t*7+q.ph*.5);
       q.m.scale.set(q.w*(1+.1*b),q.h*(1+.18*a+.1*b),1);q.m.position.x=q.dx+.04*c*f.sz;q.m.material.rotation=.08*c;}}
     if(!o.embers&&o.fires.length){const n=o.fires.length*6,P=new Float32Array(n*3),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));
      const pts=new T.Points(g,new T.PointsMaterial({color:'#ffb347',size:.06,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,fog:false}));pts.frustumCulled=false;o.root.add(pts);
      o.embers={pts,P,seeds:Array.from({length:n},(_,i)=>[i%o.fires.length,Math.random(),Math.random()*TAU,.5+Math.random()*.6])};}
-    if(o.embers){const E=o.embers;for(let i=0;i<E.seeds.length;i++){const q=E.seeds[i],f=o.fires[q[0]],u=(t*q[3]*.6+q[1])%1;
+    if(o.embers&&!o.embers.gpu&&FX)o.embers.gpu=FX.brasasMina(o.embers.pts,o.embers.seeds,o.fires);
+    if(o.embers&&!o.embers.gpu){const E=o.embers;for(let i=0;i<E.seeds.length;i++){const q=E.seeds[i],f=o.fires[q[0]],u=(t*q[3]*.6+q[1])%1;
       E.P[i*3]=f.x+Math.sin(q[2]+t*2+u*5)*.12*f.sz;E.P[i*3+1]=f.y+u*1.8*f.sz+.15*f.sz;E.P[i*3+2]=f.z+Math.cos(q[2]+t*1.7+u*4)*.12*f.sz;}E.pts.geometry.attributes.position.needsUpdate=true;}}
-   for(let i=0;i<o.flick.length;i++){const h=o.flick[i];h.scale.setScalar(h.userData.base*(1+.08*Math.sin(t*12+i*1.7)+.05*Math.sin(t*7.3+i)));}
-   for(const S of o.sparks){for(let i=0;i<S.NS;i++){const q=S.seeds[i],y=(q[2]+t*q[3])%3.6,r=q[1]*(1-y/5);S.sp[i*3]=S.x+Math.cos(q[0]+t*.3)*r;S.sp[i*3+1]=S.y+y;S.sp[i*3+2]=S.z+Math.sin(q[0]+t*.3)*r;}S.pts.geometry.attributes.position.needsUpdate=true;}}
+   for(let i=o.flick.gpuN||0;i<o.flick.length;i++){const h=o.flick[i];h.scale.setScalar(h.userData.base*(1+.08*Math.sin(t*12+i*1.7)+.05*Math.sin(t*7.3+i)));}
+   for(const S of o.sparks){if(!S.gpu&&FX)S.gpu=FX.faiscasMina(S.pts,S.seeds,S.x,S.y,S.z);if(S.gpu)continue;for(let i=0;i<S.NS;i++){const q=S.seeds[i],y=(q[2]+t*q[3])%3.6,r=q[1]*(1-y/5);S.sp[i*3]=S.x+Math.cos(q[0]+t*.3)*r;S.sp[i*3+1]=S.y+y;S.sp[i*3+2]=S.z+Math.sin(q[0]+t*.3)*r;}S.pts.geometry.attributes.position.needsUpdate=true;}}
   dimK+=((inside?1-.82*inside.deep:1)-dimK)*Math.min(1,dt*3);
   if(inside){warm.position.set(pp.x,pp.y+2.2,pp.z);warm.intensity+=(1.5-warm.intensity)*.1;}
   else if(best&&bd<60&&night>.05){const s=best.s,w=s.toW(best.exLamp[0],best.exLamp[2]);warm.position.set(w.x,s.g+best.exLamp[1],w.z);warm.intensity=1.6*night;}else warm.intensity*=.9;

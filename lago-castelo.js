@@ -139,7 +139,15 @@ function install(){
  {const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,180,1)');gr.addColorStop(.22,'rgba(255,196,96,.6)');gr.addColorStop(1,'rgba(255,160,60,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
   const tex=new T.CanvasTexture(c),halo=new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0,fog:false}),pool=new T.MeshBasicMaterial({map:tex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0});
   const pg=new T.CircleGeometry(2.3,24);pg.rotateX(-PI/2);
-  for(const l of LAMPS){const sp=new T.Sprite(halo);sp.position.copy(l.p);sp.scale.setScalar(1.5);sp.renderOrder=5;root.add(sp);const d=new T.Mesh(pg,pool);d.position.set(l.p.x,l.fy+.05,l.p.z);d.renderOrder=4;root.add(d);}
+  // v87 (efeitos-gpu.js): os halos viram um lote só, que segue a opacidade do material (acende à noite), e os discos de
+  // luz no chão viram uma malha só: 2 desenhos em vez de 2 por lampião
+  const FX=window.arcanoFxGPU,halos=[];
+  if(FX){const n=pg.attributes.position.count,ix=pg.index.array,P=new Float32Array(n*3*LAMPS.length),UV=new Float32Array(n*2*LAMPS.length),I=[];
+   LAMPS.forEach((l,k)=>{for(let i=0;i<n;i++){const j=k*n+i;P[j*3]=pg.attributes.position.getX(i)+l.p.x;P[j*3+1]=pg.attributes.position.getY(i)+l.fy+.05;P[j*3+2]=pg.attributes.position.getZ(i)+l.p.z;UV[j*2]=pg.attributes.uv.getX(i);UV[j*2+1]=pg.attributes.uv.getY(i);}for(const a of ix)I.push(a+k*n);});
+   const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(P,3));dg.setAttribute('uv',new T.BufferAttribute(UV,2));dg.setIndex(I);dg.computeBoundingSphere();
+   const d=new T.Mesh(dg,pool);d.name='Luz dos lampiões no chão';d.renderOrder=4;root.add(d);}
+  for(const l of LAMPS){const sp=new T.Sprite(halo);sp.position.copy(l.p);sp.scale.setScalar(1.5);sp.renderOrder=5;root.add(sp);halos.push(sp);if(!FX){const d=new T.Mesh(pg,pool);d.position.set(l.p.x,l.fy+.05,l.p.z);d.renderOrder=4;root.add(d);}}
+  if(FX)FX.lista(halos,s=>({s,tipo:'fixo',segue:true}));
   const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),lights=[];for(let i=0;i<(mob?2:4);i++){const pl=new T.PointLight('#ffb25a',0,11,1.3);root.add(pl);lights.push(pl);}
   const tmp=new T.Vector3();
   window.arcanoLampioesCastelo={LAMPS,halo,pool,glassMat,lights};   // para a exportação do Godot

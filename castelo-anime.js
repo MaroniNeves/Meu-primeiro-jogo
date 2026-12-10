@@ -678,7 +678,10 @@ function updateLife(now){
  const t=(now-LIFE.t0)/1000;
  const sky=window.arcanoAnimeSky&&window.arcanoAnimeSky.material&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;
  const night=sky?Math.min(1,Math.max(0,(-sky.y+.02)/.2)):0;
- for(const f of LIFE.flames){
+ // v87: chamas e brilhos viram lotes animados na placa de vídeo (efeitos-gpu.js); aqui só as que sobrarem
+ const FX=window.arcanoFxGPU;
+ if(FX)FX.lista(LIFE.flames,f=>{const o=[{s:f.s,tipo:'chama',esc:[.2*f.sc,.32*f.sc],p:[f.sp,f.ph]}];if(f.gl)o.push({s:f.gl,tipo:'brilhoC',esc:[.9*f.sc+.4,.9*f.sc+.4],op:1,p:[f.sp,f.ph]});return o;});
+ for(let i=LIFE.flames.gpuN||0;i<LIFE.flames.length;i++){const f=LIFE.flames[i];
   const fl=.85+.15*Math.sin(t*f.sp+f.ph)+.08*Math.sin(t*f.sp*2.3+f.ph*2);
   f.s.scale.set(.2*f.sc*(.9+.1*Math.sin(t*f.sp*1.7+f.ph)),.32*f.sc*fl,1);
   if(f.gl){f.gl.material.opacity=1;f.gl.scale.setScalar((.9*f.sc+.4)*(.92+.08*Math.sin(t*f.sp*.7+f.ph)));}
@@ -686,7 +689,8 @@ function updateLife(now){
  // peças que se mexem (engrenagens, pêndulo, corda do sino, globos): mesmas fórmulas do Godot (sistemas/animados.gd)
  for(const a of LIFE.anim){const o=a.o,b=o.userData.base,ax=a.c[1],r=a.c[0]==='r',v=(r?b.r[ax]:b.p[ax])+(a.f==='lin'?a.v*t:(a.b||0)+a.a*Math.sin(a.w*t+(a.ph||0)));if(r)o.rotation[ax]=v;else o.position[ax]=v;}
  const day=1-night;for(const s of LIFE.shafts)s.m.opacity=s.base*day*(.8+.2*Math.sin(t*.6+s.ph));
- for(const d of LIFE.dust){const a=d.pt.geometry.attributes.position.array;for(let i=0;i<d.N;i++){a[i*3]+=Math.sin(t*.3+i)*.0016;a[i*3+1]+=Math.sin(t*.5+i*1.7)*.0012+.0005;a[i*3+2]+=Math.cos(t*.27+i*.6)*.0016;if(a[i*3+1]>d.y0+4.9)a[i*3+1]=d.y0+.6;}d.pt.geometry.attributes.position.needsUpdate=true;}
+ // v87: a poeira passa a andar no vertex shader (efeitos-gpu.js)
+ for(const d of LIFE.dust){if(!d.gpu&&FX)d.gpu=FX.poeira(d.pt,d.y0);if(d.gpu)continue;const a=d.pt.geometry.attributes.position.array;for(let i=0;i<d.N;i++){a[i*3]+=Math.sin(t*.3+i)*.0016;a[i*3+1]+=Math.sin(t*.5+i*1.7)*.0012+.0005;a[i*3+2]+=Math.cos(t*.27+i*.6)*.0016;if(a[i*3+1]>d.y0+4.9)a[i*3+1]=d.y0+.6;}d.pt.geometry.attributes.position.needsUpdate=true;}
 }
 
 // ---------- Planta do prédio ----------

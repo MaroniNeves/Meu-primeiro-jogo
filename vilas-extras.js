@@ -183,11 +183,17 @@ VM.startAnim=function(){
   if(now-nightT>800){nightT=now;const s=sky();nightK=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;
    if(VM.mats){const M=VM.mats;if(M.glass)M.glass.emissiveIntensity=.05+nightK*2;if(M.shoji)M.shoji.emissiveIntensity=.05+nightK*2.1;if(M.lantern)M.lantern.emissiveIntensity=.4+nightK*2.2;if(M.rune)M.rune.emissiveIntensity=.5+nightK*2.4;if(M.glowCyan)M.glowCyan.emissiveIntensity=.7+nightK*2;if(M.glowPink)M.glowPink.emissiveIntensity=.7+nightK*2;}
    for(const n of ANIM.night)n.m.opacity=n.day+(n.night-n.day)*nightK;
-   for(const g of ANIM.glows)if(g.night)g.s.material.opacity=.45+.5*nightK;}
-  for(const f of ANIM.flames){const k=f.k,fl=.85+.15*Math.sin(t*f.sp+f.ph)+.08*Math.sin(t*f.sp*2.3+f.ph*2);f.s.scale.set(.5*k*(.9+.1*Math.sin(t*f.sp*1.7+f.ph)),.9*k*fl,1);}
-  for(const g of ANIM.glows){const s=g.base*(.94+.06*Math.sin(t*7+g.ph));g.s.scale.set(s,s,1);}
-  for(const e of ANIM.embers){e.t+=dt*e.sp;if(e.t>3)e.t=0;const u=e.t/3;e.s.position.set(e.x+e.ox+Math.sin(e.t*3+e.ox*9)*.15*u,e.y+u*2.2,e.z+Math.cos(e.t*2+e.ox*7)*.12*u);e.s.material.opacity=1-u;}
-  for(const s of ANIM.smoke){s.t+=dt;if(s.t>4)s.t=0;const u=s.t/4;s.s.position.set(s.x+s.ox+u*.6,s.y+u*3.2,s.z+Math.sin(s.t)*.1);const sc=.5+u*1.5;s.s.scale.set(sc,sc,1);s.s.material.opacity=Math.sin(u*PI)*.34;}
+   for(let i=ANIM.glows.gpuN||0;i<ANIM.glows.length;i++){const g=ANIM.glows[i];if(g.night)g.s.material.opacity=.45+.5*nightK;}}
+  // v87: chamas, brilhos, brasas e fumaça das fogueiras viram lotes animados na placa de vídeo (efeitos-gpu.js)
+  const FX=window.arcanoFxGPU;
+  if(FX){FX.lista(ANIM.flames,f=>({s:f.s,tipo:'chama',esc:[.5*f.k,.9*f.k],p:[f.sp,f.ph]}));
+   FX.lista(ANIM.glows,g=>({s:g.s,tipo:'brilhoV',esc:[g.base,g.base],p:[g.ph,g.night?1:0]}));
+   FX.lista(ANIM.embers,e=>({s:e.s,tipo:'brasa',pos:[e.x,e.y,e.z],esc:[.08,.08],p:[e.ox,e.sp,e.t]}));
+   FX.lista(ANIM.smoke,s=>({s:s.s,tipo:'fumaca',pos:[s.x,s.y,s.z],esc:[1,1],p:[s.ox,s.t]}));}
+  for(let i=ANIM.flames.gpuN||0;i<ANIM.flames.length;i++){const f=ANIM.flames[i],k=f.k,fl=.85+.15*Math.sin(t*f.sp+f.ph)+.08*Math.sin(t*f.sp*2.3+f.ph*2);f.s.scale.set(.5*k*(.9+.1*Math.sin(t*f.sp*1.7+f.ph)),.9*k*fl,1);}
+  for(let i=ANIM.glows.gpuN||0;i<ANIM.glows.length;i++){const g=ANIM.glows[i],s=g.base*(.94+.06*Math.sin(t*7+g.ph));g.s.scale.set(s,s,1);}
+  for(let i=ANIM.embers.gpuN||0;i<ANIM.embers.length;i++){const e=ANIM.embers[i];e.t+=dt*e.sp;if(e.t>3)e.t=0;const u=e.t/3;e.s.position.set(e.x+e.ox+Math.sin(e.t*3+e.ox*9)*.15*u,e.y+u*2.2,e.z+Math.cos(e.t*2+e.ox*7)*.12*u);e.s.material.opacity=1-u;}
+  for(let i=ANIM.smoke.gpuN||0;i<ANIM.smoke.length;i++){const s=ANIM.smoke[i];s.t+=dt;if(s.t>4)s.t=0;const u=s.t/4;s.s.position.set(s.x+s.ox+u*.6,s.y+u*3.2,s.z+Math.sin(s.t)*.1);const sc=.5+u*1.5;s.s.scale.set(sc,sc,1);s.s.material.opacity=Math.sin(u*PI)*.34;}
   for(const w of ANIM.sails)w.obj.rotation.z+=dt*w.sp;
  }
  requestAnimationFrame(frame);

@@ -282,7 +282,9 @@ function install(){
   const p=api.getGrassPlayer&&api.getGrassPlayer();if(!p){return;}
   const dx=p.position.x-LG.x,dz=p.position.z-LG.z,r=Math.hypot(dx,dz),now=r<RIN+.6||(dz>0&&Math.abs(dx)<DOORW&&r<7.6);
   if(now!==inside){inside=now;outerMesh.visible=!inside;if(outerMesh.userData.ink)outerMesh.userData.ink.visible=!inside;for(const e of outerMesh.userData.glows||[])e.visible=!inside;}
-  for(const f of fireflies){f.t+=.016;f.s.position.set(f.x+Math.sin(f.t*f.sp+f.ph)*f.ax,f.y+Math.sin(f.t*f.sp*1.3+f.ph*2)*f.ay,f.z+Math.cos(f.t*f.sp*.8+f.ph)*f.ax);f.s.material.opacity=.45+.4*Math.sin(f.t*2.2+f.ph);}
+  // v87: vaga-lumes viram um lote animado na placa de vídeo (efeitos-gpu.js); aqui só os que sobrarem
+  const FX=window.arcanoFxGPU;if(FX)FX.lista(fireflies,f=>({s:f.s,tipo:'vagalume',pos:[f.x,f.y,f.z],esc:[.5,.5],p:[f.ax,f.ay,f.sp,f.ph],q:[f.t]}));
+  for(let i=fireflies.gpuN||0;i<fireflies.length;i++){const f=fireflies[i];f.t+=.016;f.s.position.set(f.x+Math.sin(f.t*f.sp+f.ph)*f.ax,f.y+Math.sin(f.t*f.sp*1.3+f.ph*2)*f.ay,f.z+Math.cos(f.t*f.sp*.8+f.ph)*f.ax);f.s.material.opacity=.45+.4*Math.sin(f.t*2.2+f.ph);}
  })();
  {const glow=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,245,170,1)');gr.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new T.CanvasTexture(c);})();
   for(let i=0;i<70;i++){const a=rnd()*TAU,r=6+rnd()*34,y=3+rnd()*48,s=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(.5,.5,1);root.add(s);
