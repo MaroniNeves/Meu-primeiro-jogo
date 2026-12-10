@@ -150,7 +150,10 @@ function constroi(api,VM,AM,AT,O,I){
  /* ===== chão: ruas, meio-fio, praças ===== */
  const Bc=Builder();
  const anel=(r0,r1,a0,a1,key,y,o)=>{const seg=Math.max(4,Math.ceil((a1-a0)*r1/2.5));const g=new T.RingGeometry(r0,r1,seg,1,-a1,a1-a0);g.rotateX(-PI/2);g.translate(C.x,y,C.z);Bc.add(key,g,0,0,0,0,o);};
- const meioFio=(r,a0,a1)=>{const seg=Math.max(4,Math.ceil((a1-a0)*r/2.5));const g=new T.CylinderGeometry(r,r,.16,seg,1,true,PI/2-a1,a1-a0);g.translate(C.x,FY+.02,C.z);Bc.add('guia',g,0,0,0,0,{cor:cor('#c2b49e')});
+ // site v83: cada trecho de meio-fio entra em MEIOFIO e vira chão (antes era só desenho: o personagem pisava na rua, 8–12 cm
+ // abaixo, e afundava ao cruzar a divisória entre a calçada/praça e a rua)
+ const MEIOFIO=[];
+ const meioFio=(r,a0,a1)=>{MEIOFIO.push({t:'a',r,a0,a1,y:FY+.10});const seg=Math.max(4,Math.ceil((a1-a0)*r/2.5));const g=new T.CylinderGeometry(r,r,.16,seg,1,true,PI/2-a1,a1-a0);g.translate(C.x,FY+.02,C.z);Bc.add('guia',g,0,0,0,0,{cor:cor('#c2b49e')});
   const t=new T.RingGeometry(r-.12,r+.12,seg,1,-a1,a1-a0);t.rotateX(-PI/2);t.translate(C.x,FY+.1,C.z);Bc.add('guia',t,0,0,0,0,{cor:cor('#cfc1a8')});};
  // cortes dos anéis: praças pequenas (Rua do Comércio), praça do chafariz (alameda/comércio na avenida)
  const cortes=(rm,extra)=>{const L=[];for(const p of PRACAS){if(Math.abs(rm-p.r)<p.R){const h=Math.sqrt(p.R*p.R-(rm-p.r)**2)-.6;L.push([p.a*DEG-h/rm,p.a*DEG+h/rm]);}}for(const e of (extra||[]))L.push(e);return L;};
@@ -168,7 +171,8 @@ function constroi(api,VM,AM,AT,O,I){
   if(g.attributes.normal.getY(0)<0){const p=g.attributes.position;for(let i=0;i<p.count;i+=3){const x=p.getX(i+1),y=p.getY(i+1),z=p.getZ(i+1);p.setXYZ(i+1,p.getX(i+2),p.getY(i+2),p.getZ(i+2));p.setXYZ(i+2,x,y,z);}g.computeVertexNormals();}
   Bc.add('rua',g,0,0,0,0);
   for(const s of [-1,1]){const a0=[C.x+d.x*r0+n.x*s*hw,FY,C.z+d.z*r0+n.z*s*hw],a1=[C.x+d.x*r1+n.x*s*hw,FY,C.z+d.z*r1+n.z*s*hw];
-   const L=r1-r0,gm=new T.BoxGeometry(.24,.16,L);gm.rotateY(ryDe(d.x,d.z));gm.translate((a0[0]+a1[0])/2,FY+.02,(a0[2]+a1[2])/2);Bc.add('guia',gm,0,0,0,0,{cor:cor('#c6b8a2')});}};
+   const L=r1-r0,gm=new T.BoxGeometry(.24,.16,L);gm.rotateY(ryDe(d.x,d.z));gm.translate((a0[0]+a1[0])/2,FY+.02,(a0[2]+a1[2])/2);Bc.add('guia',gm,0,0,0,0,{cor:cor('#c6b8a2')});
+   MEIOFIO.push({t:'s',x0:a0[0],z0:a0[2],x1:a1[0],z1:a1[2],y:FY+.10});}};
  for(const deg of RADIAIS){const a=deg*DEG;
   if(deg===90){faixaRadial(a,RUA.comercio[1],RUA.muralha[0],AV_HW);faixaRadial(a,RUA.muralha[1],127.6,AV_HW);continue;}
   const cortaPraca=PRACAS.find(p=>p.a===deg);
@@ -177,7 +181,7 @@ function constroi(api,VM,AM,AT,O,I){
    for(const [q0,q1] of segs)faixaRadial(a,q0,q1,RAD_HW);}
   DADOS.ruas.push({tipo:'radial',a:deg});}
  // praças: disco de laje em leque, borda de pedra, bancos e luzes (os enfeites vêm depois)
- const praca=(x,z,Rr,key)=>{const g=new T.CircleGeometry(Rr,48);g.rotateX(-PI/2);g.translate(x,FY+.04,z);Bc.add(key||'praca',g,0,0,0,0);
+ const praca=(x,z,Rr,key)=>{MEIOFIO.push({t:'c',x,z,r0:Rr,r1:Rr+.25,y:FY+.12});const g=new T.CircleGeometry(Rr,48);g.rotateX(-PI/2);g.translate(x,FY+.04,z);Bc.add(key||'praca',g,0,0,0,0);
   const b=new T.CylinderGeometry(Rr+.25,Rr+.25,.18,64,1,true);b.translate(x,FY+.03,z);Bc.add('guia',b,0,0,0,0,{cor:cor('#c4b6a0')});
   const t=new T.RingGeometry(Rr,Rr+.25,64,1);t.rotateX(-PI/2);t.translate(x,FY+.12,z);Bc.add('guia',t,0,0,0,0,{cor:cor('#d4c6ae')});};
  for(const p of PRACAS){const w=P(p.r,p.a*DEG);praca(w.x,w.z,p.R);}
@@ -185,6 +189,20 @@ function constroi(api,VM,AM,AT,O,I){
  // feira: lajes dos dois lados da avenida perto do portão
  {const a=90*DEG;for(const s of [-1,1]){const g=new T.PlaneGeometry(FEIRA.hw-AV_HW-.4,FEIRA.r1-FEIRA.r0);g.rotateX(-PI/2);const cx=s*(AV_HW+.2+(FEIRA.hw-AV_HW-.4)/2),cz=(FEIRA.r0+FEIRA.r1)/2;g.translate(C.x+cx,FY+.03,C.z+cz);Bc.add('praca',g,0,0,0,0);}}
  const chao=Bc.finish(MATS,'Cidade Aurora · ruas e praças',{sombra:false});raiz.add(chao);
+ // site v83: chão do meio-fio — grade de 4 m com os trechos que passam por cada célula (consulta barata a cada passo)
+ {const CEL=4,G=new Map(),pos=(x,z,e)=>{for(let i=Math.floor((x-.4)/CEL);i<=Math.floor((x+.4)/CEL);i++)for(let j=Math.floor((z-.4)/CEL);j<=Math.floor((z+.4)/CEL);j++){const k=i+','+j;let L=G.get(k);if(!L)G.set(k,L=[]);if(L[L.length-1]!==e)L.push(e);}};
+  for(const e of MEIOFIO){
+   if(e.t==='a'){const n=Math.max(2,Math.ceil((e.a1-e.a0)*e.r));for(let i=0;i<=n;i++){const a=e.a0+(e.a1-e.a0)*i/n;pos(C.x+Math.cos(a)*e.r,C.z+Math.sin(a)*e.r,e);}}
+   else if(e.t==='s'){const n=Math.max(2,Math.ceil(Math.hypot(e.x1-e.x0,e.z1-e.z0)));for(let i=0;i<=n;i++)pos(e.x0+(e.x1-e.x0)*i/n,e.z0+(e.z1-e.z0)*i/n,e);}
+   else{const rm=(e.r0+e.r1)/2;for(let a=0;a<TAU;a+=.5/rm)pos(e.x+Math.cos(a)*rm,e.z+Math.sin(a)*rm,e);}}
+  (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{const L=G.get(Math.floor(x/CEL)+','+Math.floor(z/CEL));if(!L)return null;let y=null;
+   for(const e of L){
+    if(e.t==='a'){const dx=x-C.x,dz=z-C.z;if(Math.abs(Math.hypot(dx,dz)-e.r)>.12)continue;const a=angN(Math.atan2(dz,dx));if(!((a>=e.a0&&a<=e.a1)||(a+TAU>=e.a0&&a+TAU<=e.a1)))continue;}
+    else if(e.t==='s'){const ux=e.x1-e.x0,uz=e.z1-e.z0,t=((x-e.x0)*ux+(z-e.z0)*uz)/(ux*ux+uz*uz);if(t<0||t>1)continue;const px=e.x0+ux*t-x,pz=e.z0+uz*t-z;if(px*px+pz*pz>.0144)continue;}
+    else{const r=Math.hypot(x-e.x,z-e.z);if(r<e.r0||r>e.r1)continue;}
+    if(y===null||e.y>y)y=e.y;}
+   return y;});
+  DADOS.meioFio=MEIOFIO.length;}
 
  /* ===== lotes ===== */
  const rect=(cx,cz,w,d,ry)=>{const c=Math.cos(ry),s=Math.sin(ry),pts=[];for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[1,0],[0,1],[-1,0],[0,0]])pts.push({x:cx+i*w/2*c+j*d/2*s,z:cz-i*w/2*s+j*d/2*c});return pts;};
