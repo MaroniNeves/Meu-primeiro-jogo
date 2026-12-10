@@ -1332,7 +1332,7 @@ function install(){
        const k=Math.floor(x/GC)*65536+Math.floor(z/GC);let l=GRID.get(k);if(!l)GRID.set(k,l=[]);l.push(PX.length/NF);
        PX.push(x,groundAt(x,z)+.008,z,size,rs()*6.283,sh,Math.floor(rs()*PAL.length),rs());}}}
    }
-   const P=new Float32Array(PX);const MAXN=innerWidth<680?1200:2500,RAD=innerWidth<680?30:44;
+   const P=new Float32Array(PX);const MAXN=mobile?1200:2500,RAD=mobile?30:44;
    const IMS=SHAPES.map((g,i)=>{const m=new T.InstancedMesh(g,MATS[SHMAT[i]],MAXN);m.name='Calçada da estrada · blocos 3D '+i;m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;scene.add(m);return m;});
    const im=IMS[0];
    const o=new T.Object3D(),col=new T.Color();let lx=1e9,lz=1e9;

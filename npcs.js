@@ -9,7 +9,7 @@
 (()=>{
 'use strict';
 const T=window.THREE;if(!T)return;
-const URL_XBOT='https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb';
+const URLS_XBOT=['https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb','https://cdn.jsdelivr.net/gh/mrdoob/three.js@r152/examples/models/gltf/Xbot.glb'];   // o mesmo das estátuas e do personagem (cache); jsDelivr de reserva
 const JSM='https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/';
 const PERTO=2.8,LONGE=4.2,VISTA=85,RAIO=.42,PASSO=.5,TAU=Math.PI*2;
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -175,7 +175,8 @@ async function iniciar(){
  for(let i=0;i<120&&!window.arcanoCidadePronta;i++)await espera(500);
  try{
   const [dados,{GLTFLoader},SU]=await Promise.all([fetch('./npcs.json?v=1').then(r=>r.json()),import(JSM+'loaders/GLTFLoader.js'),import(JSM+'utils/SkeletonUtils.js')]);
-  SkU=SU;gltf=await new GLTFLoader().loadAsync(URL_XBOT);
+  SkU=SU;gltf=null;for(const u of URLS_XBOT){try{gltf=await new GLTFLoader().loadAsync(u);break;}catch(e){console.warn('[NPCs] Xbot não veio de',u,e);}}
+  if(!gltf)throw new Error('Xbot indisponível');
   prepararClipes();criarBalao();
   for(const d of dados.npcs){try{criar(d);}catch(e){console.warn('[NPCs] não criou',d.id,e);}}
   ligarObstaculos();laco();

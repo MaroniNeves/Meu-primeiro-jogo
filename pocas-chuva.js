@@ -8,7 +8,7 @@
 'use strict';
 const T=window.THREE;if(!T)return;
 const rr=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const MAX=window.innerWidth<680?14:26;
+const MAX=(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||window.innerWidth<680)?14:26;
 function install(){
  const api=window.arcanoWaterV1226,FA=window.arcanoFundoAquatico,C=window.arcanoClima;
  if(!api||!api.scene||!FA||!FA.ground||!C){setTimeout(install,800);return;}

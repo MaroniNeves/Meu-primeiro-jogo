@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 if(T)window.arcanoKitFormiga={geo:()=>compactAntGeometry(),cores:['#49332b','#a3533b']};
 if(!T||!api||!raw){console.warn('[Arcano Ecologia] Cena ou pacote ainda não disponível.');return;}
 // Área 10x e grade adaptativa compartilhada com a hidrologia.
-const NX=innerWidth<680?174:286,NZ=innerWidth<680?138:228,W=128,L=100,dx=W/(NX-1),dz=L/(NZ-1);
+const CELULAR=(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<680),NX=CELULAR?174:286,NZ=CELULAR?138:228,W=128,L=100,dx=W/(NX-1),dz=L/(NZ-1);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rand=(seed)=>()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const random=rand(6232026),cells=NX*NZ,cover=new Float32Array(cells),
  traffic=new Float32Array(cells),roadMask=new Float32Array(cells),
@@ -74,7 +74,7 @@ function height(x,z){
  const A=api.soil[j*NX+i],B=api.soil[j*NX+i+1],C=api.soil[(j+1)*NX+i],D=api.soil[(j+1)*NX+i+1];
  return A*(1-a)*(1-b)+B*a*(1-b)+C*(1-a)*b+D*a*b;
 }
-const mobileDevice=innerWidth<680;
+const mobileDevice=CELULAR;
 // Orçamento alto igual no modo Equilibrado: vegetação fechada por TODO o mapa.
 const grassBudgets=mobileDevice?{high:450000,balanced:450000,low:220000}:{high:800000,balanced:800000,low:350000};
 let grassDrawn=0,lastGrassQuality='';
@@ -125,7 +125,7 @@ async function loadMeshes(){
  }
  for(const [name,src] of Object.entries(raw.textures)){
   const t=new T.TextureLoader().load(src);t.colorSpace=T.SRGBColorSpace;
-  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=innerWidth<680?2:4;
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=CELULAR?2:4;
   textureLibrary[name]=t;
  }
  ready=true;
@@ -1132,7 +1132,7 @@ function createRiverbankPebbles(){
 function createRiverbedHabitat(){
  const profile=window.arcanoRiverProfile;if(!profile?.levelAt||!profile?.depthAt)return;
  const rng=rand(2802026),o=new T.Object3D(),tint=new T.Color();
- const mobile=innerWidth<680,perModel=mobile?100:180;
+ const mobile=CELULAR,perModel=mobile?100:180;
  const stonesGroup=new T.Group();stonesGroup.name='Leito do rio · cascalho e seixos arredondados';rocks.add(stonesGroup);
  let stoneCount=0,plantCount=0,blockedStones=0;
  for(let model=0;model<5;model++){

@@ -14,7 +14,7 @@
 (function(){
 'use strict';
 const T=window.THREE;if(!T)return;
-const PI=Math.PI,TAU=PI*2,mobile=innerWidth<680;
+const PI=Math.PI,TAU=PI*2,mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<680;
 const SITES=[
  {id:'leste',nome:'Mina do Leste',x:310,z:-140,rot:4.712,g:12.04,seed:11,road:[286,-170]},
  {id:'estrada',nome:'Mina da Estrada',x:180,z:-30,rot:4.887,g:3.9,seed:22,road:[155,-55]},

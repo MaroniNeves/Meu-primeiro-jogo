@@ -11,7 +11,7 @@ if(!T){fail('Three.js não carregou. Verifique a conexão.');return;}
 // Densidade de células comparável ao mapa anterior, com LOD em aparelhos móveis.
 // Área total 10x em relação a 40 × 32: 128 × 100 = 12.800 unidades².
 // A física mantém resolução adaptativa para Android e desktop.
-const mobile=innerWidth<680, NX=mobile?174:286,NZ=mobile?138:228,W=128,L=100;
+const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<680, NX=mobile?174:286,NZ=mobile?138:228,W=128,L=100;
 const dx=W/(NX-1), dz=L/(NZ-1),size=NX*NZ;
 const soil=new Float32Array(size),depth=new Float32Array(size),delta=new Float32Array(size),blocked=new Uint8Array(size);
 const soilMoisture=new Float32Array(size),soilCapacity=new Float32Array(size),deepWater=new Float32Array(size);
@@ -3721,8 +3721,13 @@ function resize(){
 
 /* V12.56: download do MESMO personagem jogável com seu esqueleto
    e animações originais embutidas no GLB (idle/walk/run). */
-const GAME_CHARACTER_GLB_URL=
- 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb';
+// v85: o mesmo endereço das estátuas da cidade (que já baixam o Xbot ao abrir o jogo: o personagem sai do cache) e o
+// espelho do jsDelivr de reserva, se o GitHub falhar
+const GAME_CHARACTER_GLB_URLS=[
+ 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb',
+ 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r152/examples/models/gltf/Xbot.glb'];
+const GAME_CHARACTER_GLB_URL=GAME_CHARACTER_GLB_URLS[0];
+const comPrazo=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
 const GAME_CHARACTER_DOWNLOAD_NAME='Atelie_Arcano_Xbot_Animado.glb';
 const game={
  active:false,root:null,character:null,mixer:null,actions:{},animation:'',
@@ -3786,12 +3791,14 @@ function gameFallback(){
  const g=new T.Group(),cloth=new T.MeshStandardMaterial({color:'#4b4e3c',roughness:1,metalness:0});
  const skin=new T.MeshStandardMaterial({color:'#ac8d71',roughness:1,metalness:0});
  const pants=new T.MeshStandardMaterial({color:'#39372f',roughness:1,metalness:0});
+ // v85: peças arredondadas (cápsulas) — antes eram caixas e, enquanto o Xbot carregava, o personagem parecia "quadrado"
  function part(name,material,w,h,d,x,y,z){
-  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);
+  const r=Math.min(w,d)/2,geo=new T.CapsuleGeometry(r,Math.max(.01,h-2*r),4,10);
+  const mesh=new T.Mesh(geo,material);mesh.scale.set(w/(2*r),1,d/(2*r));
   mesh.name=name;mesh.position.set(x,y,z);g.add(mesh);return mesh;
  }
- part('corpo',cloth,.53,.66,.29,0,1.05,0);
- part('cabeça',skin,.29,.32,.29,0,1.59,0);
+ part('corpo',cloth,.5,.66,.29,0,1.05,0);
+ {const h=new T.Mesh(new T.SphereGeometry(.155,16,12),skin);h.name='cabeça';h.scale.set(1,1.08,1);h.position.set(0,1.59,0);g.add(h);}
  const leftArm=part('braço esquerdo',cloth,.17,.63,.19,-.38,1.02,0);
  const rightArm=part('braço direito',cloth,.17,.63,.19,.38,1.02,0);
  const leftLeg=part('perna esquerda',pants,.20,.73,.24,-.14,.36,0);
@@ -3802,10 +3809,15 @@ function gameFallback(){
 async function loadGameCharacter(){
  if(game.loading||game.hasModel)return;
  game.loading=true;
- gameStatus('Carregando personagem original Xbot…');
+ gameStatus('Carregando o personagem…');
  try{
-  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js');
-  const gltf=await new GLTFLoader().loadAsync(GAME_CHARACTER_GLB_URL);
+  const {GLTFLoader}=await comPrazo(import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),30000,'tempo esgotado (GLTFLoader)');
+  let gltf=null,ultimoErro=null;
+  for(const url of GAME_CHARACTER_GLB_URLS){
+   try{gltf=await comPrazo(new GLTFLoader().loadAsync(url),45000,'tempo esgotado: '+url);break;}
+   catch(e){ultimoErro=e;console.warn('[Arcano] Personagem não veio de',url,e);}
+  }
+  if(!gltf)throw ultimoErro||new Error('personagem indisponível');
   const model=gltf.scene;
   model.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(model),sz=box.getSize(new T.Vector3());
@@ -3831,7 +3843,11 @@ async function loadGameCharacter(){
   gameStatus('Personagem carregado · WASD ou direcional');
  }catch(error){
   console.warn('[Arcano] Manequim de reserva no modo Jogar:',error);
-  gameStatus('Manequim simples · modo offline');
+  game.loadTries=(game.loadTries||0)+1;
+  if(game.loadTries<4){
+   gameStatus('O personagem não carregou · tentando de novo…');
+   setTimeout(()=>{if(!game.hasModel)loadGameCharacter();},4000*game.loadTries);
+  }else gameStatus('Manequim simples · sem conexão');
  }finally{game.loading=false;}
 }
 function chooseGameAnimation(name){
@@ -4395,16 +4411,16 @@ async function setPlayActive(active){
    game.heading=Math.PI;game.camHeading=Math.PI;game.camPitch=.35;
   }
   game.root.visible=true;
-  // Fullscreen e rotação são tentativas; o navegador pode negar.
+  // v85: o personagem começa a carregar já. Antes ele esperava a tela cheia e a trava de rotação: com o celular deitado a
+  // trava podia demorar ou nunca responder, e ficava o manequim de reserva.
+  loadGameCharacter();
+  // Fullscreen e rotação são tentativas; o navegador pode negar. Nada espera por elas.
+  const travaDeitado=()=>{try{const so=screen.orientation;if(so&&so.lock)so.lock('landscape').catch(error=>console.info('[Arcano] Gire o celular manualmente:',error));}catch(error){console.info('[Arcano] Gire o celular manualmente:',error);}};
   try{
    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
-    await document.documentElement.requestFullscreen();
-    game.openedFullscreen=true;
-   }
-  }catch(error){console.info('[Arcano] Tela cheia não autorizada:',error);}
-  try{await screen.orientation?.lock?.('landscape');}
-  catch(error){console.info('[Arcano] Gire o celular manualmente:',error);}
-  loadGameCharacter();
+    document.documentElement.requestFullscreen().then(()=>{game.openedFullscreen=true;travaDeitado();},error=>{console.info('[Arcano] Tela cheia não autorizada:',error);travaDeitado();});
+   }else travaDeitado();
+  }catch(error){console.info('[Arcano] Tela cheia não autorizada:',error);travaDeitado();}
  }else{
   if(game.root)game.root.visible=false;
   if(game.openedFullscreen&&document.fullscreenElement){
