@@ -363,12 +363,25 @@ function install(){
  let frame=0,rendering=false;
  // Fora do reflexo: grama e o que fica longe do rio (floresta e base da ilha).
  // Toda água que usa o próprio reflexo também sai (senão a placa de vídeo lê e escreve a mesma imagem).
- const HIDE=new Set(['Tufos reais de grama Quaternius','Floresta da Ilha Central','Pedra da base da ilha flutuante','Pedras flutuantes da ilha','Rio da Ilha Central · até a borda','Canal da nascente','Lago da nascente','Afluente da nascente','Poço da nascente']);
+ const HIDE=new Set(['Tufos reais de grama Quaternius','Floresta da Ilha Central','Pedra da base da ilha flutuante','Pedras flutuantes da ilha','Rio da Ilha Central · até a borda','Canal da nascente','Lago da nascente','Afluente da nascente','Poço da nascente',
+  // v88: bichos das margens (moscas, borboletas, libélulas, sapos, vaga-lumes): pontinhos que somem no reflexo em 1/4 da tela
+  'Bichos da margem']);
  // Além dos nomes: qualquer malha cujo material lê este mesmo reflexo (braços do rio, lagos, lagoas, volumes das
  // quedas, bacias do chafariz). A lista por nome ficou velha e o WebGL recusava esses desenhos com erro de laço.
  const grassGroups=()=>{const out=[];scene.traverse(o=>{if(HIDE.has(o.name)){out.push(o);return;}
   if(o.isMesh&&o!==water&&[].concat(o.material).some(m=>m&&m.uniforms&&m.uniforms.uRefl===u.uRefl))out.push(o);});return out;};
  let grass=null;
+ // v88: peças INTEIRAS abaixo do espelho (peixes no fundo, pedras e leito submersos) são cortadas pelo plano de recorte
+ // no reflexo, mas cada uma ainda custava um desenho. Lista refeita a cada 30 reflexos ou quando o nível do espelho muda;
+ // só malhas comuns com caixa confiável (sem instanciadas, partículas ou frustumCulled=false), até 60 m da câmera.
+ let subm=[],submY=-1e9,submF=0;const submS=new T.Sphere();
+ function submersos(cam,y){const out=[],cx=cam.position.x,cz=cam.position.z;
+  (function vis(o){if(!o.visible)return;
+   if(o.isMesh&&!o.isInstancedMesh&&o!==water&&o.frustumCulled!==false&&o.children.length===0){const bs=o.geometry&&o.geometry.boundingSphere;
+    if(bs){submS.copy(bs).applyMatrix4(o.matrixWorld);const r=submS.radius;
+     if(submS.center.y+r<y-.03&&Math.abs(submS.center.x-cx)<r+60&&Math.abs(submS.center.z-cz)<r+60)out.push(o);}return;}
+   const ch=o.children;for(let i=0;i<ch.length;i++)vis(ch[i]);})(scene);
+  return out;}
 
  function renderReflection(camera){
   const q=api.getGraphicsQuality?api.getGraphicsQuality():'balanced';
@@ -392,8 +405,9 @@ function install(){
   u.uReflMatrix.value.copy(bias).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
   plane.constant=-y+.02;
   if(!grass||(frame++%240)===0)grass=grassGroups();
-  const grassVis=grass.map(g=>g.visible);
-  grass.forEach(g=>g.visible=false);
+  if(--submF<=0||Math.abs(y-submY)>.15){subm=/[?&]semjuntar=1/.test(location.search)?[]:submersos(camera,y);submY=y;submF=30;}
+  const grassVis=grass.map(g=>g.visible),submVis=subm.map(o=>o.visible);
+  grass.forEach(g=>g.visible=false);subm.forEach(o=>o.visible=false);
   const oldTarget=renderer.getRenderTarget(),oldClip=renderer.clippingPlanes,
    oldLocal=renderer.localClippingEnabled,oldShadow=renderer.shadowMap.autoUpdate;
   water.visible=false;
@@ -411,7 +425,7 @@ function install(){
    renderer.localClippingEnabled=oldLocal;renderer.shadowMap.autoUpdate=oldShadow;
    renderer.info.autoReset=true;
    water.visible=true;
-   grass.forEach((g,i)=>g.visible=grassVis[i]);
+   grass.forEach((g,i)=>g.visible=grassVis[i]);subm.forEach((o,i)=>o.visible=submVis[i]);
   }
  }
 

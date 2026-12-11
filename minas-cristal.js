@@ -505,7 +505,7 @@ function build(api,H){
      getUI().show('✨ <b>Baú aberto!</b><br>'+items.map(i=>'+ '+i).join('<br>'));}};
    const bk=(X,Y,Z,nx,ny,nz)=>bakeFn(L)(X*Math.cos(ry)+Z*Math.sin(ry)+x,Y+y,-X*Math.sin(ry)+Z*Math.cos(ry)+z,nx,ny,nz);
    pendingBakes.push(()=>{g.add(new T.Mesh(B.build(bk),inMat));const piv=new T.Group();piv.position.set(0,.5,-.31);piv.add(new T.Mesh(Lid.build(bk),inMat));g.add(piv);q.lid=piv;});
-   q.glow=halo('#ffd060',2.4,0);q.glow.position.set(0,.8,0);g.add(q.glow);
+   q.glow=halo('#ffd060',2.4,0);q.glow.position.set(0,.8,0);q.glow.visible=false;g.add(q.glow);   // v88: só aparece ao abrir (opacidade 0 também gastava um desenho)
    inter.push(q);obst(L,x,z,.62);return q;};
   const gold=(L,x,z,n)=>{const y=LVF[L]+fl0(L,x,z);for(let k=0;k<n;k++){const a=R()*TAU,r=R()*.6;PC[L].add(new T.CylinderGeometry(.07,.07,.02,8),(X,Y,Z)=>lin3([1,.78+.1*hash(X,Y,Z),.25]),mat(x+Math.cos(a)*r,y+.02+R()*.12*(1-r),z+Math.sin(a)*r,(R()-.5)*.6,0,(R()-.5)*.6));}addLight(L,x,y+.4,z,[1,.8,.3],.5,.4);};
 
@@ -726,7 +726,7 @@ function build(api,H){
   for(const o of objs){const s=o.s,d=pp?Math.hypot(pp.x-s.x,pp.z-s.z):1e9;o.root.visible=d<600;
    if(!o.built&&d<150){o.built=true;try{buildDungeon(o);}catch(e){console.error('dungeon',e);}}
    for(const g of o.levels)g.visible=d<85;
-   o.exHalo.material.opacity=night*.85;o.exHalo.scale.setScalar(2.2*(1+.05*Math.sin(t*11+s.seed)));
+   o.exHalo.material.opacity=night*.85;o.exHalo.visible=night>.003;if(o.exHalo.visible)o.exHalo.scale.setScalar(2.2*(1+.05*Math.sin(t*11+s.seed)));   // v88: de dia (opacidade 0) não desenha
    if(d<bd){bd=d;best=o;}
    if(pp&&d<55&&s.L){const l=s.toL(pp.x,pp.z),c=findCell(s,l.x,l.z,pp.y-s.g);if(c&&!(c.L===0&&l.z>PZ-3.5))inside={o,c,deep:c.L===0?sm(PZ-3.5,-14,l.z):1};}
    if(d>85)continue;
@@ -751,10 +751,10 @@ function build(api,H){
   near=null;let nd=2.8;
   for(const q of inter){const s=q.site;
    if(q.open&&q.t<1){q.t=Math.min(1,q.t+dt/(q.type==='gate'?2.2:q.type==='secret'?1.4:.7));const e=1-Math.pow(1-q.t,3);
-    if(q.type==='chest'){if(q.lid)q.lid.rotation.x=-1.9*e;q.glow.material.opacity=.9*Math.sin(Math.min(1,q.t*1.3)*PI*.5);}
+    if(q.type==='chest'){if(q.lid)q.lid.rotation.x=-1.9*e;q.glow.material.opacity=.9*Math.sin(Math.min(1,q.t*1.3)*PI*.5);q.glow.visible=q.glow.material.opacity>.003;}
     else if(q.type==='gate'){q.G.open=true;q.G.t=q.t;for(const lf of q.G.leaves)lf.piv.rotation.y=lf.sx*1.45*e;}
     else if(q.type==='secret'){q.q.open=true;q.q.t=q.t;q.g.position.y=q.q.y-(q.q.ceil+.6)*e;}}
-   if(q.type==='chest'&&q.open&&q.t>=1)q.glow.material.opacity=.45+.15*Math.sin(t*3);
+   if(q.type==='chest'&&q.open&&q.t>=1){q.glow.material.opacity=.45+.15*Math.sin(t*3);q.glow.visible=true;}
    if(!pp||q.open)continue;const w=s.toW(q.x,q.z),dd=Math.hypot(pp.x-w.x,pp.z-w.z);if(dd<nd&&Math.abs(pp.y-(s.g+q.y))<2.5){nd=dd;near=q;}}
   const U=getUI();if(near){U.b.textContent=near.label+'  [E]';U.b.style.display='block';U.b.onclick=()=>near&&near.act();}else U.b.style.display='none';}
  tick();

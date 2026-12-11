@@ -37,6 +37,34 @@ function box(g,w,h,d,m,x,y,z,rz=0,line=true){
  g.add(mesh);return mesh;
 }
 
+// v88: a ponte era ~150 caixas soltas (tábuas, vigas, corrimão, postes) e quase todas com a casca de contorno: ~150
+// desenhos por quadro, mais o reflexo do rio e a sombra. Nada nela se mexe (o lampião acende pelo material), então as
+// peças viram UMA malha por material (com as posições já aplicadas): ~7 desenhos. ?semjuntar=1 volta às peças soltas.
+const NOMES=new Map([[M.wood,'tábuas'],[M.woodDark,'madeira escura'],[M.red,'vermelho'],[M.stone,'pedra'],[M.lamp,'lampiões'],[outline,'contorno']]);
+function juntar(g){
+ g.updateMatrixWorld(true);
+ const inv=new T.Matrix4().copy(g.matrixWorld).invert(),nm=new T.Matrix3(),v=new T.Vector3(),L=new Map(),velhas=[];
+ g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;velhas.push(o);
+  const k=o.material.uuid+'|'+o.castShadow+'|'+o.receiveShadow+'|'+o.renderOrder;
+  let e=L.get(k);if(!e){e={m:o.material,cs:o.castShadow,rs:o.receiveShadow,ro:o.renderOrder,ol:!!o.userData.animeOutline,itens:[]};L.set(k,e);}
+  e.itens.push({geo:o.geometry,mat:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)});});
+ for(const o of velhas)if(o.parent)o.parent.remove(o);
+ for(const e of L.values()){
+  let nv=0,ni=0;for(const it of e.itens){const pa=it.geo.attributes.position;nv+=pa.count;ni+=it.geo.index?it.geo.index.count:pa.count;}
+  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),I=nv<65536?new Uint16Array(ni):new Uint32Array(ni);let ov=0,oi=0;
+  for(const it of e.itens){const a=it.geo.attributes,pa=a.position,na=a.normal,ua=a.uv;nm.getNormalMatrix(it.mat);
+   for(let i=0;i<pa.count;i++){const j=ov+i;v.fromBufferAttribute(pa,i).applyMatrix4(it.mat);P[j*3]=v.x;P[j*3+1]=v.y;P[j*3+2]=v.z;
+    if(na){v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N[j*3]=v.x;N[j*3+1]=v.y;N[j*3+2]=v.z;}
+    if(ua){U[j*2]=ua.getX(i);U[j*2+1]=ua.getY(i);}}
+   if(it.geo.index){const ix=it.geo.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+ov;oi+=ix.length;}
+   else{for(let i=0;i<pa.count;i++)I[oi+i]=ov+i;oi+=pa.count;}
+   ov+=pa.count;}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));
+  geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.setIndex(new T.BufferAttribute(I,1));geo.computeBoundingSphere();geo.computeBoundingBox();
+  const m=new T.Mesh(geo,e.m);m.name='Ponte em arco anime · '+(NOMES.get(e.m)||'peças');m.castShadow=e.cs;m.receiveShadow=e.rs;m.renderOrder=e.ro;
+  if(e.ol)m.userData.animeOutline=true;g.add(m);}
+}
+
 function install(){
  const api=window.arcanoWaterV1226,solid=window.arcanoBridgeSolid;
  if(!api||!api.scene||!solid||!solid.center){setTimeout(install,300);return;}
@@ -82,6 +110,7 @@ function install(){
  }
  // Cabeceiras de pedra nas duas margens.
  for(const end of [-1,1])box(g,1.2,.9,HW*2+.7,M.stone,end*(half+.2),-.38,0);
+ if(!/[?&]semjuntar=1/.test(location.search))juntar(g);
  api.scene.add(g);
 
  // Piso: segue o arco e é mais largo; corrimãos bloqueiam a passagem lateral.
