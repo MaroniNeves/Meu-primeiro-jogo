@@ -108,6 +108,11 @@ window.arcanoObstacles={
  addCircle(x,z,r,opt){const c=Object.assign({x,z,r},opt||{});
   const e=r+.35;for(let i=Math.floor((x-e)/CELL);i<=Math.floor((x+e)/CELL);i++)for(let j=Math.floor((z-e)/CELL);j<=Math.floor((z+e)/CELL);j++){
    const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(c);}},
+ // Site v89: tira um círculo já registrado (mesmo centro e raio), ex.: árvore da floresta podada depois de plantada
+ // (cidade-aurora.js podaFloresta). Antes a árvore sumia da tela e o tronco continuava barrando: parede invisível.
+ removeCircle(x,z,r){let n=0;const e=r+.35;for(let i=Math.floor((x-e)/CELL);i<=Math.floor((x+e)/CELL);i++)for(let j=Math.floor((z-e)/CELL);j<=Math.floor((z+e)/CELL);j++){
+   const l=cells.get(key(i,j));if(!l)continue;for(let k=l.length-1;k>=0;k--){const c=l[k];if(Math.abs(c.x-x)<1e-3&&Math.abs(c.z-z)<1e-3&&Math.abs(c.r-r)<1e-3){l.splice(k,1);n++;}}}
+  return n;},
  addBox(b){boxes.push(b);return b;},
  blocked(fx,fz,tx,tz){
   const pr=.28;

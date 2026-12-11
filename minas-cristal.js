@@ -668,7 +668,10 @@ function build(api,H){
   let best=null,bf=-1e9;for(const c of s.L.get(I,J)){const f=bil(c.y,(lx-GX0)/GC-I,(lz-GZ0)/GC-J);if(f<=yr+.75&&yr-f<7&&f>bf){bf=f;best=c;}}return best||findCell(s,lx,lz,yr);};
  // só usa o piso de baixo quando o personagem está DENTRO da mina (abaixo da superfície da colina);
  // em cima da colina ou fora dela vale a busca normal (antes travava/“pisava” na masmorra estando lá em cima).
- const underHill=(s,lx,lz,yr)=>{if(s.domeY&&s.domeR(lx,lz)<1)return yr<s.domeY(lx,lz)-1.2;const w=s.toW(lx,lz);return yr<H(w.x,w.z)-s.g-1.2;};
+ // Site v89: na frente do plano da boca, dentro da abertura, é pátio a céu aberto. Ali o domeY (vértice mais próximo
+ // da colina) é a rocha ACIMA do arco, e quem estava no chão do pátio virava "perdido no subsolo": travava a 0,4–0,7 m
+ // da boca e nenhuma das 4 minas deixava entrar (nem sair).
+ const underHill=(s,lx,lz,yr)=>{if(lz>PZ-.05&&Math.abs(lx)<TW/2+.6)return false;if(s.domeY&&s.domeR(lx,lz)<1)return yr<s.domeY(lx,lz)-1.2;const w=s.toW(lx,lz);return yr<H(w.x,w.z)-s.g-1.2;};
  const cellFor=(s,lx,lz,yr)=>underHill(s,lx,lz,yr)?cellUnder(s,lx,lz,yr):findCell(s,lx,lz,yr);
  const platH=(s,c,lx,lz)=>{let h=0;for(const p of s.plat)if(p.L===c.L&&Math.hypot(lx-p.x,lz-p.z)<p.r)h=Math.max(h,p.h);return h;};
  const floorAt=(s,c,lx,lz)=>bil(c.y,(lx-GX0)/GC-c.I,(lz-GZ0)/GC-c.J)+(c.kind==='stair'?.1:0)+platH(s,c,lx,lz);

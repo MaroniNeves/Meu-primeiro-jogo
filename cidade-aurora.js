@@ -1266,8 +1266,10 @@ function constroi(api,VM,AM,AT,O,I){
   DADOS.tuneis.push({id:t.id,nome:site?site.nome:t.id,a:T0,a0:t.a0,a1:t.a1,dentro:Wd(0,zi-5),fora:fim});
   DADOS.lugares.push({nome:'Túnel · '+(site?site.nome:t.id),x:Wd(0,zi-5).x,z:Wd(0,zi-5).z});}
  // as árvores da floresta da ilha que ficaram nas estradas novas somem (a lista de pontos é a mesma que a floresta usa)
+ // site v89: o tronco também sai das barreiras (ilha-central.js registra addCircle(x,z,.42·s+.05) ao plantar); antes a
+ // árvore sumia e o tronco invisível continuava na estrada, travando a saída de 4 dos 6 túneis.
  const podaFloresta=()=>{const f=window.arcanoIsland&&window.arcanoIsland.forest;if(!f||!f.spots){setTimeout(podaFloresta,2000);return;}let n=0;
-  for(let i=f.spots.length-1;i>=0;i--){const s=f.spots[i];for(const q of corredores){const vx=q.x2-q.x1,vz=q.z2-q.z1,l2=vx*vx+vz*vz||1;let k=((s.x-q.x1)*vx+(s.z-q.z1)*vz)/l2;k=clamp(k,0,1);if(Math.hypot(s.x-q.x1-vx*k,s.z-q.z1-vz*k)<q.r+1.5){f.spots.splice(i,1);n++;break;}}}
+  for(let i=f.spots.length-1;i>=0;i--){const s=f.spots[i];for(const q of corredores){const vx=q.x2-q.x1,vz=q.z2-q.z1,l2=vx*vx+vz*vz||1;let k=((s.x-q.x1)*vx+(s.z-q.z1)*vz)/l2;k=clamp(k,0,1);if(Math.hypot(s.x-q.x1-vx*k,s.z-q.z1-vz*k)<q.r+1.5){f.spots.splice(i,1);if(O&&O.removeCircle)O.removeCircle(s.x,s.z,.42*s.s+.05);n++;break;}}}
   DADOS.arvoresPodadas=n;if(n)console.info('[Cidade] '+n+' árvores tiradas das estradas dos túneis');};
  podaFloresta();
 
