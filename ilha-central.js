@@ -521,12 +521,14 @@ function install(){
   if(nearWater(cx,cz))refined[j*NC+i]=1;
  }
  const isRef=(i,j)=>i>=0&&j>=0&&i<NC&&j<NC&&refined[j*NC+i]===1;
+ const HOLES=window.arcanoTerrainHoles;   // v90: buracos na malha (escadarias das minas, debaixo da colina)
  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){
   const a=j*n+i,b=a+1,c=a+n,d=c+1;
   const cx=x0+(i+.5)*STEP,cz=z0+(j+.5)*STEP;
   if(Math.hypot(cx-C.x,cz-C.z)>R+2)continue;
   if(inside(cx,cz))continue; // célula dentro da área detalhada: sem sobreposição
   if(refined[j*(n-1)+i])continue; // desenhada na malha detalhada perto da água
+  if(HOLES&&HOLES(cx,cz))continue;
   idx.push(a,c,b,b,c,d);
  }
  const geo=new T.BufferGeometry();
@@ -578,6 +580,7 @@ function install(){
   };
   for(let j=0;j<NC;j++)for(let i=0;i<NC;i++){
    if(!refined[j*NC+i])continue;
+   if(HOLES&&HOLES(x0+(i+.5)*STEP,z0+(j+.5)*STEP))continue;
    for(let sj=0;sj<SUB;sj++)for(let si=0;si<SUB;si++){
     const I=i*SUB+si,J=j*SUB+sj,a=vert(I,J),b=vert(I+1,J),c=vert(I,J+1),d=vert(I+1,J+1);
     ix.push(a,c,b,b,c,d);
