@@ -17,7 +17,7 @@
      6.69
     ]
    ],
-   "arquivo": "f1_r2a2.wav"
+   "arquivo": "f1_fixo.wav"
   },
   {
    "fala": 2,
@@ -32,7 +32,7 @@
      4.24
     ]
    ],
-   "arquivo": "f2_r2a2.wav"
+   "arquivo": "f2_fixo.wav"
   },
   {
    "fala": 3,
@@ -43,7 +43,7 @@
      3.44
     ]
    ],
-   "arquivo": "f3_r1a1.wav"
+   "arquivo": "f3_fixo.wav"
   },
   {
    "fala": 4,
@@ -62,7 +62,7 @@
      7.68
     ]
    ],
-   "arquivo": "f4_r2a4.wav"
+   "arquivo": "f4_fixo.wav"
   },
   {
    "fala": 5,
@@ -81,7 +81,7 @@
      9.03
     ]
    ],
-   "arquivo": "f5_r2a2.wav"
+   "arquivo": "f5_fixo.wav"
   },
   {
    "fala": 6,
@@ -104,7 +104,7 @@
      7.79
     ]
    ],
-   "arquivo": "f6_r2b0.wav"
+   "arquivo": "f6_fixo.wav"
   },
   {
    "fala": 7,
@@ -135,10 +135,45 @@
      12.71
     ]
    ],
-   "arquivo": "f7_r2b3.wav"
+   "arquivo": "f7_fixo.wav"
   },
   {
    "fala": 8,
+   "d": 18.18,
+   "pausas": [
+    [
+     1.87,
+     2.56
+    ],
+    [
+     4.53,
+     5.25
+    ],
+    [
+     7.05,
+     7.82
+    ],
+    [
+     9.53,
+     10.42
+    ],
+    [
+     12.42,
+     13
+    ],
+    [
+     14.48,
+     15.47
+    ],
+    [
+     17.21,
+     17.39
+    ]
+   ],
+   "arquivo": "f8_b2.wav"
+  },
+  {
+   "fala": 9,
    "d": 3.69,
    "pausas": [
     [
@@ -146,22 +181,52 @@
      3.02
     ]
    ],
-   "arquivo": "f8_r2a4.wav"
+   "arquivo": "f9_fixo.wav"
   },
   {
-   "fala": 9,
-   "d": 6.59,
+   "fala": 10,
+   "d": 8.53,
    "pausas": [
     [
-     2.46,
-     3.48
+     1.55,
+     2.05
     ],
     [
-     4.36,
-     4.64
+     5.96,
+     6.75
     ]
    ],
-   "arquivo": "f9_r2a3.wav"
+   "arquivo": "f10_a3.wav"
+  },
+  {
+   "fala": 11,
+   "d": 6.48,
+   "pausas": [
+    [
+     2.25,
+     2.56
+    ],
+    [
+     2.76,
+     3.15
+    ],
+    [
+     3.81,
+     4.38
+    ]
+   ],
+   "arquivo": "f11_a0.wav"
+  },
+  {
+   "fala": 12,
+   "d": 2.86,
+   "pausas": [
+    [
+     0.71,
+     1.39
+    ]
+   ],
+   "arquivo": "f12_b1.wav"
   }
  ]
 }

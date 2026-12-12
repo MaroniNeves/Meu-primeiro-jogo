@@ -38,14 +38,29 @@
    "emocao": "with serene, majestic wonder, gentle and proud."
   },
   {
-   "pagina": 6,
+   "pagina": 7,
+   "texto": "Cada uma guarda um mundo próprio: o deserto de areias douradas, o pântano coberto de névoa, o vulcão que nunca dorme, as ilhotas unidas por pontes, a floresta sem fim... e as ruínas de um tempo esquecido.",
+   "emocao": "with gentle wonder, savoring each place like a storyteller, and turning slow and nostalgic on the last words."
+  },
+  {
+   "pagina": 7,
    "texto": "Lá embaixo, as fendas ainda pulsam, à espera.",
    "emocao": "quieter and ominous, a soft warning."
   },
   {
-   "pagina": 7,
-   "texto": "Do mago, restaram apenas as orbes. E agora... uma delas escolheu você.",
-   "emocao": "tender and intimate, with a hopeful smile on the last words, speaking directly to the listener."
+   "pagina": 8,
+   "texto": "Quando o mago se foi, o poder das orbes se espalhou pelo mundo como sementes de luz... e nasceu nas pessoas.",
+   "emocao": "bittersweet and tender at first, then filled with soft wonder as the light spreads to the people."
+  },
+  {
+   "pagina": 9,
+   "texto": "Mas as orbes do antigo mago... essas, só uma pessoa é capaz de usar.",
+   "emocao": "lower and mysterious, slowing down, with weight on the last words."
+  },
+  {
+   "pagina": 9,
+   "texto": "E agora... elas escolheram você.",
+   "emocao": "tender and intimate, with a hopeful smile, speaking directly to the listener."
   }
  ]
 }

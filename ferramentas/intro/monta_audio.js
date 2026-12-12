@@ -1,5 +1,5 @@
 /* Monta o áudio do prólogo (intro-manga.js):
-   - voz: as 9 falas escolhidas (escolhe_falas.py), cada uma no seu lugar da linha do tempo, com o mesmo volume;
+   - voz: as 12 falas escolhidas (escolhe_falas.py), cada uma no seu lugar da linha do tempo, com o mesmo volume;
    - trilha: música original feita com os instrumentos de trilha-arcana.js + efeitos sonoros (estalo da fenda,
      estrondos, sinos das orbes, vento das páginas...), com a música abaixando sozinha quando a narradora fala.
    Também grava as durações/pausas das falas dentro de intro-manga.js (TEMPOS_PADRAO) e em assets/intro/tempos.json,
@@ -71,7 +71,7 @@ const hum=()=>(R()-.5)*.016;
 const AC={
  F:[[57,60,65,69],41],'C/E':[[55,60,64,67],40],Dm7:[[57,60,62,65],38],Bbmaj7:[[58,62,65,69],34],C:[[55,60,64,67],36],Dm:[[57,62,65,69],38],
  Dm9:[[53,57,62,64],38],Gm7:[[55,58,62,65],43],A7sus4:[[57,62,64,67],33],A:[[57,61,64,69],33],Gm:[[55,58,62,67],43],'F/A':[[57,60,65,69],33],
- Bb:[[58,62,65,70],34],Csus2:[[55,60,62,67],36],D:[[57,62,66,69],38],Gm6:[[55,58,62,64],43]};
+ Bb:[[58,62,65,70],34],Csus2:[[55,60,62,67],36],D:[[57,62,66,69],38],Gm6:[[55,58,62,64],43],Eb:[[58,63,67,70],39]};
 function pad(nome,t,dur,vel,corte,ataque){const[vs]=AC[nome];for(const m of vs)toca(S.cordas(SR,m,vel,dur,ataque||1.1,1.6,corte||1500,.0022,R),t-.06,.42,.5,0,(m-64)/18);}
 function grave(nome,t,dur,vel){toca(S.baixo(SR,AC[nome][1],vel,dur),t,.42,.08,0,0);}
 function arpejo(nome,t,dur,passo,vel,ordem){const[vs]=AC[nome];const ns=[...new Set([...vs,...vs.map(m=>m+12)])].sort((a,b)=>a-b).filter(m=>m<=86);
@@ -177,33 +177,88 @@ for(let i=0;i<P.length-1;i++)som(sopro(I.TURN+.25,.55,700,2600,.9),P[i].fim-.05,
  toca(S.subida(SR,P[5].ini-tI-.4,R),tI+.4,.2,.45,0,0);}
 
 // ===== 6 · acima das nuvens: o tema do menu ("Acima das Nuvens") =====
-{const p=P[5],t0=p.ini,f8=FL[7];
+{const p=P[5],t0=p.ini;
  // chegada: acorde cheio + harpa
  pad('Dm9',t0,BAR+.2,.55,2400,.25);grave('Dm9',t0,BAR,.6);arpejo('Dm9',t0,BAR,BEAT/2,.55,[0,2,4,6,7,6,4,2]);
  [62,65,69,74,76,81,86].forEach((m,k)=>toca(S.harpa(SR,m,.7,2.6,R),t0+k*.05,.5,.4,0,(m-74)/16));brilhos(t0+.1,5,.35);
  const M={5:[[69,1],[74,1],[76,1],[77,1]],6:[[79,1.5],[77,.5],[74,2]],7:[[72,1],[77,1],[81,1],[79,.5],[77,.5]],8:[[76,1.5],[74,.5],[72,2]]};
  const CH={5:'Dm',6:'Bb',7:'F',8:'C'};
- let t=t0+BAR;for(const b of[5,6,7,8]){if(t+BAR*.5>f8.ini)break;const c=CH[b],d=Math.min(BAR,f8.ini-t);
+ let t=t0+BAR;for(const b of[5,6,7,8]){const c=CH[b],d=Math.min(BAR,P[6].ini-t);if(d<BAR*.5)break;
   pad(c,t,d+.15,.5,2000);grave(c,t,d-.05,.6);arpejo(c,t,d,BEAT/2,.5,[0,2,4,6,7,6,4,2]);melodia(M[b],t,'cordas',.62);t+=BAR;}
- // "lá embaixo, as fendas ainda pulsam": a música cai para o grave e pulsa junto com o brilho roxo
- const tb=Math.min(t,f8.ini-.2);pad('Gm6',tb,p.fim-tb+.6,.42,800,.5);toca(S.baixo(SR,31,.6,p.fim-tb),tb,.45,.08,0,0);
- for(let tt=f8.ini+.2;tt<p.fim;tt+=1/.45){som(boom(55,38,1.4,.5),tt,.6,.15,0);toca(S.cordas(SR,87,.1,1.2,.5,.8,2600,.006,R),tt+.1,.15,.55,0,R()-.5);}
- som(estalo(1.4,.25),f8.ini+.6,.25,.4,-.4);som(ronco(3,.35,100),f8.ini+.3,.3,.2,0);}
+ if(t<P[6].ini-.3){pad('Dm',t,P[6].ini-t+.5,.46,1800);grave('Dm',t,P[6].ini-t+.3,.5);arpejo('Dm',t,P[6].ini-t,BEAT/2,.42);}
+ // "ao seu redor, outras seis": cada ilha que brilha ganha um sino
+ const q6=PG[5].quadros[0];q6.efeitos.filter(e=>e.tipo==='brilho'&&e.sobe).forEach((e,k)=>toca(S.sino(SR,[81,84,86,88,91,93][k%6],.34,2.2),e.t0,.26,.6,.25,-.7+1.4*k/5));}
 
-// ===== 7 · do mago restaram as orbes; uma delas escolheu você =====
-{const p=P[6],ev=efeitoDe(6,'7a','voo'),ec=efeitoDe(6,'7b','chegada'),tV=ev?ev.t0:p.ini+1.5,pV=ev?ev.passo:.14,tC0=ec?ec.t0:p.ini+4.5,tC=ec?ec.t1:p.ini+6.6;
- pad('Bbmaj7',p.ini,tV-p.ini+2.6,.34,1300,1);grave('Bbmaj7',p.ini,tV-p.ini+2.4,.38);arpejo('Bbmaj7',p.ini,tV-p.ini+2.4,BEAT,.4);
- melodia([[69,1],[74,1],[76,2]],p.ini+.1,'celesta',.42);
- // as orbes partem voando
- for(let i=0;i<9;i++){const t=tV+i*pV;toca(S.sino(SR,[74,77,79,81,84,86,89,91,93][i],.3,2),t,.22,.65,.3,-.8+1.6*i/8);}
- som(sopro(2.4,.45,500,3000,.7),tV,.4,.4,.2);
- pad('Gm7',tV+2.4,tC0-tV-2.4+.3,.36,1400);grave('Gm7',tV+2.4,tC0-tV-2.4,.4);
- // a orbe chega até você
- pad('A7sus4',tC0,tC-tC0+.2,.4,1800,.8);grave('A7sus4',tC0,tC-tC0,.42);toca(S.subida(SR,tC-tC0,R),tC0,.18,.45,0,0);som(sopro(tC-tC0+.3,.4,400,4000,.5),tC0,.35,.4,.3);
- // chegou: Ré maior (luz), harpa subindo, brilhos — e some no branco do fim
- const fim=cena.total-tC;pad('D',tC,fim+.4,.48,2600,.15);toca(S.baixo(SR,38,.55,fim),tC,.42,.1,0,0);
+// ===== 7 · seis mundos: um tema curtinho para cada bioma, na hora em que a narradora fala dele =====
+{const p=P[6],LG=PG[6].legendas,tl=(pal,d)=>{const l=LG.find(l=>l.txt.includes(pal));return l?l.t0:d;};
+ const tDe=tl('deserto',p.ini+3.5),tPa=tl('pântano',tDe+2.7),tVu=tl('vulcão',tPa+2.6),tAr=tl('ilhotas',tVu+2.6),tFl=tl('floresta',tAr+2.6),tRu=tl('ruínas',tFl+2.5),tFe=tl('fendas',tRu+3.3);
+ // abertura ("Cada uma guarda um mundo próprio")
+ pad('Dm9',p.ini-.3,tDe-p.ini+.5,.4,1700,.8);grave('Dm9',p.ini-.3,tDe-p.ini+.3,.45);arpejo('Dm9',p.ini,tDe-p.ini,BEAT/2,.42);
+ melodia([[69,1],[74,1],[76,2]],p.ini+.2,'celesta',.42);
+ // deserto: Ré frígio dominante (Ré, Mi bemol, Fá sustenido) na flauta, com tambor de mão
+ {const d=tPa-tDe;pad('D',tDe,d*.5+.2,.42,1900,.4);pad('Eb',tDe+d*.5,d*.5+.3,.4,1900,.4);grave('D',tDe,d*.5,.5);grave('Eb',tDe+d*.5,d*.5,.48);
+  melodia([[74,.25],[75,.25],[78,.5],[79,.5],[78,.5],[75,.5],[74,1]],tDe+.05,'flauta',.5,-.2);
+  for(let k=0;k<Math.floor(d/(BEAT/2));k++)som(boom(k%4===0?140:190,90,.3,k%4===0?.42:.24),tDe+k*BEAT/2,.4,.08,.25);
+  som(sopro(d+.4,.2,1800,4200,.8),tDe-.2,.18,.3,.5);}
+ // pântano: Sol menor grave, névoa (vento baixo) e gotas
+ {const d=tVu-tPa;pad('Gm',tPa,d+.3,.4,700,1.2);grave('Gm',tPa,d,.45);som(sopro(d+.8,.35,160,480,1.4),tPa-.2,.4,.4,-.3);
+  melodia([[62,1],[63,1],[62,1.2]],tPa+.15,'cordas',.4);
+  for(let k=0;k<5;k++)toca(S.sino(SR,[91,94,96,98][Math.floor(R()*4)],.16,1.2),tPa+.3+k*d/5+R()*.2,.12,.7,.35,R()*1.6-.8);}
+ // vulcão: estrondo, ronco e lava estalando, acorde grave e dissonante
+ {const d=tAr-tVu;som(boom(62,26,2.6,1),tVu,.85,.3,0);som(ronco(d+1.2,.8,120),tVu+.05,.6,.2,.1);som(estalo(1.2,.4),tVu+.4,.35,.35,.4);
+  for(const m of[38,39,45])toca(S.cordas(SR,m,.55,d+.3,.3,1.4,600,.004,R),tVu,.45,.3,0,(m-40)/20);
+  toca(S.baixo(SR,26,.6,d),tVu,.45,.05,0,0);}
+ // arquipélago: Fá maior claro, harpa rápida como ondas e sinos
+ {const d=tFl-tAr;pad('F',tAr,d*.5+.2,.42,2600,.3);pad('C',tAr+d*.5,d*.5+.3,.42,2600,.3);grave('F',tAr,d*.5,.48);grave('C',tAr+d*.5,d*.5,.48);
+  arpejo('F',tAr,d*.5,BEAT/4,.42,[0,1,2,3,4,5,6,5,4,3,2,1]);arpejo('C',tAr+d*.5,d*.5,BEAT/4,.42,[0,1,2,3,4,5,6,5,4,3,2,1]);
+  melodia([[81,.5],[84,.5],[86,1],[84,.5],[81,.5]],tAr+.1,'celesta',.42,.3);}
+ // floresta: Si bemol → Fá, flauta imitando passarinho e harpa
+ {const d=tRu-tFl;pad('Bb',tFl,d*.5+.2,.42,2000,.4);pad('F',tFl+d*.5,d*.5+.3,.42,2000,.4);grave('Bb',tFl,d*.5,.48);grave('F',tFl+d*.5,d*.5,.48);
+  arpejo('Bb',tFl,d*.5,BEAT/2,.44);arpejo('F',tFl+d*.5,d*.5,BEAT/2,.44);
+  melodia([[86,.25],[88,.25],[86,.25],[88,.25],[91,1],[0,.5],[89,.25],[91,.25],[93,1]],tFl+.05,'flauta',.36,.35);}
+ // ruínas: celesta melancólica com eco, Sol menor com sexta
+ {const d=tFe-tRu;pad('Gm6',tRu,d+.3,.36,1300,.9);grave('Gm6',tRu,d,.4);
+  melodia([[74,1],[72,1],[69,1.5],[70,.5],[69,1]],tRu+.1,'celesta',.46,-.2);}
+ // "lá embaixo, as fendas ainda pulsam": cai para o grave e pulsa junto com o brilho roxo
+ {const fimF=P[7].ini;pad('Gm6',tFe-.2,fimF-tFe+.6,.42,800,.5);toca(S.baixo(SR,31,.6,fimF-tFe),tFe-.2,.45,.08,0,0);
+  for(let tt=tFe+.2;tt<p.fim+.4;tt+=1/.45){som(boom(55,38,1.4,.5),tt,.6,.15,0);toca(S.cordas(SR,87,.1,1.2,.5,.8,2600,.006,R),tt+.1,.15,.55,0,R()-.5);}
+  som(estalo(1.4,.25),tFe+.6,.25,.4,-.4);som(ronco(3,.35,100),tFe+.3,.3,.2,0);}}
+
+// ===== 8 · quando o mago se foi: as orbes apagam e o poder se espalha como sementes de luz =====
+{const p=P[7],eo=efeitoDe(7,'8a','orbes'),tA=eo&&eo.apaga!=null?eo.apaga:p.ini+2.8,q8b=PG[7].quadros.find(q=>q.id==='8b'),tB=q8b?Math.max(q8b.aparece,tA+.6):tA+.8;
+ const gl=(PG[7].quadros.find(q=>q.id==='8c')||{efeitos:[]}).efeitos.filter(e=>e.tipo==='brilho').map(e=>e.t0),tC=gl.length?gl[0]:p.fim-3;
+ // começo: as orbes ainda acesas sobre o mago
+ pad('Dm9',p.ini-.2,tA-p.ini+.6,.4,1700,.8);grave('Dm9',p.ini-.2,tA-p.ini+.4,.44);arpejo('Dm9',p.ini,tA-p.ini,BEAT/2,.4);
+ melodia([[81,1],[79,.5],[77,.5],[74,1.5]],p.ini+.3,'flauta',.4);
+ // o mago se vai: as orbes apagam uma a uma (sinos descendo) e a luz sobe num sopro
+ [93,91,89,86,84,81,79,77,74].forEach((m,i)=>toca(S.sino(SR,m,.3,2.4),tA+i*.12,.22,.6,.3,-.8+1.6*i/8));
+ som(sopro(2.4,.5,400,4200,.6),tA-.1,.4,.45,0);toca(S.subida(SR,1.8,R),tA-.4,.16,.45,0,0);
+ pad('Gm7',tA,tB-tA+.4,.42,1600,.5);grave('Gm7',tA,tB-tA+.2,.45);
+ // sementes de luz caindo pelo mundo: Si bemol com sétima, chuva de sininhos
+ pad('Bbmaj7',tB,tC-tB+.3,.46,2200,.5);grave('Bbmaj7',tB,tC-tB,.5);arpejo('Bbmaj7',tB,tC-tB,BEAT/2,.46,[0,2,4,6,7,6,4,2]);
+ for(let tt=tB+.2;tt<tC-.15;tt+=.3+R()*.28)toca(S.sino(SR,[86,89,91,93,96,98][Math.floor(R()*6)],.2+R()*.1,1.8),tt,.15,.65,.3,R()*1.6-.8);
+ melodia([[77,1],[81,1],[84,2]],tB+.2,'cordas',.5);
+ // nasceu nas pessoas: Fá maior quente, uma nota para cada luz (fogo, água, natureza)
+ const tF=P[8].ini+.4;pad('F',tC,tF-tC,.46,2000,.4);grave('F',tC,tF-tC-.2,.5);arpejo('F',tC+.2,tF-tC-.4,BEAT/2,.44);
+ gl.forEach((t,k)=>{const m=[72,76,79][k%3];toca(S.celesta(SR,m+12,.5,2.6),t,.42,.5,.2,-.6+.6*k);toca(S.harpa(SR,m,.55,2.6,R),t+.01,.4,.4,0,-.6+.6*k);});}
+
+// ===== 9 · só você: as orbes do antigo mago escolhem a heroína =====
+{const p=P[8],eo=efeitoDe(8,'9b','orbes'),ta=eo?eo.acende:p.ini+7.5,passo=eo?eo.passo:.2,q9b=PG[8].quadros.find(q=>q.id==='9b'),tH=q9b?q9b.aparece:ta-2.5;
+ // o santuário: Ré menor com nona bem baixinho, as orbes dormindo (celesta com eco)
+ pad('Dm9',p.ini-.2,tH-p.ini+.5,.36,1200,1.4);grave('Dm9',p.ini-.2,tH-p.ini+.3,.38);
+ melodia([[69,1],[74,1],[76,1],[77,2]],p.ini+.5,'celesta',.4);
+ for(let k=0;k<4;k++)toca(S.sino(SR,[81,84,86,89][k],.16,2.4),p.ini+1.4+k*1.2,.1,.7,.3,R()-.5);
+ // "só uma pessoa": a heroína aparece — Si bemol e a música começa a subir
+ pad('Bbmaj7',tH,ta-tH+.3,.42,1700,.7);grave('Bbmaj7',tH,ta-tH,.44);arpejo('Bbmaj7',tH,ta-tH,BEAT/2,.42);toca(S.subida(SR,ta-tH+.4,R),tH,.18,.45,0,0);
+ // "elas escolheram você": as nove orbes nascem em volta dela, uma a uma (sino + celesta subindo)
+ const tC=ta+9*passo,a0=eo&&eo.arco?eo.arco.a0:2.97,a1=eo&&eo.arco?eo.arco.a1:a0+2*Math.PI*8/9;
+ pad('A7sus4',ta,tC-ta+.3,.46,2000,.3);grave('A7sus4',ta,tC-ta,.48);
+ [74,77,79,81,84,86,89,91,93].forEach((m,i)=>{const t=ta+i*passo,pan=.8*Math.cos(a0+(a1-a0)*i/8);toca(S.sino(SR,m,.42,2.6),t,.32,.6,.25,pan);toca(S.celesta(SR,m,.5,2.4),t+.005,.42,.5,.2,pan);});
+ // a luz: Ré maior, harpa subindo, brilhos — e some no branco do fim
+ const fim=cena.total-tC;pad('D',tC,fim+.4,.5,2600,.15);toca(S.baixo(SR,38,.55,fim),tC,.42,.1,0,0);
  [62,66,69,74,78,81,86,90,93].forEach((m,k)=>toca(S.harpa(SR,m,.66,3.2,R),tC+k*.06,.48,.42,.1,(m-76)/18));
- brilhos(tC,9,.42,[86,90,93,98,102],.6);[86,90,93].forEach((m,k)=>toca(S.celesta(SR,m,.5,3),tC+.5+k*.18,.4,.55,.25,(k-1)*.4));}
+ brilhos(tC,9,.42,[86,90,93,98,102],.6);[86,90,93].forEach((m,k)=>toca(S.celesta(SR,m,.5,3),tC+.5+k*.18,.4,.55,.25,(k-1)*.4));
+ melodia([[78,1],[81,1],[86,2]],tC+1.2,'cordas',.55);}
 
 // ---------- mixagem ----------
 {const[dL,dR]=S.atraso(dl.L,dl.R,SR,BEAT*.75,.35,3500);for(let i=0;i<N;i++){eco.L[i]+=dL[i]*.55;eco.R[i]+=dR[i]*.55;seco.L[i]+=dL[i]*.3;seco.R[i]+=dR[i]*.3;}
