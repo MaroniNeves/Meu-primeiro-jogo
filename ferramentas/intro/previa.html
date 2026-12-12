@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia do prólogo</title><style>html,body{margin:0;background:#07050c;height:100%;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../../intro-manga.js"></script>
+<script>
+// Prévia/teste da intro: ?t=12.5 mostra um instante; window.mostra(t) desenha outro; window.tocarTudo() toca com som.
+const cv=document.getElementById('c'),dpr=Math.min(devicePixelRatio||1,2);
+function ajusta(){cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);}ajusta();
+let tempos=null;
+window.pronto=(async()=>{await arcanoIntro.carregaAtlas();return true;})();
+window.mostra=async(t,orbe)=>{await window.pronto;ajusta();return arcanoIntro.quadroTeste(cv,t,tempos,orbe);};
+window.tocarTudo=()=>{const AC=window.AudioContext||window.webkitAudioContext;arcanoIntro.tocar({ac:new AC()});};
+const q=new URLSearchParams(location.search);if(q.has('t'))mostra(+q.get('t'));
+</script></body></html>

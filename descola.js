@@ -22,7 +22,7 @@ const pausa=()=>new Promise(r=>setTimeout(r,0));
 const ORGANICO=/árvore|arvore|tree|birch|maple|pine|arbusto|bush|pedra|rock|seixo|tronco|galho|raiz|floresta|colina|flash|galerias|profundezas|cogumelo|planta|junco/i;
 const CONSTRUCAO=/^(Mirante|Ponte|Pontes|Escadaria|Píer|Pedra da fundação|Pedra do meio-fio|Muro|Mina · |Árvore gigante)/;
 // fatia de tempo: devolve o quadro ao jogo a cada ~12 ms
-let _tY=0;const talvez=async()=>{if(performance.now()-_tY>12){await pausa();_tY=performance.now();}};
+let _tY=0;const talvez=async()=>{if(performance.now()-_tY>12){await pausa();while(window.arcanoIntroAtiva)await new Promise(r=>setTimeout(r,500));_tY=performance.now();}};   // espera o prólogo (intro-manga.js) acabar
 function nomeDe(o){let n=o.name||'';let p=o.parent;while(!n&&p){n=p.name||'';p=p.parent;}return n;}
 
 async function run(opt){opt=opt||{};
@@ -200,6 +200,7 @@ function espera(){if(/[?&]semdescola/.test(location.search))return;   // teste: 
  const pronto=S&&window.arcanoCastle&&window.arcanoVilas&&window.arcanoSalasVilas&&S.getObjectByName('Vila da Montanha · casas')&&S.getObjectByName('Capitania · andar de cima')&&window.arcanoCidadePronta;   // site v71: espera a Cidade Aurora
  if(!pronto&&tent++<90){setTimeout(espera,1000);return;}
  if(!S){return;}
- setTimeout(()=>agenda(),3000);}
+ const vai=()=>{if(window.arcanoIntroAtiva){setTimeout(vai,1000);return;}agenda();};   // não roda durante o prólogo
+ setTimeout(vai,3000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',espera);else espera();
 })();

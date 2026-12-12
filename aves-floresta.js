@@ -191,6 +191,7 @@ function makeOwlFrom(owlKit,k){const P=owlKit[k!=null?k:(Math.random()*owlKit.le
 window.arcanoKitAves={SPECIES,kit,owlKitBuild,makeOwlFrom,wingsFly,wingsFold};
 
 function install(){
+ if(window.arcanoIntroAtiva){setTimeout(install,1000);return;}   // montagem pesada: espera o prólogo (intro-manga.js) acabar
  const api=window.arcanoWaterV1226,FK=window.arcanoFaunaKit,I=window.arcanoIsland;
  if(!api||!api.scene||!FK||!I||!I.forest){setTimeout(install,800);return;}
  const {Merger,state,ground,water,blocked}=FK,scene=api.scene,trees=I.forest.spots||[];

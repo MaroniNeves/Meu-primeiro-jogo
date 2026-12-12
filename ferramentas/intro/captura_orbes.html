@@ -1,0 +1,42 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Captura das orbes para a intro</title>
+<!-- Gera assets/intro/orbes.webp: as 9 Esferas de Poder (os mesmos FBX do jogo) em células de 256 px.
+     Em cada par: [silhueta preta do corpo | esfera inteira sobre preto]. A intro desenha a silhueta (normal)
+     e soma a esfera por cima ('lighter'): o corpo fica com a cor certa e o halo brilha sobre o fundo.
+     Rodar com ferramentas/intro/captura_orbes.js (Chrome sem janela) ou abrir no navegador e chamar window.feito. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"}}</script>
+<script src="../../esferas-fbx.js"></script>
+<style>body{background:#222;margin:0}canvas{display:block;max-width:100%}</style></head>
+<body><canvas id="atlas" width="1536" height="768"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const E=window.EsferasDePoder,CEL=256,RB=.29,SS=2;   // RB: raio do corpo / célula (igual ao intro-manga.js)
+const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:false});
+r.setPixelRatio(1);r.setSize(CEL*SS,CEL*SS);
+r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.88;
+const cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
+cam.position.set(0,0,(1/(2*RB))/Math.tan(15*Math.PI/180));cam.lookAt(0,0,0);
+const atlas=document.getElementById('atlas'),ga=atlas.getContext('2d');
+const tmp=document.createElement('canvas');tmp.width=tmp.height=CEL;const gt=tmp.getContext('2d',{willReadFrequently:true});
+window.feito=(async()=>{const info=[];
+ for(let i=0;i<E.IDS.length;i++){const id=E.IDS[i],e=await E.create(id);cena.add(e.root);
+  for(let k=0;k<14;k++)e.update(.1);
+  const imgs=[];e.root.traverse(o=>{for(const m of [].concat(o.material||[]))if(m)for(const k of['map','emissiveMap','alphaMap'])if(m[k]&&m[k].image)imgs.push(m[k]);});
+  for(let w=0;w<80&&imgs.some(tx=>{const im=tx.image;return im&&((im.complete===false)||(im.width===0));});w++)await new Promise(ok=>setTimeout(ok,100));
+  r.render(cena,cam);await new Promise(ok=>setTimeout(ok,400));
+  const sx=(i%3)*CEL*2,sy=Math.floor(i/3)*CEL;
+  // A: a esfera inteira sobre preto
+  r.setClearColor(0x000000,1);r.render(cena,cam);gt.clearRect(0,0,CEL,CEL);gt.drawImage(r.domElement,0,0,CEL*SS,CEL*SS,0,0,CEL,CEL);
+  {const im=gt.getImageData(0,0,CEL,CEL),d=im.data;for(let y=0;y<CEL;y++)for(let x=0;x<CEL;x++){const rr=Math.hypot(x+.5-CEL/2,y+.5-CEL/2)/(CEL/2),u=Math.min(1,Math.max(0,(rr-.7)/.28)),f=1-u*u*(3-2*u),p=(y*CEL+x)*4;d[p]*=f;d[p+1]*=f;d[p+2]*=f;d[p+3]=255;}gt.putImageData(im,0,0);}
+  ga.drawImage(tmp,sx+CEL,sy);
+  // B: só o corpo (sem halos/efeitos aditivos), fundo transparente → silhueta preta
+  const corpo=e.root.getObjectByName('Corpo')||e.root.getObjectByName('Casca'),dentro=new Set();if(corpo)corpo.traverse(o=>dentro.add(o));
+  const vis=[];e.root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite){vis.push([o,o.visible]);
+   const ms=[].concat(o.material||[]),adit=ms.some(m=>m&&m.blending===THREE.AdditiveBlending);if(!dentro.has(o)||adit)o.visible=false;}});
+  r.setClearColor(0x000000,0);r.render(cena,cam);
+  gt.clearRect(0,0,CEL,CEL);gt.drawImage(r.domElement,0,0,CEL*SS,CEL*SS,0,0,CEL,CEL);
+  const im=gt.getImageData(0,0,CEL,CEL),d=im.data;let n=0;for(let p=0;p<d.length;p+=4){d[p]=d[p+1]=d[p+2]=0;if(d[p+3]>128)n++;}
+  gt.putImageData(im,0,0);if(n<CEL*CEL*.1){gt.clearRect(0,0,CEL,CEL);gt.beginPath();gt.arc(CEL/2,CEL/2,RB*CEL,0,Math.PI*2);gt.fillStyle='rgba(0,0,0,.92)';gt.fill();}ga.drawImage(tmp,sx,sy);
+  info.push([id,!!corpo,n,Math.sqrt(n/Math.PI).toFixed(1)]);
+  for(const[o,v]of vis)o.visible=v;cena.remove(e.root);e.dispose();}
+ return{info,url:atlas.toDataURL('image/webp',.9)};})();
+</script></body></html>

@@ -83,7 +83,7 @@ const circulo=()=>window.arcanoCirculoSVG?window.arcanoCirculoSVG():'<div class=
 const css=document.createElement('style');
 css.textContent=`
 body.arc-menu-on>button,body.arc-menu-on>a,body.arc-menu-on>header,body.arc-menu-on>section,body.arc-menu-on>nav,
-body.arc-menu-on>div:not(#arcMenu):not(#arcLoad):not(#animeGlow):not(#animeUnderwater):not(#arcAviso){display:none!important}
+body.arc-menu-on>div:not(#arcMenu):not(#arcLoad):not(#animeGlow):not(#animeUnderwater):not(#arcAviso):not(#arcIntro){display:none!important}
 body.arc-menu-on.arc-avancado>#arcanoQuickPanel{display:block!important;z-index:99996!important}
 body.arc-sem-minimapa #forestMini{display:none!important}
 #arcMenu{position:fixed;inset:0;z-index:99990;display:none;color:#eaf2ff;font:500 15px system-ui,'Segoe UI',Roboto,sans-serif;
@@ -268,7 +268,7 @@ menu.innerHTML=`<div class="vinheta"></div><div class="cortina"></div><canvas cl
 <div class="tela principal" data-t="principal"><div class="coluna">
  <div class="marca">${circulo()}<h1>Ateliê Arcano</h1><div class="sub">As sete ilhas</div></div>
  <nav class="botoes">${BOTOES.map(bt).join('')}</nav>
- <div class="rodape"><span>versão ${esc(window.arcanoVersao||'')}</span><a data-a="lab" role="button" tabindex="0">Laboratório e outros modos</a><a data-a="instalar" role="button" tabindex="0" hidden>Instalar aplicativo</a></div>
+ <div class="rodape"><span>versão ${esc(window.arcanoVersao||'')}</span><a data-a="prologo" role="button" tabindex="0">Ver o prólogo</a><a data-a="lab" role="button" tabindex="0">Laboratório e outros modos</a><a data-a="instalar" role="button" tabindex="0" hidden>Instalar aplicativo</a></div>
 </div></div>
 <div class="tela slots" data-t="slots"><div class="painel"><header><button type="button" class="bvoltar" data-a="voltar">${ic('voltar')}Voltar</button><h2></h2><div class="info"></div></header>
  <div class="cartoes"></div><div class="rodape-slots"></div></div></div>
@@ -289,7 +289,7 @@ const Q=s=>menu.querySelector(s);
 const cortinaEl=Q('.cortina'),dlg=Q('.dialogo');
 function avisa(t){aviso.textContent=t;aviso.classList.add('on');clearTimeout(avisa.t);avisa.t=setTimeout(()=>aviso.classList.remove('on'),2400);}
 
-let estado='boot';   // boot · titulo · menu · lab · carregando · jogo · pausa · saindo
+let estado='boot';   // boot · titulo · intro · menu · lab · carregando · jogo · pausa · saindo
 let tela='',origem='principal';
 function mostra(nome){
  tela=nome;menu.dataset.tela=nome;
@@ -681,8 +681,21 @@ function comecar(){
  if(estado!=='titulo')return;
  semCliqueAte=performance.now()+650;
  ligaAudio();if(movel)telaCheia(true);
+ if(window.arcanoIntro&&window.arcanoIntro.deveTocar()){tocaPrologo();return;}
  toca('comecar',.9);musica(1,3);
  estado='menu';mostra('principal');
+}
+// prólogo (intro-manga.js): na primeira vez que o jogo começa e pelo link "Ver o prólogo" do menu.
+// O mundo 3D e o som ambiente param enquanto ele passa; a voz e a música usam o mesmo áudio do menu.
+function tocaPrologo(){
+ if(!window.arcanoIntro||estado==='intro')return;
+ estado='intro';musica(0,.4);pararFx();window.arcanoIntroAtiva=true;
+ const aa=window.arcanoAudio;try{if(aa&&aa.master&&aa.ctx)aa.master.gain.setTargetAtTime(0,aa.ctx.currentTime,.15);}catch(e){}
+ const vg=(aa&&aa.volume!=null)?aa.volume:1;
+ window.arcanoIntro.tocar({ac:som.ac,volVoz:Math.min(1.2,vg),volMusica:.9*Math.min(1.3,cfg.musica/.7),aoFim(){
+  window.arcanoIntroAtiva=false;
+  try{if(aa&&aa.master&&aa.ctx)aa.master.gain.setTargetAtTime(aa.ligado?1.3*aa.volume:0,aa.ctx.currentTime,.6);}catch(e){}
+  estado='menu';semCliqueAte=performance.now()+500;iniciaFx();musica(1,3);toca('comecar',.6);mostra('principal');}});
 }
 async function mundoPronto(){
  if(estado!=='boot')return;
@@ -692,6 +705,7 @@ async function mundoPronto(){
  menu.classList.add('on');cameraAtiva=true;iniciaTomada(0);
  if(window.arcanoClima)window.arcanoClima.parar();
  estado='titulo';mostra('titulo');iniciaFx();
+ try{if(window.arcanoIntro&&window.arcanoIntro.deveTocar())window.arcanoIntro.preparar();}catch(e){}
  await quadros(3);
  if(window.arcanoCarga)window.arcanoCarga.esconder();
 }
@@ -789,6 +803,7 @@ menu.addEventListener('click',async e=>{
  if(a==='retomar'){toca('voltar',.7);fechaPausa();return;}
  if(a==='menu'){toca('clicar');if(await confirma('Voltar ao menu principal?<small>O jogo será salvo no salvamento automático.</small>','Voltar ao menu','Cancelar'))irParaMenu();return;}
  if(a==='lab'){toca('clicar',.7);irLaboratorio();return;}
+ if(a==='prologo'){toca('clicar',.7);tocaPrologo();return;}
  if(a==='instalar'){toca('clicar',.7);const i=$('arcanoInstalar');if(i)i.click();return;}
 });
 menu.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('a[data-a]')){e.preventDefault();e.target.click();}});
@@ -806,6 +821,7 @@ addEventListener('keydown',e=>{
  const k=e.key;
  if(estado==='titulo'){e.stopImmediatePropagation();if(!e.repeat&&!['Shift','Control','Alt','Meta','Tab','F11','F12'].includes(k)){e.preventDefault();comecar();}return;}
  if(estado==='carregando'||estado==='saindo'){e.stopImmediatePropagation();return;}
+ if(estado==='intro'){e.stopImmediatePropagation();if(k==='Escape'||k==='Enter'||k===' '){e.preventDefault();if(window.arcanoIntro)window.arcanoIntro.pular();}return;}
  const aberto=menu.classList.contains('on');
  if(aberto&&(estado==='menu'||estado==='pausa')){
   if(document.body.classList.contains('arc-avancado'))return;
