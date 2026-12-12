@@ -1,6 +1,6 @@
 {
  "idioma": "Portuguese",
- "voz": "Brazilian Portuguese narrator: a young woman of about 25 from Brazil (not Portugal), with a soft, warm, gently breathy voice of medium-high pitch. She tells a fantasy legend like the narrator of an emotional anime film: fluid, smooth and expressive, at a calm pace, with natural pauses and heartfelt emotion. Clear studio recording, close microphone, no background noise.",
+ "voz": "Brazilian Portuguese narrator: a young woman of about 25 from Brazil (not Portugal), with a soft, warm, gently breathy voice of medium-high pitch. She tells a fantasy legend like the narrator of an emotional anime film, expressive and heartfelt. Her delivery is fluid and continuous, like a professional audiobook narrator: every phrase flows smoothly into the next in one connected breath, at a natural, steady pace, with only brief pauses at punctuation, never hesitating or stopping in the middle of a sentence. Clear studio recording, close microphone, no background noise.",
  "falas": [
   {
    "pagina": 1,
@@ -10,7 +10,8 @@
   {
    "pagina": 2,
    "texto": "Até que, numa noite sem estrelas... a terra se partiu.",
-   "emocao": "with growing suspense, slowing down before the last words, which come out heavy and sad."
+   "emocao": "with growing suspense; the last words come out heavy and sad.",
+   "tts": "Até que numa noite sem estrelas... a terra se partiu."
   },
   {
    "pagina": 2,
@@ -20,27 +21,31 @@
   {
    "pagina": 3,
    "texto": "Onde ela tocava, a vida secava. Cidades inteiras desabaram no abismo... e das sombras nasceram criaturas sem nome.",
-   "emocao": "with deep sorrow and fear, as if witnessing a tragedy."
+   "emocao": "with deep sorrow and fear, as if witnessing a tragedy.",
+   "tts": "Onde ela tocava, a vida secava. Cidades inteiras desabaram no abismo, e das sombras nasceram criaturas sem nome."
   },
   {
    "pagina": 4,
    "texto": "Foi então que um mago reuniu as nove orbes, as pedras que guardavam o coração do mundo. Uma a uma, ele despertou a luz de cada uma delas.",
-   "emocao": "with solemn awe that turns into hope, the last sentence slow and luminous."
+   "emocao": "with solemn awe that turns into hope, the last sentence warm and luminous."
   },
   {
    "pagina": 5,
    "texto": "Com o poder das orbes, ele arrancou da terra os últimos pedaços ainda puros... e os ergueu aos céus.",
-   "emocao": "with rising strength and amazement, like an epic moment."
+   "emocao": "with rising strength and amazement, like an epic moment.",
+   "tts": "Com o poder das orbes, ele arrancou da terra os últimos pedaços ainda puros, e os ergueu aos céus."
   },
   {
    "pagina": 6,
    "texto": "Acima das nuvens, as sete ilhas flutuam até hoje. No centro, a ilha onde a vida resistiu... e, ao seu redor, outras seis.",
-   "emocao": "with serene, majestic wonder, gentle and proud."
+   "emocao": "with serene, majestic wonder, gentle and proud.",
+   "tts": "Acima das nuvens, as sete ilhas flutuam até hoje. No centro, a ilha onde a vida resistiu, e ao seu redor, outras seis."
   },
   {
    "pagina": 7,
    "texto": "Cada uma guarda um mundo próprio: o deserto de areias douradas, o pântano coberto de névoa, o vulcão que nunca dorme, as ilhotas unidas por pontes, a floresta sem fim... e as ruínas de um tempo esquecido.",
-   "emocao": "with gentle wonder, savoring each place like a storyteller, and turning slow and nostalgic on the last words."
+   "emocao": "with gentle wonder, savoring each place like a storyteller, flowing from one place to the next, and turning nostalgic on the last words.",
+   "tts": "Cada uma guarda um mundo próprio: o deserto de areias douradas, o pântano coberto de névoa, o vulcão que nunca dorme, as ilhotas unidas por pontes, a floresta sem fim, e as ruínas de um tempo esquecido."
   },
   {
    "pagina": 7,
@@ -50,12 +55,13 @@
   {
    "pagina": 8,
    "texto": "Quando o mago se foi, o poder das orbes se espalhou pelo mundo como sementes de luz... e nasceu nas pessoas.",
-   "emocao": "bittersweet and tender at first, then filled with soft wonder as the light spreads to the people."
+   "emocao": "bittersweet and tender at first, then filled with soft wonder as the light spreads to the people.",
+   "tts": "Quando o mago se foi, o poder das orbes se espalhou pelo mundo como sementes de luz, e nasceu nas pessoas."
   },
   {
    "pagina": 9,
    "texto": "Mas as orbes do antigo mago... essas, só uma pessoa é capaz de usar.",
-   "emocao": "lower and mysterious, slowing down, with weight on the last words."
+   "emocao": "lower and mysterious, with weight on the last words."
   },
   {
    "pagina": 9,

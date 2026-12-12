@@ -702,7 +702,8 @@ function altar(g,x,y,w,h,o){o=o||{};const lw=o.lw||2,cor=o.cor||'#8e86a6',som=o.
 // Cada quadro: poly (página), camadas desenhadas no espaço do quadro (0..w, 0..h a partir do canto do retângulo
 // que envolve o poly), efeitos vivos, câmera e legendas. Tempos ("deixas"): P = começo da página, P> = fim,
 // Q = quando o quadro aparece, Ln = começo da fala n, Ln> = fim, Ln@f = fração f da fala, Ln~f = fração f
-// encaixada no fim da pausa mais próxima (começo de frase); +s/-s somam segundos.
+// encaixada no fim da pausa mais próxima (começo de frase), Ln^f = no COMEÇO da pausa mais próxima (impactos que
+// precisam do silêncio da voz: estalo, estrondo); +s/-s somam segundos.
 const ORBES=['fogo','agua','eletrica','veneno','arcana','natureza','vortice','trevas','universal'];
 const COR_ORBE={fogo:'#ffb056',agua:'#7fd6ff',eletrica:'#c8dcff',veneno:'#9dff5a',arcana:'#d3a2ff',natureza:'#8fe07a',vortice:'#ff7aa8',trevas:'#b58cff',universal:'#f3f0ff'};
 const W6=1744,H6=844;
@@ -794,7 +795,7 @@ const PAGINAS=[
    {tipo:'brilho',z:30,x:'w*.46+64',y:'h*.95-157',r:110,cor:'#ffc66a',int:.75,pulso:[7,.18]},
    {tipo:'part',z:40,forma:'risco',n:16,area:[0,0,'w','h'],vel:[-160,12],var:[40,8],vida:[1.2,2],tam:[18,40],cor:'#8f9ad0',alfa:.35}],
   legendas:[{txt:'Até que, numa noite sem estrelas...',fala:2,x:56,y:56,w:470}]},
- {id:'2b',poly:[616,28,1772,28,1772,540,595,470],cam:[['Q',1.0,0,0],['L2~.6',1.0,0,0],['L2~.6+0.45',1.12,0,26],['P>',1.07,0,18]],
+ {id:'2b',poly:[616,28,1772,28,1772,540,595,470],cam:[['Q',1.0,0,0],['L2^.6',1.0,0,0],['L2^.6+0.45',1.12,0,26],['P>',1.07,0,18]],
   camadas:[
    {par:.2,desenha(g,w,h,R){ceu(g,-70,-70,w+140,h+140,['#0e0c2a','#1c1840','#2e2452'],4);
      for(let i=0;i<5;i++){g.globalAlpha=.8;nuvem(g,R()*w-100,h*(.04+.07*i),w*(.4+.4*R()),26+R()*30,R,{cor:'#1f2450',sombra:'#171c40',lw:1,tinta:'#3a4478',retic:false});g.globalAlpha=1;}
@@ -805,12 +806,12 @@ const PAGINAS=[
      aldeia(g,w*.16,h*.5,5,18,R,{parede:'#2a3352',paredeS:'#1c233c',janela:'#ffd27a',luzJanela:'#ffc860',tetos:['#3a2a4a','#2a2a48'],tinta:'#06040a',lw:1.2});
      for(let i=0;i<14;i++){const x=R()*w,y=h*(.45+.4*R());copa(g,x,y,10+y/h*14,R,{fol:'#1c3a3a',som:'#12282a',luz:'#24484a',lw:1,tinta:'#06040a',retic:false});}}}],
   efeitos:[
-   {tipo:'fenda',z:50,t0:'L2~.6',t1:'L2~.6+1.0',linhas:F2,cor:'#c27bff',nucleo:'#fff4ff',pulso:[1.4,.2]},
-   {tipo:'raios',z:55,t0:'L2~.6+0.25',t1:'P>',de:[[...pontoFenda(F2,.25)],[...pontoFenda(F2,.4)],[...pontoFenda(F2,.55)],[...pontoFenda(F2,.7)],[...pontoFenda(F2,.85)]],sobe:-560,larg:[14,22,30,38,48],cor:'#d9a8ff',cresce:.5,tremula:.25},
-   {tipo:'part',z:60,forma:'pedra',n:22,t0:'L2~.6',t1:'L2~.6+1.4',area:['w*.4','h*.6','w*.2','h*.3'],vel:[0,-280],var:[170,90],acel:[0,560],vida:[1.2,1.8],tam:[5,14],cor:'#2a2238'},
-   {tipo:'foco',z:70,t0:'L2~.6',t1:'L2~.6+0.7',x:'w*.48',y:'h*.66',r0:'h*.36',n:70,cor:'rgba(240,225,255,.8)'},
-   {tipo:'flash',t:'L2~.6',dur:.55,cor:'#ecd8ff',alfa:.85},{tipo:'tremor',t:'L2~.6',dur:1.3,amp:16},
-   {tipo:'sfx',t:'L2~.6',txt:'CRAAAC!',x:1400,y:205,tam:118,rot:-.12,cor:'#ffffff',borda:'#b26cff'}],
+   {tipo:'fenda',z:50,t0:'L2^.6',t1:'L2^.6+1.0',linhas:F2,cor:'#c27bff',nucleo:'#fff4ff',pulso:[1.4,.2]},
+   {tipo:'raios',z:55,t0:'L2^.6+0.25',t1:'P>',de:[[...pontoFenda(F2,.25)],[...pontoFenda(F2,.4)],[...pontoFenda(F2,.55)],[...pontoFenda(F2,.7)],[...pontoFenda(F2,.85)]],sobe:-560,larg:[14,22,30,38,48],cor:'#d9a8ff',cresce:.5,tremula:.25},
+   {tipo:'part',z:60,forma:'pedra',n:22,t0:'L2^.6',t1:'L2^.6+1.4',area:['w*.4','h*.6','w*.2','h*.3'],vel:[0,-280],var:[170,90],acel:[0,560],vida:[1.2,1.8],tam:[5,14],cor:'#2a2238'},
+   {tipo:'foco',z:70,t0:'L2^.6',t1:'L2^.6+0.7',x:'w*.48',y:'h*.66',r0:'h*.36',n:70,cor:'rgba(240,225,255,.8)'},
+   {tipo:'flash',t:'L2^.6',dur:.55,cor:'#ecd8ff',alfa:.85},{tipo:'tremor',t:'L2^.6',dur:1.3,amp:16},
+   {tipo:'sfx',t:'L2^.6',txt:'CRAAAC!',x:1400,y:205,tam:118,rot:-.12,cor:'#ffffff',borda:'#b26cff'}],
   legendas:[{txt:'...a terra se partiu.',fala:2,x:650,y:52,w:340}]},
  {id:'2c',poly:[594,486,1772,556,1772,872,576,872],cam:[['Q',1.05,0,20],['P>',1.0,0,-10]],
   camadas:[
@@ -830,9 +831,9 @@ const PAGINAS=[
  {id:'3a',poly:[28,28,860,28,830,430,28,470],cam:[['Q',1.0,0,0],['P>',1.06,10,0]],
   camadas:[
    {par:.2,desenha(g,w,h,R){ceu(g,-70,-70,w+140,h+140,['#6a6aa8','#b49ac0','#ead0b0'],4);nuvens(g,-40,h*.3,w+80,h*.12,5,R,{cor:'#f0e4f0',sombra:'#c8b0d0',lw:1.8});}},
-   {par:.6,revela:{de:'dir',t0:'L4+0.25',t1:'L4~.3+0.2',suave:70,inverso:true},desenha(g,w,h,R){quadro3a(g,w,h,rng(77),false);}},
-   {par:.6,revela:{de:'dir',t0:'L4+0.25',t1:'L4~.3+0.2',suave:70},desenha(g,w,h,R){quadro3a(g,w,h,rng(77),true);}},
-   {par:.9,ret:['w*.42','-h*.1','w*.92','h*1.2'],mov:[['L4','w*.55',0],['L4~.3+0.5','-w*.7',0],['P>','-w*1.3',0]],desenha(g,w,h,R){nevoa(g,w*.5,-h*.02,w*.75,h*1.07,R,{n:20,alfa:.7,espirais:4});}}],
+   {par:.6,revela:{de:'dir',t0:'L4+0.25',t1:'L4^.3+0.2',suave:70,inverso:true},desenha(g,w,h,R){quadro3a(g,w,h,rng(77),false);}},
+   {par:.6,revela:{de:'dir',t0:'L4+0.25',t1:'L4^.3+0.2',suave:70},desenha(g,w,h,R){quadro3a(g,w,h,rng(77),true);}},
+   {par:.9,ret:['w*.42','-h*.1','w*.92','h*1.2'],mov:[['L4','w*.55',0],['L4^.3+0.5','-w*.7',0],['P>','-w*1.3',0]],desenha(g,w,h,R){nevoa(g,w*.5,-h*.02,w*.75,h*1.07,R,{n:20,alfa:.7,espirais:4});}}],
   efeitos:[{tipo:'part',z:45,forma:'folha',n:16,t0:'L4~.12',area:[0,'-h*.1','w','h*.4'],vel:[-24,46],var:[22,14],vida:[3,5],tam:[5,8],cor:'#8a7a5a',gira:3}],
   legendas:[{txt:'Onde ela tocava, a vida secava.',fala:4,x:56,y:52,w:430}]},
  {id:'3b',poly:[876,28,1772,28,1772,390,846,428],cam:[['Q',1.0,0,0],['P>',1.08,0,20]],
@@ -843,14 +844,14 @@ const PAGINAS=[
      g.globalAlpha=.45;for(let i=0;i<7;i++){circ(g,w*(.42+.26*R()),h*(.86+.2*R()),34+R()*46);enche(g,'#8a4ad0');}g.globalAlpha=1;
      P(g,[w*.66,h+70,w*.66,h*.58,w*.72,h*.52,w+70,h*.5,w+70,h+70]);enche(g,'#2a1a2a');tinta(g,2,'#5a3a5a');
      ruinas(g,w*.75,h*.5,w*.3,h*.15,R,'#24142a');}},
-   {par:.8,pivo:['w*.47','h*.82'],mov:[['L4~.3',0,0,1,0],['L4~.3+2.4',12,26,1,.16]],desenha(g,w,h,R){
+   {par:.8,pivo:['w*.47','h*.82'],mov:[['L4^.3',0,0,1,0],['L4^.3+2.4',12,26,1,.16]],desenha(g,w,h,R){
      P(g,[-70,h+70,-70,h*.82,w*.47,h*.82,w*.43,h+70]);enche(g,'#3a2430');tinta(g,2.4);
      const tet=['#7a3a3a','#4a3a6a','#6a4a3a'];for(let i=0;i<7;i++){const x=w*(.02+.06*i),y=h*.82,cw=w*.05,ch=h*(.12+.12*R());casa(g,x,y,cw,ch,{teto:tet[i%3],parede:'#8a7a80',paredeS:'#5a4a5a',janela:'#ffb04a',luzJanela:'#ff9a3a',lw:1.6,d:cw*.3});}
      torre(g,w*.4,h*.82,w*.05,h*.42,{parede:'#9a8a8a',paredeS:'#6a5a60',teto:'#5a3a5a',tetoS:'#3a2440',bandeira:'#7a2a2a',lw:2});}}],
-  efeitos:[{tipo:'tremor',t:'L4~.3',dur:2.2,amp:10},
-   {tipo:'part',z:60,forma:'pedra',n:22,t0:'L4~.3',t1:'P>',area:['w*.38','h*.45','w*.16','h*.3'],vel:[60,30],var:[40,30],acel:[0,430],vida:[1.4,2.2],tam:[4,11],cor:'#3a2430'},
-   {tipo:'part',z:65,forma:'circ',n:14,t0:'L4~.3+0.3',area:['w*.3','h*.6','w*.35','h*.3'],vel:[10,-20],var:[20,10],vida:[3,4],tam:[20,40],cor:'#6a5a6a',alfa:.35},
-   {tipo:'sfx',t:'L4~.3+0.15',txt:'BRRUUUM!',x:1380,y:315,tam:86,rot:.08,cor:'#ffb35a',borda:'#5a1a1a'}],
+  efeitos:[{tipo:'tremor',t:'L4^.3',dur:2.2,amp:10},
+   {tipo:'part',z:60,forma:'pedra',n:22,t0:'L4^.3',t1:'P>',area:['w*.38','h*.45','w*.16','h*.3'],vel:[60,30],var:[40,30],acel:[0,430],vida:[1.4,2.2],tam:[4,11],cor:'#3a2430'},
+   {tipo:'part',z:65,forma:'circ',n:14,t0:'L4^.3+0.3',area:['w*.3','h*.6','w*.35','h*.3'],vel:[10,-20],var:[20,10],vida:[3,4],tam:[20,40],cor:'#6a5a6a',alfa:.35},
+   {tipo:'sfx',t:'L4^.3+0.15',txt:'BRRUUUM!',x:1380,y:315,tam:86,rot:.08,cor:'#ffb35a',borda:'#5a1a1a'}],
   legendas:[{txt:'Cidades inteiras desabaram no abismo...',fala:4,x:1748,y:52,w:420,anc:'tr'}]},
  {id:'3c',poly:[28,486,1772,406,1772,872,28,872],cam:[['Q',1.0,0,0],['P>',1.05,-20,0]],
   camadas:[
@@ -924,10 +925,10 @@ const PAGINAS=[
      nevoa(g,-40,h*.72,w+80,h*.3,R,{n:14,alfa:.4,espiral:false});}},
    {par:.8,desenha(g,w,h,R){P(g,[w*.22,h+70,w*.24,h*.86,w*.28,h*.82,w*.33,h*.83,w*.37,h*.88,w*.4,h+70]);enche(g,'#2a2236');tinta(g,2.4);magoBracos(g,w*.305,h*.83,h*.34,{costas:true});}}],
   efeitos:[{tipo:'orbes',z:40,arco:{x:'w*.305',y:'h*.83-h*.34*1.1',rx:'w*.085',ry:'h*.16',a0:3.4,a1:6.02},r:20,acende:'Q-1',passo:0,flutua:3,
-    raios:{t0:'L6~.12',cresce:.6,alvos:[['w*.05','h*.95'],['w*.14','h*.82'],['w*.22','h*.98'],['w*.42','h*.9'],['w*.52','h*.78'],['w*.62','h*.96'],['w*.74','h*.84'],['w*.86','h*.95'],['w*.96','h*.8']]}},
-   {tipo:'tremor',t:'L6~.12+0.35',dur:2.4,amp:9},
-   {tipo:'sfx',t:'L6~.12+0.35',txt:'RRRUUUM!',x:1360,y:150,tam:100,rot:-.06,cor:'#ffd27a',borda:'#7a3a1a'},
-   {tipo:'part',z:45,forma:'faisca',aditivo:true,n:24,t0:'L6~.12',area:[0,'h*.6','w','h*.4'],vel:[0,-40],var:[20,20],vida:[1,2],tam:[2,4],cor:'#fff0c8'}],
+    raios:{t0:'L6^.15',cresce:.6,alvos:[['w*.05','h*.95'],['w*.14','h*.82'],['w*.22','h*.98'],['w*.42','h*.9'],['w*.52','h*.78'],['w*.62','h*.96'],['w*.74','h*.84'],['w*.86','h*.95'],['w*.96','h*.8']]}},
+   {tipo:'tremor',t:'L6^.15+0.1',dur:2.4,amp:9},
+   {tipo:'sfx',t:'L6^.15+0.1',txt:'RRRUUUM!',x:1360,y:150,tam:100,rot:-.06,cor:'#ffd27a',borda:'#7a3a1a'},
+   {tipo:'part',z:45,forma:'faisca',aditivo:true,n:24,t0:'L6^.15',area:[0,'h*.6','w','h*.4'],vel:[0,-40],var:[20,20],vida:[1,2],tam:[2,4],cor:'#fff0c8'}],
   legendas:[{txt:'Com o poder das orbes,',fala:6,x:56,y:52,w:360}]},
  {id:'5b',poly:[28,456,760,439,730,872,28,872],cam:[['Q',1.0,0,10],['P>',1.05,0,-20]],
   camadas:[
@@ -1166,7 +1167,7 @@ const FALAS=['Houve um tempo em que o mundo era uma terra só. Rios corriam de p
 
 // ======================= LINHA DO TEMPO =======================
 // durações e pausas das falas gravadas (ferramentas/intro/monta_audio.js atualiza este bloco)
-const TEMPOS_PADRAO=/*TEMPOS*/{"falas":[{"d":10.05,"pausas":[[3.38,4.11],[5.81,5.98],[6.44,6.69]]},{"d":5.63,"pausas":[[0.85,1.67],[3.36,4.24]]},{"d":5.7,"pausas":[[2.4,3.44]]},{"d":10.62,"pausas":[[1.91,2.06],[3.5,4.08],[7.21,7.68]]},{"d":11.71,"pausas":[[2.93,3.54],[6.13,7.27],[8.41,9.03]]},{"d":9.67,"pausas":[[1.74,2.23],[3.74,4.11],[5.96,6.11],[7.01,7.79]]},{"d":13.85,"pausas":[[1.39,1.97],[4.51,5.57],[6.46,6.95],[9.42,10.12],[10.66,11.1],[12.06,12.71]]},{"d":18.18,"pausas":[[1.87,2.56],[4.53,5.25],[7.05,7.82],[9.53,10.42],[12.42,13],[14.48,15.47],[17.21,17.39]]},{"d":3.69,"pausas":[[2.1,3.02]]},{"d":8.53,"pausas":[[1.55,2.05],[5.96,6.75]]},{"d":6.48,"pausas":[[2.25,2.56],[2.76,3.15],[3.81,4.38]]},{"d":2.86,"pausas":[[0.71,1.39]]}]}/*FIM*/;
+const TEMPOS_PADRAO=/*TEMPOS*/{"falas":[{"d":8.892,"pausas":[[2.94,3.54],[5.67,6.01]]},{"d":4.554,"pausas":[[2.37,3.09]]},{"d":4.598,"pausas":[[2.24,2.64]]},{"d":8.88,"pausas":[[2.48,3.07],[5.63,6.01]]},{"d":10.734,"pausas":[[2.93,3.29],[5.89,6.56],[7.68,8.05]]},{"d":6.798,"pausas":[[1.41,1.71],[4.95,5.29]]},{"d":10.092,"pausas":[[1.37,1.7],[4.1,4.76],[5.58,5.73],[7.47,7.9],[8.81,9.13]]},{"d":14.348,"pausas":[[1.96,2.3],[4.32,4.64],[6.36,6.68],[8.15,8.48],[10.26,10.57],[11.82,12.23]]},{"d":4.02,"pausas":[[0.88,1.19],[2.81,3.16]]},{"d":8.01,"pausas":[[1.55,1.89],[5.8,6.23]]},{"d":6.028,"pausas":[[1.97,2.62],[3.32,3.75]]},{"d":2.984,"pausas":[[0.78,1.48]]}]}/*FIM*/;
 const LEAD=[1.7,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],GAP=.6,TAIL=1.5,TURN=1.25,FINAL=2.6,MARGEM=70;
 const TEMPOS_KEYS=new Set(['t','t0','t1','acende','mais','aparece','apaga']);
 function polyBBox(p){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<p.length;i+=2){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1]);y1=Math.max(y1,p[i+1]);}return[x0,y0,x1-x0,y1-y0];}
@@ -1179,11 +1180,14 @@ function montaCena(tempos){
   const fim=c-GAP+TAIL;pags.push({ini,fim});t=fim+TURN;});
  const total=pags[pags.length-1].fim+FINAL;
  const cena={versao:1,total,PW,PH,turn:TURN,falas:lin.slice(1).map(l=>({ini:+l.ini.toFixed(3),fim:+l.fim.toFixed(3)})),paginas:[]};
- const deixa=(s,ctx)=>{if(typeof s==='number')return s;const m=/^(P>|P|Q|L(\d+)(>|@([\d.]+)|~([\d.]+))?)([+-][\d.]+)?$/.exec(String(s).replace(/\s/g,''));if(!m)throw Error('deixa '+s);
+ // fração f do texto -> segundos dentro da fala contando só o tempo com voz (as pausas não "gastam" texto)
+ const emVoz=(L,f)=>{let tot=L.d;for(const[a,b]of L.pausas)tot-=b-a;let resta=f*tot,cur=0;
+  for(const[a,b]of L.pausas){if(cur+resta<=a)return cur+resta;resta-=a-cur;cur=b;}return Math.min(L.d,cur+resta);};
+ const deixa=(s,ctx)=>{if(typeof s==='number')return s;const m=/^(P>|P|Q|L(\d+)(>|@([\d.]+)|([~^])([\d.]+))?)([+-][\d.]+)?$/.exec(String(s).replace(/\s/g,''));if(!m)throw Error('deixa '+s);
   let v;if(m[1]==='P')v=ctx.p.ini;else if(m[1]==='P>')v=ctx.p.fim;else if(m[1]==='Q')v=ctx.q;else{const L=lin[+m[2]];
-   if(!m[3])v=L.ini;else if(m[3]==='>')v=L.fim;else if(m[4]!=null)v=L.ini+(+m[4])*L.d;else{const alvo=(+m[5])*L.d;let mel=alvo,dist=.75;
-    for(const[a,b]of L.pausas){const d=Math.abs(b-alvo);if(d<dist){dist=d;mel=b;}}v=L.ini+mel;}}
-  return v+(m[6]?+m[6]:0);};
+   if(!m[3])v=L.ini;else if(m[3]==='>')v=L.fim;else if(m[4]!=null)v=L.ini+(+m[4])*L.d;else{const alvo=emVoz(L,+m[6]),ini=m[5]==='^';let mel=alvo,dist=.75;
+    for(const[a,b]of L.pausas){const d=alvo<a?a-alvo:alvo>b?alvo-b:0;if(d<dist){dist=d;mel=ini?a:b;}}v=L.ini+mel;}}
+  return v+(m[7]?+m[7]:0);};
  const expr=(v,w,h)=>typeof v==='string'&&/^[-+]?[0-9.]+$/.test(v)?+v:typeof v==='string'&&/^[-+*/.0-9 wh()]+$/.test(v)&&/[wh]/.test(v)?+Function('w','h','return ('+v+')')(w,h).toFixed(2):v;
  const resolve=(o,w,h,ctx,chave)=>{if(Array.isArray(o))return o.map(x=>resolve(x,w,h,ctx));
   if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=TEMPOS_KEYS.has(k)?+deixa(o[k],ctx).toFixed(3):resolve(o[k],w,h,ctx,k);return r;}
@@ -1209,7 +1213,10 @@ function montaCena(tempos){
     else if(e.tipo==='sfx')P2.sfx.push({t:E.t,txt:E.txt,x:E.x,y:E.y,tam:E.tam,rot:E.rot,cor:E.cor,borda:E.borda});
     else{if(E.z==null)E.z=100;Q.efeitos.push(E);}});
    for(const l of q.legendas||[]){const f0=fracDe(l.txt,l.fala),f1=f0+l.txt.replace(/^[.\s]+/,'').length/FALAS[l.fala-1].length;
-    const t0=deixa('L'+l.fala+(f0>0?'~'+f0.toFixed(3):''),{p:pg}),t1=Math.max(t0+.4,deixa('L'+l.fala+'@'+Math.min(1,f1*1.02).toFixed(3),{p:pg}));
+    const t0=deixa('L'+l.fala+(f0>0?'~'+f0.toFixed(3):''),{p:pg});let t1=deixa('L'+l.fala+'@'+Math.min(1,f1*1.02).toFixed(3),{p:pg});
+    // o trecho termina de ser escrito quando a voz faz a pausa dele (começo da pausa mais perto), se houver uma
+    if(f1<.97){const L=lin[l.fala],fr=+f1.toFixed(3),s=deixa('L'+l.fala+'^'+fr,{p:pg});if(Math.abs(s-(L.ini+emVoz(L,fr)))>1e-6&&s>t0+.4)t1=s;}
+    t1=Math.max(t0+.4,t1);
     P2.legendas.push({txt:l.txt,x:l.x,y:l.y,w:l.w,anc:l.anc||'tl',t0:+t0.toFixed(3),t1:+t1.toFixed(3),qb:bb.map(v=>+v.toFixed(1))});}
    P2.quadros.push(Q);});
   cena.paginas.push(P2);});
@@ -1217,7 +1224,7 @@ function montaCena(tempos){
 
 // ======================= DESENHO DA CENA =======================
 if(typeof module!=='undefined'&&module.exports&&typeof window==='undefined'){module.exports={montaCena,PAGINAS,FALAS,ORBES,COR_ORBE,PW,PH,TURN,hash};return;}
-const VER='1',BASE=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/[^/]*$/,''):'./';})();
+const VER='2',BASE=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/[^/]*$/,''):'./';})();
 const CEL=256,RB=.29;   // atlas das orbes: células de 256 px (corpo | brilho), raio do corpo = 29% da célula
 let ATLAS=null;
 function novaTela(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}

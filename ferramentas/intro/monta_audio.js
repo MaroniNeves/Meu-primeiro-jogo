@@ -50,10 +50,17 @@ T.falas.forEach((f,k)=>{const w=leWav(path.join(pastaFalas,'fala_'+(k+1)+'.wav')
  for(let i=0;i<w.x.length&&i0+i<NV;i++)voz[i0+i]+=w.x[i]*g;
  console.log('fala %d: %s s em %s s (ganho %s dB)',k+1,(w.x.length/SRV).toFixed(2),FL[k].ini.toFixed(2),(20*Math.log10(g)).toFixed(1));});
 for(let i=0;i<NV;i++){const v=voz[i];if(Math.abs(v)>.9)voz[i]=Math.sign(v)*(.9+.1*Math.tanh((Math.abs(v)-.9)/.1));}
-// quanto a voz está falando (0..1), para abaixar a música
-const QV=Math.round(SRV*.01),atv=new Float32Array(Math.ceil(NV/QV));
-{let e=0;const lim=Math.pow(10,-36/20);for(let q=0;q<atv.length;q++){let s=0,n=0;for(let i=q*QV;i<Math.min(NV,(q+1)*QV);i++){s+=voz[i]**2;n++;}
-  const alvo=Math.sqrt(s/Math.max(1,n))>lim?1:0;e+=(alvo-e)*(alvo>e?.16:.022);atv[q]=e;}}
+// quanto a voz está falando (0..1), para abaixar a música. Sem "bombear": a música desce 0,35 s ANTES da voz começar,
+// fica abaixada nas pausas de até 1,6 s (entre frases e entre falas da mesma página) e só volta devagar (1,2 s)
+// quando a narradora para de verdade (virada de página). Antes ela subia e descia a cada vírgula.
+const QV=Math.round(SRV*.01),NQ=Math.ceil(NV/QV),atv=new Float32Array(NQ);
+{const lim=Math.pow(10,-36/20),fala=new Uint8Array(NQ);
+ for(let q=0;q<NQ;q++){let s=0,n=0;for(let i=q*QV;i<Math.min(NV,(q+1)*QV);i++){s+=voz[i]**2;n++;}fala[q]=Math.sqrt(s/Math.max(1,n))>lim?1:0;}
+ for(let q=0,ult=-1e9;q<NQ;q++)if(fala[q]){if(q-ult>1&&q-ult<=160)for(let j=ult+1;j<q;j++)fala[j]=1;ult=q;}
+ const SOBE=35,DESCE=120;let e=0;
+ for(let q=NQ-1,prox=1e9;q>=0;q--){if(fala[q])prox=q;atv[q]=fala[q]?1:Math.max(0,1-(prox-q)/SOBE);}   // antecipa a descida
+ for(let q=0;q<NQ;q++){e=atv[q]>e?atv[q]:Math.max(atv[q],e-1/DESCE);atv[q]=e;}
+ for(let q=0;q<NQ;q++)atv[q]=.5-.5*Math.cos(Math.PI*atv[q]);}                                           // curva suave nas pontas
 const falando=t=>{const q=t*100;const i=Math.floor(q);if(i<0||i>=atv.length-1)return 0;return atv[i]+(atv[i+1]-atv[i])*(q-i);};
 
 // ---------- 3) trilha ----------
@@ -114,14 +121,15 @@ const P=PG.map(p=>({ini:p.ini,fim:p.fim}));
 for(let i=0;i<P.length-1;i++)som(sopro(I.TURN+.25,.55,700,2600,.9),P[i].fim-.05,.5,.25,.3);
 
 // ===== 1 · o mundo era uma terra só (Fá maior, harpa e flauta) =====
-{const t0=.5,ch=['F','C/E','Dm7','Bbmaj7'];
+{const t0=.5,nc=Math.max(2,Math.min(4,Math.floor((P[0].fim-t0-2.2)/BAR)));   // quantos compassos cabem antes da virada
+ const ch=[['F','Bbmaj7'],['F','Dm7','Bbmaj7'],['F','C/E','Dm7','Bbmaj7']][nc-2];
  ch.forEach((c,k)=>{const t=t0+k*BAR;pad(c,t,BAR+.2,.36,1300);grave(c,t,BAR-.1,.4);arpejo(c,t,BAR,BEAT/2,.48);});
- const tf=t0+4*BAR;pad('C',tf,1.2,.3,1300);arpejo('C',tf,1.0,BEAT/2,.4);pad('F',tf+BEAT*2,P[0].fim-tf+1,.3,1200);grave('F',tf+BEAT*2,P[0].fim-tf,.35);
+ const tf=t0+nc*BAR,tF=tf+BEAT*2;pad('C',tf,1.2,.3,1300);arpejo('C',tf,1.0,BEAT/2,.4);pad('F',tF,Math.max(1.2,P[0].fim-tF+1),.3,1200);grave('F',tF,Math.max(.8,P[0].fim-tF),.35);
  // motivo de flauta só onde a narradora não fala (antes e depois da fala 1)
  melodia([[69,.5],[72,.5],[77,1]],t0+.05,'flauta',.42);
  melodia([[77,1],[76,.5],[74,.5],[72,1.5]],FL[0].fim+.1,'flauta',.4);
  // brilhos de sino bem leves sob a fala
- for(let k=0;k<4;k++)toca(S.sino(SR,[84,86,89,91][k],.25,2),t0+BAR*(k+.5)+hum(),.12,.6,.3,R()*1.4-.7);}
+ for(let k=0;k<nc;k++)toca(S.sino(SR,[84,86,89,91][k],.25,2),t0+BAR*(k+.5)+hum(),.12,.6,.3,R()*1.4-.7);}
 
 // ===== 2 · a noite sem estrelas e a fenda =====
 {const p=P[1],tC=sfxT(1,'CRAAAC!')||(p.ini+4.4);
@@ -272,7 +280,7 @@ const gM=Math.pow(10,-22/20)/rmsDe(seco.L,seco.R);
 let pf=1e-9;for(let i=0;i<N;i++)pf=Math.max(pf,Math.abs(fx.L[i]),Math.abs(fx.R[i]));const gF=.8/pf;
 const L=new Float32Array(N),Rr=new Float32Array(N);
 for(let i=0;i<N;i++){const t=i/SR,v=falando(t),fade=Math.min(1,t/.4)*Math.min(1,Math.max(0,(TT-t)/1.2));
- const gm=gM*(1-.6*v)*fade,gf=gF*(1-.3*v)*fade;let l=seco.L[i]*gm+fx.L[i]*gf,r=seco.R[i]*gm+fx.R[i]*gf;
+ const gm=gM*(1-.6*v)*fade,gf=gF*(1-.45*v)*fade;let l=seco.L[i]*gm+fx.L[i]*gf,r=seco.R[i]*gm+fx.R[i]*gf;
  // limitador suave
  l=Math.abs(l)>.85?Math.sign(l)*(.85+.15*Math.tanh((Math.abs(l)-.85)/.15)):l;r=Math.abs(r)>.85?Math.sign(r)*(.85+.15*Math.tanh((Math.abs(r)-.85)/.15)):r;L[i]=l;Rr[i]=r;}
 console.log('trilha: %s s, RMS %s dBFS',(N/SR).toFixed(2),(20*Math.log10(rmsDe(L,Rr))).toFixed(1));
