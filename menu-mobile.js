@@ -27,7 +27,9 @@ body.arc-mobile.play-active #arcPauseBtn{display:flex}
 #arcPause .wide{grid-column:1/-1;justify-content:center}
 #arcPause .go{background:linear-gradient(90deg,#3f8cff,#5fc8ff);border:none;color:#06101f}
 #arcPause .exit{background:rgba(220,70,60,.25);border-color:rgba(255,120,110,.4)}
-#arcPause .info{grid-column:1/-1;opacity:.75;font-size:12px;padding:2px 4px}`;
+#arcPause .info{grid-column:1/-1;opacity:.75;font-size:12px;padding:2px 4px}
+#arcPause .so-menu{display:none}body.arc-com-menu #arcPause .so-menu{display:flex}body.arc-com-menu #arcPause .sem-menu{display:none}
+body.arc-com-menu #arcPause .exit{background:rgba(232,197,106,.16);border-color:rgba(232,197,106,.45)}`;
 document.head.appendChild(css);
 
 const btn=document.createElement('button');btn.id='arcPauseBtn';btn.type='button';btn.setAttribute('aria-label','Pausar e abrir as configurações');btn.textContent='⏸';
@@ -35,15 +37,17 @@ const panel=document.createElement('div');panel.id='arcPause';panel.innerHTML=`<
  <h2>⏸ Pausado</h2>
  <div class="grid">
   <button class="wide go" data-a="continuar">▶ Continuar</button>
+  <button class="so-menu" data-a="salvar">💾 Salvar jogo</button>
+  <button class="so-menu" data-a="carregar">📂 Carregar jogo</button>
   <button data-a="visao"><span data-l="visao">👁 Visão</span></button>
   <button data-a="som">🔊 <span data-l="som">Som</span></button>
   <button data-a="resolucao">🖥 <span data-l="res">Resolução</span></button>
-  <button data-a="ajustes">⚙ Ajustes</button>
+  <button data-a="ajustes">⚙ <span class="sem-menu">Ajustes</span><span class="so-menu">Configurações</span></button>
   <a href="./magias/index.html" data-a="link">✨ Magias</a>
   <a href="./orbes.html" data-a="link">🔮 Esferas</a>
   <a href="./small-magic/index.html" data-a="link">🪄 Small Magic</a>
   <div class="info" data-l="status"></div>
-  <button class="wide exit" data-a="sair">← Sair do jogo</button>
+  <button class="wide exit" data-a="sair"><span class="sem-menu">← Sair do jogo</span><span class="so-menu">🏠 Menu principal</span></button>
  </div></div>`;
 const mount=()=>{if(!document.body){requestAnimationFrame(mount);return;}document.body.appendChild(btn);document.body.appendChild(panel);document.body.classList.add('arc-mobile');};mount();
 
@@ -67,8 +71,9 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)re
  else if(a==='visao'){$('gameFirstPerson')&&$('gameFirstPerson').click();setTimeout(refresh,60);}
  else if(a==='som'){$('arcSom')&&$('arcSom').click();setTimeout(refresh,60);}
  else if(a==='resolucao'){$('animeResolution')&&$('animeResolution').click();setTimeout(refresh,120);}
- else if(a==='ajustes'){close();$('arcanoQuickToggle')&&$('arcanoQuickToggle').click();}
- else if(a==='sair'){close();$('gameExit')&&$('gameExit').click();}
+ else if(a==='salvar'||a==='carregar'){const M=window.arcanoMenuPrincipal;if(M){close();M.abrir(a,'movel');}}
+ else if(a==='ajustes'){close();const M=window.arcanoMenuPrincipal;if(M)M.abrir('config','movel');else $('arcanoQuickToggle')&&$('arcanoQuickToggle').click();}
+ else if(a==='sair'){close();const M=window.arcanoMenuPrincipal;if(M)M.irParaMenu();else $('gameExit')&&$('gameExit').click();}
  else if(a==='link'){window.arcanoPausa=false;}});
 // saiu do modo Jogar: fecha o painel
 new MutationObserver(()=>{if(!document.body.classList.contains('play-active')&&panel.classList.contains('on'))close();}).observe(document.body||document.documentElement,{attributes:true,attributeFilter:['class']});

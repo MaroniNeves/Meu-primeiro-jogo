@@ -4512,6 +4512,7 @@ const target=new T.Vector3(0,-.12,0);
 let lastViewVisibilityUpdate=0;
 function setView(){
  if(game.active)applyGameCamera();
+ else if(window.arcanoCameraMenu&&window.arcanoCameraMenu(camera)){}   // menu principal: passeio de câmera (menu-principal.js)
  else{
   camera.position.set(target.x+radius*Math.cos(pitch)*Math.sin(yaw),target.y+radius*Math.sin(pitch),target.z+radius*Math.cos(pitch)*Math.cos(yaw));
   camera.lookAt(target);

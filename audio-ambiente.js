@@ -13,9 +13,12 @@ const rr=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let saved=null;try{saved=localStorage.getItem('arcanoSom');}catch(e){}
 if(saved==='0')on=false;
 
+// volume escolhido em Configurações → Áudio (menu-principal.js); 1 = o de sempre
+let vol=1;try{const v=parseFloat(localStorage.getItem('arcano.volEfeitos'));if(isFinite(v))vol=Math.max(0,Math.min(1.5,v));}catch(e){}
+function setVolume(v){vol=Math.max(0,Math.min(1.5,+v||0));try{localStorage.setItem('arcano.volEfeitos',String(vol));}catch(e){}if(master)master.gain.setTargetAtTime(on?1.3*vol:0,ac.currentTime,.1);}
 function start(){if(ac){if(ac.state==='suspended')ac.resume();return;}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ac=new AC();
- master=ac.createGain();master.gain.value=on?1.3:0;
+ master=ac.createGain();master.gain.value=on?1.3*vol:0;
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;master.connect(comp);comp.connect(ac.destination);
  // ruído base (mistura de marrom e branco)
  NB=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate);{const d=NB.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*1.7+w*.15;}}
@@ -40,7 +43,7 @@ const btn=document.createElement('button');btn.type='button';btn.id='arcSom';btn
 btn.style.cssText='position:fixed;left:12px;bottom:12px;z-index:60;font:600 13px system-ui;color:#f1f5e6;background:rgba(20,30,28,.72);border:1px solid #839b82;border-radius:10px;padding:6px 10px;cursor:pointer';
 const label=()=>{btn.textContent=on?'🔊 Som':'🔇 Som';};label();
 const mount=()=>{if(document.body)document.body.appendChild(btn);else requestAnimationFrame(mount);};mount();
-function toggle(){on=!on;try{localStorage.setItem('arcanoSom',on?'1':'0');}catch(e){}label();if(master)master.gain.setTargetAtTime(on?1.3:0,ac.currentTime,.15);}
+function toggle(){on=!on;try{localStorage.setItem('arcanoSom',on?'1':'0');}catch(e){}label();if(master)master.gain.setTargetAtTime(on?1.3*vol:0,ac.currentTime,.15);}
 btn.addEventListener('click',e=>{e.stopPropagation();start();toggle();});
 
 /* ---------- sons curtos ---------- */
@@ -109,5 +112,5 @@ const SPECIES_SONG={pardal:'pardal',sabiá:'sabia',canário:'canario',azulão:'b
 function birdAt(x,y,z,species){if(!ac||!on||ac.state!=='running'||env.under||env.inMine)return false;const a=api(),cam=a&&a.getMainCamera&&a.getMainCamera();if(!cam)return false;
  const d=Math.hypot(x-cam.position.x,y-cam.position.y,z-cam.position.z);if(d>55)return false;const v=.085*Math.pow(1-d/55,1.4)*(.5+.5*dayF());if(v<.004)return false;
  const b=BIRDS[SPECIES_SONG[species]]||BIRDS.pardal;b(ac.currentTime+.03,panOf(x,z),v);return true;}
-window.arcanoAudio={start,toggle,birdAt,get env(){return env;},get ctx(){return ac;},get master(){return master;}};
+window.arcanoAudio={start,toggle,setVolume,get volume(){return vol;},get ligado(){return on;},birdAt,get env(){return env;},get ctx(){return ac;},get master(){return master;}};
 })();
