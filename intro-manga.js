@@ -634,7 +634,7 @@ const PAGINAS=[
    {par:.7,desenha(g,w,h,R){magoBracos(g,w*.5,h*.94,h*.52);}}],
   efeitos:[{tipo:'olhos',z:30,t0:'Q',pontos:[['w*.5-h*.52*.026','h*.94-h*.52*.85'],['w*.5+h*.52*.026','h*.94-h*.52*.85']],cor:'#fff3a8',r:14},
    {tipo:'orbes',z:50,arco:{x:'w*.5',y:'h*.94-h*.52*.92',rx:'w*.27',ry:'h*.3',a0:3.35,a1:6.07},r:30,acende:'L5~.62',passo:.42,flutua:5,fios:['w*.5','h*.94-h*.52*1.06']},
-   {tipo:'part',z:45,forma:'faisca',aditivo:true,n:30,t0:'L5~.62',area:['w*.15','0','w*.7','h*.75'],vel:[0,-14],var:[12,10],vida:[1.5,3],tam:[2,4.5],cor:'#fff2c0'}],
+   {tipo:'part',z:45,forma:'faisca',aditivo:true,n:30,t0:'L5~.62',area:['w*.15',0,'w*.7','h*.75'],vel:[0,-14],var:[12,10],vida:[1.5,3],tam:[2,4.5],cor:'#fff2c0'}],
   legendas:[{txt:'Uma a uma, ele despertou a luz de cada uma delas.',fala:5,x:1748,y:848,w:450,anc:'br'}]}
 ]},
 // ---------------- 5 · as ilhas erguidas ----------------
@@ -806,7 +806,7 @@ function montaCena(tempos){
    if(!m[3])v=L.ini;else if(m[3]==='>')v=L.fim;else if(m[4]!=null)v=L.ini+(+m[4])*L.d;else{const alvo=(+m[5])*L.d;let mel=alvo,dist=.75;
     for(const[a,b]of L.pausas){const d=Math.abs(b-alvo);if(d<dist){dist=d;mel=b;}}v=L.ini+mel;}}
   return v+(m[6]?+m[6]:0);};
- const expr=(v,w,h)=>typeof v==='string'&&/^[-+*/.0-9 wh()]+$/.test(v)&&/[wh]/.test(v)?+Function('w','h','return ('+v+')')(w,h).toFixed(2):v;
+ const expr=(v,w,h)=>typeof v==='string'&&/^[-+]?[0-9.]+$/.test(v)?+v:typeof v==='string'&&/^[-+*/.0-9 wh()]+$/.test(v)&&/[wh]/.test(v)?+Function('w','h','return ('+v+')')(w,h).toFixed(2):v;
  const resolve=(o,w,h,ctx,chave)=>{if(Array.isArray(o))return o.map(x=>resolve(x,w,h,ctx));
   if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=TEMPOS_KEYS.has(k)?+deixa(o[k],ctx).toFixed(3):resolve(o[k],w,h,ctx,k);return r;}
   return expr(o,w,h);};
