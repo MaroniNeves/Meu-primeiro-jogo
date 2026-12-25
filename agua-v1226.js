@@ -3827,7 +3827,7 @@ async function loadGameCharacter(){
  try{
   const {GLTFLoader}=await comPrazo(import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),30000,'tempo esgotado (GLTFLoader)');
   let gltf=null,ultimoErro=null;
-  // site v100: personagem escolhido (personagens.js); se não vier, o boneco de teste fica de reserva
+  // site v100: personagem escolhido (escolha-personagem.js); se não vier, o boneco de teste fica de reserva
   const esc=window.arcanoPersonagem,escolhido=esc&&esc.atual;
   for(const url of (esc&&esc.url?[esc.url,...GAME_CHARACTER_GLB_URLS]:GAME_CHARACTER_GLB_URLS)){
    try{gltf=await comPrazo(new GLTFLoader().loadAsync(url),45000,'tempo esgotado: '+url);break;}
