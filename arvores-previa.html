@@ -16,10 +16,10 @@ input[type=range]{width:140px}
 <div id="hint">Arraste: girar · Roda/pinça: zoom · Botão direito ou Shift+arrastar: mover</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./folhas-pintadas.js?v=1"></script>
-<script src="./arvores-organicas.js?v=12"></script>
+<script src="./arvores-organicas.js?v=16"></script>
 <script>
-const NAMES={frondosa:'Frondosa',dourada:'Dourada',roxa:'Flores roxas',cipreste:'Cipreste',bambu:'Bambu',redonda:'Redonda',cerejeira:'Cerejeira',carvalho:'Carvalho',pinheiro:'Pinheiro',betula:'Bétula',salgueiro:'Salgueiro',bordo:'Bordo',acacia:'Acácia'};
-const HR={frondosa:[7,18,11],dourada:[5,14,8],roxa:[4,10,6],cipreste:[5,16,9],bambu:[5,14,9],redonda:[3,8,5],cerejeira:[3,10,5],carvalho:[5,16,9],pinheiro:[5,24,12],betula:[4,12,7],salgueiro:[5,13,8],bordo:[4,12,6.5],acacia:[4,12,7]};
+const NAMES={frondosa:'Frondosa',dourada:'Dourada',roxa:'Flores roxas',cipreste:'Cipreste',bambu:'Bambu',redonda:'Redonda',cerejeira:'Cerejeira',carvalho:'Carvalho',pinheiro:'Pinheiro',betula:'Bétula',salgueiro:'Salgueiro',bordo:'Bordo',outono:'Outono',acacia:'Acácia'};
+const HR={frondosa:[7,18,11],dourada:[5,14,8],roxa:[4,10,6],cipreste:[5,16,9],bambu:[5,14,9],redonda:[3,8,5],cerejeira:[3,10,5],carvalho:[5,16,9],pinheiro:[5,24,12],betula:[4,12,7],salgueiro:[5,13,8],bordo:[4,12,6.5],outono:[4,10,6],acacia:[4,12,7]};
 const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(r.domElement);
 const sc=new THREE.Scene();sc.background=new THREE.Color('#a6d4f0');sc.fog=new THREE.Fog('#a6d4f0',70,200);
 sc.add(new THREE.HemisphereLight('#dff0ff','#4f6a3a',.95));

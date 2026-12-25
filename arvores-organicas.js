@@ -1,7 +1,7 @@
 /* Biblioteca de árvores orgânicas: troncos em tubo contínuo (raiz alargada, caroços na casca, galhos que afinam)
    e copas feitas de folhas/flores desenhadas uma a uma, em massas com volume.
    window.arcanoTrees.make(tipo,{h:altura em metros,seed}) -> THREE.Group com a base em (0,0,0).
-   Tipos: cerejeira, carvalho, pinheiro, betula, salgueiro, bordo, acacia. */
+   Tipos: cerejeira, carvalho, pinheiro, betula, salgueiro, bordo, acacia, outono. */
 (function(){
 'use strict';
 const T=window.THREE;if(!T)return;
@@ -16,9 +16,9 @@ function tex(c,rep){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
 function barkTex(kind){
  const k='b'+kind;if(cache[k])return cache[k];
  const R=mkRng(kind.length*977+kind.charCodeAt(0)),c=canvas(128,256),g=c.getContext('2d');
- const base={cherry:'#5b3a30',oak:'#4a3a2c',pine:'#5a3a28',birch:'#e6e2d8',willow:'#5c5648',maple:'#5a4636',acacia:'#4a4034'}[kind]||'#5a4030';
+ const base={cherry:'#5b3a30',oak:'#4a3a2c',pine:'#5a3a28',birch:'#e6e2d8',willow:'#5c5648',maple:'#5a4636',acacia:'#4a4034',outono:'#bb8f62'}[kind]||'#5a4030';
  g.fillStyle=base;g.fillRect(0,0,128,256);
- const dark=kind==='birch'?'60,56,50':'30,20,14',light=kind==='birch'?'255,255,250':'130,100,80';
+ const dark=kind==='birch'?'60,56,50':'30,20,14',light=kind==='birch'?'255,255,250':kind==='outono'?'244,208,152':'130,100,80';
  const nF=kind==='birch'?10:kind==='cherry'?40:70;
  for(let i=0;i<nF;i++){const x=R()*128,w=1.5+R()*(kind==='oak'||kind==='pine'?9:5);g.fillStyle='rgba('+(R()<.55?dark:light)+','+(.15+R()*.3)+')';g.fillRect(x,0,w,256);}
  if(kind==='birch'){for(let i=0;i<40;i++){const x=R()*128,y=R()*256,w=14+R()*60;g.fillStyle='rgba(30,28,26,'+(.55+R()*.4)+')';g.fillRect(x,y,w,2+R()*4);} }
@@ -306,6 +306,24 @@ const TYPES={
   for(const t of tips){const [x,y,z]=t.end;B.clump('maple',x,y+.2*s,z,1.7*s,1.3*s,1.7*s,Math.round(430*s*s),.4*(.8+.2*s),pal);}
   B.clump('maple',0,4.7*s,0,2.3*s,1.7*s,2.3*s,Math.round(650*s*s),.4*(.8+.2*s),pal);
   return B.finish();},
+ /* outono: tronco claro e curvo que se abre em braços longos; copa em guarda-sol, oca por baixo, com as pontas
+    caindo; brotos de folha no tronco. As folhas que caem e o tapete no chão ficam em arvore-outono.js */
+ outono(h,R){const s=h/6,B=Builder('outono',R),lean=.32*(R()<.5?-1:1);
+  B.tube([[0,-.25,0],[-lean*.35*s,.8*s,.04*s],[-lean*.55*s,1.6*s,-.06*s],[lean*.05*s,2.4*s,0],[lean*.5*s,3.0*s,.03*s]],[.36*s,.27*s,.2*s,.17*s,.15*s],1.15,R()*6,14);
+  for(let q=0;q<6;q++){const a=q/6*TAU+R()*.6,dx=Math.cos(a),dz=Math.sin(a),l=.8+R()*.5;B.tube([[dx*.18*s,.4*s,dz*.18*s],[dx*.55*s*l,.1*s,dz*.55*s*l],[dx*1.15*s*l,-.14*s,dz*1.15*s*l]],[.17*s,.1*s,.03*s],0,R()*6,7);}
+  const cx=lean*.45*s,topo=5.05*s,tufos=[];
+  // braços: saem da forquilha, sobem abrindo e dobram para baixo na ponta
+  const nb=5;for(let q=0;q<nb;q++){const a=q/nb*TAU+(R()-.5)*.5,dx=Math.cos(a),dz=Math.sin(a),r=(2.05+R()*.5)*s,y=(4.05+R()*.45)*s,b0=[lean*(.2+.3*q/nb)*s,(2.62+.36*q/nb)*s,0];
+   B.tube([b0,[cx+dx*r*.3,3.45*s,dz*r*.3],[cx+dx*r*.68,y*.98+.12*s,dz*r*.68],[cx+dx*r,y,dz*r]],[.115*s,.085*s,.055*s,.02*s],.1,R()*6,8);
+   for(const sg of [-1,1]){const a2=a+sg*(.32+R()*.2),r2=r*(.78+R()*.2);B.tube([[cx+dx*r*.5,3.85*s,dz*r*.5],[cx+Math.cos(a2)*r2*.75,4.3*s,Math.sin(a2)*r2*.75],[cx+Math.cos(a2)*r2,4.45*s,Math.sin(a2)*r2]],[.055*s,.035*s,.012*s],0,R()*6,6);}
+   B.tube([[cx+dx*r*.3,3.45*s,dz*r*.3],[cx+dx*r*.25,4.2*s,dz*r*.25],[cx+dx*r*.38,topo-.15*s,dz*r*.38]],[.06*s,.04*s,.015*s],0,R()*6,6);}
+  const claro=[[1.2,1.15,.55],[1.2,1,.4],[1.2,1.2,.75],[1.15,.85,.3]],medio=[[1.12,.8,.3],[1.1,.68,.26],[1.15,.95,.4],[1.05,.58,.22]],escuro=[[1,.5,.2],[.78,.25,.13],[.95,.42,.17],[.68,.2,.12]];
+  const lf=.36*(.75+.25*s),anel=(n,r,y,rx,ry,q,pal,j)=>{for(let k=0;k<n;k++){const a=k/n*TAU+j+(R()-.5)*.3,rr=r*(.92+R()*.16);B.clump('maple',cx+Math.cos(a)*rr*s,(y+(R()-.5)*.22)*s,Math.sin(a)*rr*s,rx*s,ry*s,rx*s,Math.round(q*s*s),lf,pal,{lobes:4,flat:true,inner:.35});}};
+  anel(9,2.5,3.95,.72,.6,48,escuro,0);anel(8,2.05,4.5,.85,.52,62,medio,.3);anel(5,1.15,4.98,.95,.46,72,claro,.1);
+  B.clump('maple',cx,5.22*s,0,1.05*s,.42*s,1.05*s,Math.round(110*s*s),lf,claro,{lobes:5,flat:true,inner:.3});
+  // brotos no tronco
+  for(let k=0;k<5;k++){const y=(.7+k*.36+R()*.2)*s,a=R()*TAU,x0=-lean*(y<1.6*s?.5:.2)*s,q=.24*s;B.clump('maple',x0+Math.cos(a)*q,y,Math.sin(a)*q,.14*s,.13*s,.14*s,5,lf*.55,medio,{lobes:1});}
+  return B.finish();},
  acacia(h,R){const s=h/7,B=Builder('acacia',R);
   B.tube([[0,-.2,0],[.3*s,1.6*s,.1*s],[.7*s,3.2*s,-.1*s],[.5*s,4.4*s,0]],[.4*s,.27*s,.2*s,.16*s],.9,R()*6,10);
   const tips=[];for(let q=0;q<4;q++){const a=q/4*TAU+R()*.6,r=(2.4+R()*1.3)*s;tips.push({end:[.5*s+Math.cos(a)*r,(5.2+R()*.8)*s,Math.sin(a)*r],up:.5*s});}
@@ -325,7 +343,7 @@ window.arcanoVillageTree=function(g,x,y,z,s,dark){
 };
 window.arcanoTrees={
  types:Object.keys(TYPES),
- make(type,o){o=o||{};const f=TYPES[type];if(!f)return null;CUR.density=o.density||1;CUR.shadows=o.shadows!==false;CUR.lod=o.lod||0;const R=mkRng(o.seed||(type.length*131+7));const g=f(o.h||({cerejeira:5,carvalho:8,pinheiro:10,betula:7,salgueiro:7,bordo:6.5,acacia:7,dourada:8,roxa:6,cipreste:9,bambu:9,frondosa:11,redonda:5})[type],R);g.name='Árvore '+type;CUR.density=1;CUR.shadows=true;CUR.lod=0;return g;},
+ make(type,o){o=o||{};const f=TYPES[type];if(!f)return null;CUR.density=o.density||1;CUR.shadows=o.shadows!==false;CUR.lod=o.lod||0;const R=mkRng(o.seed||(type.length*131+7));const g=f(o.h||({cerejeira:5,carvalho:8,pinheiro:10,betula:7,salgueiro:7,bordo:6.5,acacia:7,dourada:8,roxa:6,cipreste:9,bambu:9,frondosa:11,redonda:5,outono:6})[type],R);g.name='Árvore '+type;CUR.density=1;CUR.shadows=true;CUR.lod=0;return g;},
  // Floresta instanciada: a MESMA árvore (mesmas variantes do pool) em nível de detalhe menor, milhares numa chamada por peça.
  instPool(scene,o){
   o=o||{};const cap=o.cap||300,VAR={carvalho:[7,9.5,12,8.5],bordo:[5,6.5,8.5,5.8],betula:[5.5,7,9,6.5]},sets={},group=new T.Group();group.name=o.name||'Árvores orgânicas (instanciadas)';scene.add(group);
