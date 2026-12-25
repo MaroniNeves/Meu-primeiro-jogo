@@ -34,7 +34,7 @@ function stylize(material){
     float animeBand=floor(animeL*animeSteps)/animeSteps;
     float animeFrac=fract(animeL*animeSteps);
     float animeSoft=animeBand+smoothstep(.40,.60,animeFrac)/animeSteps;
-    float animeTarget=mix(animeL,animeSoft+.5/animeSteps*.25,.62);
+    float animeTarget=mix(animeL,animeSoft+.5/animeSteps*.25,${window.arcanoEstilo&&window.arcanoEstilo.ligado?'.08':'.62'});   // estilo pintado: luz contínua, sem degraus
     outgoingLight*=animeTarget/max(animeL,.0001);
     // Realce quente nas luzes e sombras levemente arroxeadas/azuladas.
     outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.05,1.02,.96),smoothstep(.55,.95,animeL));
@@ -122,6 +122,7 @@ function lightenPresets(api){
  // Os limites originais (2,35x de pixels e sombras 2048) são a maior causa de lentidão.
  Object.assign(q.high,{mobilePixel:1.15,desktopPixel:1.45,shadowsMobile:512,shadowsDesktop:1024,anisotropy:4});
  Object.assign(q.balanced,{mobilePixel:1,desktopPixel:1.2,shadowsMobile:512,shadowsDesktop:1024,anisotropy:2});
+ if(window.arcanoEstilo&&window.arcanoEstilo.ligado){q.high.shadowsDesktop=q.balanced.shadowsDesktop=2048;q.high.shadowsMobile=q.balanced.shadowsMobile=1024;}
  Object.assign(q.low,{mobilePixel:.8,desktopPixel:.95,shadowsMobile:256,shadowsDesktop:512,anisotropy:1});
 }
 /* ---------- Inicialização ---------- */

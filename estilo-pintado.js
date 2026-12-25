@@ -86,7 +86,16 @@ window.arcanoPaintLeaf=m=>{if(m&&m.isMeshStandardMaterial){m.userData.paintLeaf=
 const passa=o=>o.traverse(q=>{if(!q.isMesh||q.userData.animeOutline||(q.name&&q.name.startsWith('Tapete de grama')))return;for(const m of Array.isArray(q.material)?q.material:[q.material])if(m)injeta(m);});
 (window.__animeAddHooks=window.__animeAddHooks||[]).push(passa);
 (function espera(){const api=window.arcanoWaterV1226;if(!api||!api.scene){setTimeout(espera,150);return;}
- passa(api.scene);setInterval(()=>{if(!document.hidden)passa(api.scene);},7000);
+ passa(api.scene);
+ // site v101: construções do mundo todo na mesma paleta — pedra creme, madeira cor de mel, telhas vivas (multiplica a textura de cada material)
+ (function cores(){const V=window.__vm;if(!V||!V.mats||!window.arcanoCidadePronta){setTimeout(cores,700);return;}
+  const K={stone:[1.3,1.18,.94],stoneDark:[1.75,1.5,1.12],plaster:[1.16,1.1,.98],white:[1.05,1.02,.96],wood:[1.35,1.18,.95],woodDark:[2.5,1.95,1.35],woodDarkT:[2.5,1.95,1.35],woodH:[1.4,1.2,.95],log:[1.4,1.2,1],deck:[1.3,1.15,.95],
+   roofTerra:[1.5,1.25,1.1],roofSlate:[1.35,1.75,2.1],roofRed:[1.6,1.25,1.1],roofTeal:[1.35,1.45,1.45],roofShake:[1.6,1.35,1.1],thatch:[1.25,1.15,.95],cobble:[1.2,1.12,.95]};
+  for(const k in K){const m=V.mats[k];if(m&&m.color&&!m.userData.cor101){m.userData.cor101=1;m.color.multiply(new T.Color().setRGB(...K[k]));}}
+  const N=[[/^casa timber/,[2.3,1.85,1.35]],[/^casa roof/,[1.4,1.5,1.6]],[/^casa plaster/,[1.12,1.08,.98]],[/Muralha de Aurora|Ameias da muralha|Torre da muralha|Grande port/,[1.75,1.5,1.08]]];
+  const faz=()=>api.scene.traverse(o=>{if(!o.isMesh)return;const nm=(o.name||'')+'|'+((o.parent&&o.parent.name)||'');for(const [re,c] of N)if(nm.split('|').some(x=>re.test(x)))for(const m of [].concat(o.material))if(m&&m.map&&m.color&&!m.userData.cor101){m.userData.cor101=1;m.color.multiply(new T.Color().setRGB(...c));}});
+  faz();setTimeout(faz,9000);})();
+ setInterval(()=>{if(!document.hidden)passa(api.scene);},7000);
  (function luz(){requestAnimationFrame(luz);const c=window.arcanoAnimeSky,s=c&&c.material.uniforms.uSunDir&&c.material.uniforms.uSunDir.value;if(!s)return;
   U.epSol.value.copy(s).normalize();U.epDia.value=Math.max(.0,Math.min(1,(s.y+.08)/.28));})();
 })();

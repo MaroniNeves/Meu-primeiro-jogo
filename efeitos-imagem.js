@@ -14,7 +14,7 @@
 'use strict';
 const T=window.THREE;if(!T)return;
 const KEY='arcano.efeitos.v1';
-const cfg={fsr:'0',ssao:'0',luz:'0',traco:'s',ouro:'n'};
+const cfg={fsr:'0',ssao:window.arcanoEstilo&&window.arcanoEstilo.ligado&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'s':'0',luz:'0',traco:'s',ouro:'n'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}};
 const FSR={'0':1,q:.77,e:.67,d:.5};

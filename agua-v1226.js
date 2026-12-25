@@ -282,10 +282,13 @@ const light=new T.DirectionalLight('#fff0c8',1.60);light.position.set(-8,13,7);
 const OURO_SOL=new T.Color('#ffc27c'),OURO_CEU=new T.Color('#ffdfae'),OURO_CHAO=new T.Color('#8e7654');
 light.castShadow=true;light.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);
 Object.assign(light.shadow.camera,{left:-69,right:69,top:69,bottom:-69,near:.5,far:155});
-light.shadow.bias=-.00035;scene.add(light);scene.add(light.target);
+light.shadow.bias=-.00035;scene.add(light);
+// site v101: a luz fica a só 22 m do foco; com o plano próximo em .5, prédio e árvore mais longe que isso na direção do sol não faziam sombra
+if(window.arcanoEstilo&&window.arcanoEstilo.ligado){light.shadow.camera.near=-95;light.shadow.camera.far=125;light.shadow.normalBias=.05;light.shadow.camera.updateProjectionMatrix();}scene.add(light.target);
 // Atmosfera 3D: céu físico estilizado, disco solar e nuvens procedurais animadas.
 // O mesmo céu é visível à câmera do jogador e capturado pelos cubemaps da água.
 const skySunDir=light.position.clone().normalize();
+const CEU_PINT=new T.Color('#aebcf2'),CHAO_PINT=new T.Color('#e8c79a'),SOL_PINT=new T.Color('#ffe2b0');
 const skyM=new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,depthTest:true,fog:false,toneMapped:false,
  uniforms:{
@@ -603,6 +606,9 @@ function updateAtmosphere(dt){
  {const G=window.arcanoLuzDourada!=null?window.arcanoLuzDourada:.75,baixo=1-clamp(solar*1.7,0,1),vis=weatherCfg?weatherCfg.sunVisible:1;
   const k=G*(.5+.5*baixo)*clamp(vis*1.4,0,1)*dayLight;window.arcanoOuro=k;
   if(weatherCfg){light.color.set(weatherCfg.sun).lerp(OURO_SOL,k);ambientSky.color.set(weatherCfg.ambient).lerp(OURO_CEU,k*.55);ambientSky.groundColor.set(weatherCfg.ground).lerp(OURO_CHAO,k*.45);}}
+ // site v101 (estilo pintado): sol forte e quente, céu lilás-azulado nas sombras e luz do chão refletida nas paredes
+ if(typeof window!=='undefined'&&window.arcanoEstilo&&window.arcanoEstilo.ligado){const vis=weatherCfg?weatherCfg.sunVisible:1,k=clamp(vis*1.3,0,1)*dayLight;
+  light.intensity*=1+.95*k;ambientSky.intensity*=1-.20*k;ambientSky.color.lerp(CEU_PINT,.62*k);ambientSky.groundColor.lerp(CHAO_PINT,.6*k);light.color.lerp(SOL_PINT,.45*k);}
  renderer.toneMappingExposure=.86+.05*dayLight;
  if(typeof waterM!=='undefined'){
   waterM.uniforms.uSun.value.copy(skySunDir);
