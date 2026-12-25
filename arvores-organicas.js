@@ -16,7 +16,7 @@ function tex(c,rep){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
 function barkTex(kind){
  const k='b'+kind;if(cache[k])return cache[k];
  const R=mkRng(kind.length*977+kind.charCodeAt(0)),c=canvas(128,256),g=c.getContext('2d');
- const base={cherry:'#5b3a30',oak:'#4a3a2c',pine:'#5a3a28',birch:'#e6e2d8',willow:'#5c5648',maple:'#5a4636',acacia:'#4a4034',outono:'#bb8f62'}[kind]||'#5a4030';
+ const base={cherry:'#5b3a30',oak:'#4a3a2c',pine:'#5a3a28',birch:'#e6e2d8',willow:'#5c5648',maple:'#5a4636',acacia:'#4a4034',outono:'#bb8f62',bambuzal:'#8a9c3e'}[kind]||'#5a4030';
  g.fillStyle=base;g.fillRect(0,0,128,256);
  const dark=kind==='birch'?'60,56,50':'30,20,14',light=kind==='birch'?'255,255,250':kind==='outono'?'244,208,152':'130,100,80';
  const nF=kind==='birch'?10:kind==='cherry'?40:70;
@@ -24,6 +24,10 @@ function barkTex(kind){
  if(kind==='birch'){for(let i=0;i<40;i++){const x=R()*128,y=R()*256,w=14+R()*60;g.fillStyle='rgba(30,28,26,'+(.55+R()*.4)+')';g.fillRect(x,y,w,2+R()*4);} }
  if(kind==='cherry'){for(let i=0;i<150;i++){const x=R()*128,y=R()*256,w=6+R()*16;g.strokeStyle='rgba(190,170,160,'+(.25+R()*.3)+')';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+(R()-.5)*2);g.stroke();}}
  if(kind!=='birch')for(let i=0;i<22;i++){const x=R()*128,y=R()*256,gr=g.createRadialGradient(x,y,0,x,y,10);gr.addColorStop(0,'rgba(120,140,100,.3)');gr.addColorStop(1,'rgba(120,140,100,0)');g.fillStyle=gr;g.fillRect(x-10,y-10,20,20);}
+ if(kind==='bambuzal'){ // colmo liso com nós: anel claro, sulco escuro e um pó azulado logo abaixo
+  const q=g.createLinearGradient(0,0,128,0);q.addColorStop(0,'#5d7a2c');q.addColorStop(.4,'#a9bd4e');q.addColorStop(1,'#567228');g.fillStyle=q;g.fillRect(0,0,128,256);
+  for(let i=0;i<50;i++){g.fillStyle='rgba(40,66,20,'+(.06+R()*.12)+')';g.fillRect(R()*128,0,1+R()*2,256);}
+  for(const y of [60,188]){g.fillStyle='rgba(206,226,190,.35)';g.fillRect(0,y+6,128,14);g.fillStyle='#e0cf74';g.fillRect(0,y-4,128,6);g.fillStyle='#4a5a22';g.fillRect(0,y+2,128,4);}}
  const t=tex(c,true);cache[k]=t;return t;
 }
 function leafTex(kind){
@@ -324,6 +328,22 @@ const TYPES={
   // brotos no tronco
   for(let k=0;k<5;k++){const y=(.7+k*.36+R()*.2)*s,a=R()*TAU,x0=-lean*(y<1.6*s?.5:.2)*s,q=.24*s;B.clump('maple',x0+Math.cos(a)*q,y,Math.sin(a)*q,.14*s,.13*s,.14*s,5,lf*.55,medio,{lobes:1});}
   return B.finish();},
+ /* bambuzal: moita aberta de colmos arqueados em leque, folhas estreitas só no terço de cima, brotos no pé */
+ bambuzal(h,R){const s=h/8,B=Builder('bambuzal',R),n=9,esc=[[.3,.62,.28],[.24,.54,.26],[.36,.68,.3]],cla=[[.66,.9,.3],[.56,.84,.3],[.78,.96,.4]];
+  for(let c=0;c<n;c++){const a=c/n*TAU+R()*.5,r0=(.2+R()*.65)*s,bx=Math.cos(a)*r0,bz=Math.sin(a)*r0,hh=(5+R()*3)*s,ab=(.7+R()*1.1)*s,lx=Math.cos(a)*ab,lz=Math.sin(a)*ab,p=t=>[bx+lx*t*t,hh*(t-.07*t*t*t),bz+lz*t*t];
+   B.tube([p(0),p(.3),p(.6),p(.85),p(1)].map((q,i)=>i?q:[q[0],-.15,q[2]]),[.075*s,.07*s,.055*s,.035*s,.012*s],0,R()*6,8);
+   for(let k=0;k<7;k++){const t=.5+k*.08,q=p(t),b=R()*TAU,l=(.75-.45*(t-.5)*1.6)*s,e=[q[0]+Math.cos(b)*l,q[1]+.12*s,q[2]+Math.sin(b)*l];B.tube([q,[(q[0]+e[0])/2,q[1]+.2*s,(q[2]+e[2])/2],e],[.016*s,.012*s,.005*s],0,R()*6,4);
+    B.clump('lance',e[0],e[1],e[2],.62*s,.34*s,.62*s,Math.round(21*s),.3*s,t>.78?cla:esc,{lobes:3,flat:true,inner:.3});}
+   if(c%3===0)for(let k=0;k<2;k++){const q=p(.16+k*.13);B.clump('lance',q[0],q[1],q[2],.3*s,.2*s,.3*s,6,.26*s,esc,{lobes:1});}}
+  return B.finish();},
+ /* betulas: duas ou três bétulas do mesmo pé, abertas em V, copa rala em nuvens alaranjadas */
+ betulas(h,R){const s=h/8,B=Builder('birch',R),n=3,base=[[.92,.42,.2],[.98,.52,.2],[.84,.34,.2]],alto=[[1.05,.8,.3],[1.08,.7,.24],[1.02,.6,.22]];
+  for(let c=0;c<n;c++){const a=c/n*TAU+R()*.6,ca=Math.cos(a),sa=Math.sin(a),hh=[7.2,6,4.9][c]*s,ab=(.9+R()*.7)*s,r0=.24*s,p=t=>[ca*(r0+ab*Math.pow(t,1.4))+Math.sin(t*5+c)*.1*s,hh*t,sa*(r0+ab*Math.pow(t,1.4))];
+   B.tube([[ca*r0,-.2,sa*r0],p(.3),p(.6),p(.85),p(1)],[.19*s,.14*s,.1*s,.06*s,.02*s],.7,R()*6,10);
+   for(let k=0;k<8;k++){const t=.4+k*.082,q=p(t),b=k*2.4+R(),l=(1.45-1.2*(t-.4))*s,e=[q[0]+Math.cos(b)*l,q[1]+(.35+R()*.3)*s,q[2]+Math.sin(b)*l];B.tube([q,[q[0]*.5+e[0]*.5,q[1]+.12*s,q[2]*.5+e[2]*.5],e],[.05*s,.032*s,.01*s],0,R()*6,5);
+    B.clump('round',e[0],e[1],e[2],.82*s,.5*s,.82*s,Math.round(66*s),.2*(.7+.3*s),t>.7?alto:base,{lobes:4,flat:true,inner:.3});}
+   const q=p(1);B.clump('round',q[0],q[1],q[2],.75*s,.6*s,.75*s,Math.round(70*s),.2*(.7+.3*s),alto,{lobes:4,inner:.3});}
+  return B.finish();},
  acacia(h,R){const s=h/7,B=Builder('acacia',R);
   B.tube([[0,-.2,0],[.3*s,1.6*s,.1*s],[.7*s,3.2*s,-.1*s],[.5*s,4.4*s,0]],[.4*s,.27*s,.2*s,.16*s],.9,R()*6,10);
   const tips=[];for(let q=0;q<4;q++){const a=q/4*TAU+R()*.6,r=(2.4+R()*1.3)*s;tips.push({end:[.5*s+Math.cos(a)*r,(5.2+R()*.8)*s,Math.sin(a)*r],up:.5*s});}
@@ -343,7 +363,7 @@ window.arcanoVillageTree=function(g,x,y,z,s,dark){
 };
 window.arcanoTrees={
  types:Object.keys(TYPES),
- make(type,o){o=o||{};const f=TYPES[type];if(!f)return null;CUR.density=o.density||1;CUR.shadows=o.shadows!==false;CUR.lod=o.lod||0;const R=mkRng(o.seed||(type.length*131+7));const g=f(o.h||({cerejeira:5,carvalho:8,pinheiro:10,betula:7,salgueiro:7,bordo:6.5,acacia:7,dourada:8,roxa:6,cipreste:9,bambu:9,frondosa:11,redonda:5,outono:6})[type],R);g.name='Árvore '+type;CUR.density=1;CUR.shadows=true;CUR.lod=0;return g;},
+ make(type,o){o=o||{};const f=TYPES[type];if(!f)return null;CUR.density=o.density||1;CUR.shadows=o.shadows!==false;CUR.lod=o.lod||0;const R=mkRng(o.seed||(type.length*131+7));const g=f(o.h||({cerejeira:5,carvalho:8,pinheiro:10,betula:7,salgueiro:7,bordo:6.5,acacia:7,dourada:8,roxa:6,cipreste:9,bambu:9,frondosa:11,redonda:5,outono:6,bambuzal:8,betulas:8})[type],R);g.name='Árvore '+type;CUR.density=1;CUR.shadows=true;CUR.lod=0;return g;},
  // Floresta instanciada: a MESMA árvore (mesmas variantes do pool) em nível de detalhe menor, milhares numa chamada por peça.
  instPool(scene,o){
   o=o||{};const cap=o.cap||300,VAR={carvalho:[7,9.5,12,8.5],bordo:[5,6.5,8.5,5.8],betula:[5.5,7,9,6.5]},sets={},group=new T.Group();group.name=o.name||'Árvores orgânicas (instanciadas)';scene.add(group);

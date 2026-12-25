@@ -9,18 +9,20 @@ const TAU=Math.PI*2,PERTO=55,FOLHAS=26;
 // x, z, altura (m), modelo
 const PONTOS=[[8,-7,6.4,1],[9,-66.3,6.6,0],[-19.3,-92.3,7,1],   // ponte vermelha do início, estrada do portão sul, pé da muralha
  [-74.8,-304,6.2,1],[73,-307,6.4,0],[76,-153.3,6.2,1],[-74,-155.5,6.5,0],   // Praça do Herói, das Fontes, do Mercado e do Poço
- [9.3,-406.5,7,0]];
+ [9.3,-406.5,7,0],
+ [-14,-8,8,2],[23.3,-46.8,8.6,2],[-30.5,-20.5,7.6,2],[14,-17.8,8.4,3],[-18.3,-42.5,8.8,3]];   // bambuzais e bétulas perto do rio e da estrada
 let sd=9127;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
 function monta(api,pontos){
  const AT=window.arcanoTrees,cena=api.scene,O=window.arcanoObstacles,H=window.arcanoChaoPes||window.arcanoIslandHeight;
- const movel=matchMedia('(pointer:coarse)').matches,mod=[7,21].map(s=>AT.make('outono',{h:6,seed:s,density:movel?.6:1}));
+ const movel=matchMedia('(pointer:coarse)').matches,mod=[['outono',7,6],['outono',21,6],['bambuzal',8,8],['betulas',9,8]].map(([t,s,h])=>AT.make(t,{h,seed:s,density:movel?.6:1}));   // modelos 0 e 1: outono; 2: bambuzal; 3: bétulas
  let matF=null;mod[0].traverse(m=>{if(m.isMesh&&/leaf/.test(m.material.name))matF=new T.MeshStandardMaterial({map:m.material.map,alphaTest:.22,side:T.DoubleSide,vertexColors:true,roughness:1,name:'folha solta de outono'});});   // recorte mais baixo: de longe a folha pequena não some
  const P=[],N=[],U=[],C=[],I=[],gp=[],gc=[],gn=[],arv=[];
  for(const [x,z,h,k] of pontos){
-  const y=H(x,z),g=mod[k%2].clone(),e=h/6;g.name='Folhas de outono · árvore';g.position.set(x,y-.03,z);g.rotation.y=R()*TAU;g.scale.setScalar(e);cena.add(g);
-  g.traverse((m)=>{if(m.isMesh){const o=[];mod[k%2].traverse(q=>{if(q.isMesh)o.push(q);});const q=o.find(q=>q.geometry===m.geometry);if(q&&q.customDepthMaterial)m.customDepthMaterial=q.customDepthMaterial;}});
-  if(O)O.addCircle(x,z,.34*e);
+  const y=H(x,z),g=mod[k].clone(),e=h/(k>1?8:6);g.name='Folhas de outono · árvore';g.position.set(x,y-.03,z);g.rotation.y=R()*TAU;g.scale.setScalar(e);cena.add(g);
+  g.traverse((m)=>{if(m.isMesh){const o=[];mod[k].traverse(q=>{if(q.isMesh)o.push(q);});const q=o.find(q=>q.geometry===m.geometry);if(q&&q.customDepthMaterial)m.customDepthMaterial=q.customDepthMaterial;}});
+  if(O)O.addCircle(x,z,(k>1?.75:.34)*e);
   (window.arcanoNoGrass=window.arcanoNoGrass||[]).push((a,b)=>(a-x)*(a-x)+(b-z)*(b-z)<1.4*e*e);
+  if(k>1)continue;   // folhas soltas e tapete: só nas de outono
   arv.push({x,y,z,e});
   // tapete de folhas: mais denso embaixo da copa
   for(let i=0;i<(movel?70:130);i++){const a=R()*TAU,r=(.45+Math.pow(R(),.7)*3)*e,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,py=H(px,pz);if(Math.abs(py-y)>.8)continue;

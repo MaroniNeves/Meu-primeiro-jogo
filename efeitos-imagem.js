@@ -57,16 +57,23 @@ void main(){
 
  // composição: oclusão (a imagem interna já está em sRGB)
  const compMat=mk(`
-uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar;uniform vec2 uAORes,uPx;varying vec2 vUv;
+uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar,uPint,uDia;uniform vec2 uAORes,uPx;varying vec2 vUv;
 float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
  vec3 c=texture2D(tColor,vUv).rgb;
  if(uTraco>0.){float d0=texture2D(tDepth,vUv).r;if(d0<.99999){float z0=lz(vUv);
   float m=max(max(lz(vUv+vec2(uPx.x,0.)),lz(vUv-vec2(uPx.x,0.))),max(lz(vUv+vec2(0.,uPx.y)),lz(vUv-vec2(0.,uPx.y))));
   float e=smoothstep(.07,.15,(m-z0)/z0)*(1.-smoothstep(45.,110.,z0));c=mix(c,c*vec3(.2,.14,.22),e*uTraco);}}
+ if(uPint>0.){ // estilo pintado (site v98): sombras violeta, luzes quentes, contraste macio e névoa lilás com a distância
+  float dz=texture2D(tDepth,vUv).r,z=lz(vUv),y=dot(c,vec3(.299,.587,.114));
+  c=mix(c,c*vec3(.95,.90,1.14)+vec3(.022,.014,.045)*uDia,(1.-smoothstep(.0,.48,y))*.85*uPint);
+  c=mix(c,c*vec3(1.05,1.0,.93),smoothstep(.45,.95,y)*uPint);
+  c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),.09*uPint);
+  vec3 lilas=mix(vec3(.10,.10,.20),vec3(.74,.70,.84),uDia);
+  float nv=dz<.99999?smoothstep(14.,190.,z)*.52:.16;c=mix(c,lilas,nv*uPint);}
  if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;c*=ao/9.;}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
+  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
 
  // FSR 1 · EASU (Edge Adaptive Spatial Upsampling), adaptado do código aberto da AMD (licença MIT)
  const easuMat=mk(`
@@ -142,7 +149,7 @@ void main(){
   if(fs<1&&(!upRT||upRT.width!==W||upRT.height!==H)){if(upRT)upRT.dispose();upRT=rt(W,H,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});}
   return {W,H,w,h};
  }
- const active=()=>GL2&&(FSR[cfg.fsr]<1||SSAO[cfg.ssao]>0||TRACO[cfg.traco]>0);
+ const active=()=>GL2&&(FSR[cfg.fsr]<1||SSAO[cfg.ssao]>0||TRACO[cfg.traco]>0||!!(window.arcanoEstilo&&window.arcanoEstilo.ligado));
 
  // A água do rio copia a tela já desenhada (refração). Com a imagem interna, a cópia sai dela.
   function grab(){
@@ -172,7 +179,7 @@ void main(){
    if(ao>0){const u=aoMat.uniforms;u.tDepth.value=mainRT.depthTexture;u.uProjInv.value.copy(c.projectionMatrixInverse);u.uRes.value.set(S.w,S.h);
     u.uInt.value=ao;u.uP00.value=c.projectionMatrix.elements[0];u.uP11.value=c.projectionMatrix.elements[5];pass(aoMat,aoRT);}
    const cu=compMat.uniforms;cu.tColor.value=mainRT.texture;cu.tAO.value=aoRT.texture;cu.uAO.value=ao>0?1:0;cu.uAORes.value.set(aoRT.width,aoRT.height);
-   {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);cu.uTraco.value=tr;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
+   {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);const ep=window.arcanoEstilo&&window.arcanoEstilo.ligado;cu.uTraco.value=ep?tr*.22:tr;cu.uPint.value=ep?1:0;cu.uDia.value=ep?window.arcanoEstilo.uniforms.epDia.value:1;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
    if(fs<1){
     pass(compMat,ldrRT);
     const eu=easuMat.uniforms;eu.tIn.value=ldrRT.texture;eu.uIn.value.set(S.w,S.h);eu.uOut.value.set(S.W,S.H);pass(easuMat,upRT);

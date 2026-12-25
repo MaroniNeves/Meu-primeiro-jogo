@@ -101,7 +101,7 @@ function scan(scene){
 function installGrade(stage){
  const css=document.createElement('style');
  css.textContent=`
-  #stage{filter:saturate(1.12) contrast(1.06) brightness(.98) hue-rotate(-3deg);}
+  #stage{filter:${window.arcanoEstilo&&window.arcanoEstilo.ligado?'saturate(1.05) contrast(1.02)':'saturate(1.12) contrast(1.06) brightness(.98) hue-rotate(-3deg)'};}
   #animeGlow{position:fixed;inset:0;pointer-events:none;z-index:1;
    background:
     radial-gradient(120% 90% at 50% 0%,rgba(255,236,190,.20),transparent 55%),
