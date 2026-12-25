@@ -927,7 +927,7 @@ function build(api,site){
   const lx=p?p.position.x-site.x:99,lz=p?p.position.z-site.z:99;
   const now=!!p&&inB(lx,lz);
   if(now!==inside){
-   inside=now;
+   inside=now;(window.arcanoVistaDeCima=window.arcanoVistaDeCima||{}).castelo=now;
    if(inside){saved={d:p.camDistance,pt:p.camPitch};p.camDistance=Math.min(Math.max(p.camDistance,7),9);p.camPitch=Math.max(p.camPitch,1.25);}
    else{setFloor(-1);label.style.display='none';if(saved&&p){p.camDistance=saved.d;p.camPitch=saved.pt;}saved=null;}
   }

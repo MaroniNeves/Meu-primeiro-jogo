@@ -400,7 +400,7 @@ function install(){
   const l=player?toLocal(player.position.x,player.position.z):null;
   const nowInside=!!l&&Math.abs(l.x)<W/2-.15&&Math.abs(l.z)<D/2-.15;
   if(nowInside!==inside){
-   inside=nowInside;state.upper.visible=!inside;
+   inside=nowInside;(window.arcanoVistaDeCima=window.arcanoVistaDeCima||{}).casa=inside;state.upper.visible=!inside;
    if(inside){saved={d:player.camDistance,p:player.camPitch};player.camDistance=Math.min(player.camDistance,4.2);player.camPitch=Math.max(player.camPitch,1.2);}
    else if(saved&&player){player.camDistance=saved.d;player.camPitch=saved.p;saved=null;}
    if(!inside)for(const w of state.walls)w.visible=true;

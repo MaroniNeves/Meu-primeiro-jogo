@@ -511,7 +511,7 @@ function build(api,isl){
    if(inside&&!curIn&&pl)saved={d:pl.camDistance,p:pl.camPitch};
    if(inside){pl.camDistance=Math.min(Math.max(pl.camDistance,5),6.5);pl.camPitch=Math.max(pl.camPitch,1.15);inside.upper.visible=false;label.textContent=inside.name;label.style.display='block';}
    else{label.style.display='none';if(saved&&pl){pl.camDistance=saved.d;pl.camPitch=saved.p;}saved=null;}
-   curIn=inside;
+   curIn=inside;(window.arcanoVistaDeCima=window.arcanoVistaDeCima||{}).porto=!!inside;
   }
   if(inside&&inside.L){const cam=api.getMainCamera&&api.getMainCamera();if(cam){
    const q=P.uvOf(cam.position.x,cam.position.z),cu=q.u-inside.cuW(),cv=q.v-inside.cvW();

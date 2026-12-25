@@ -4209,9 +4209,11 @@ function safeGameCameraDistance(focus,desired){
 // aproximações automáticas. A câmera ainda acompanha suavemente o boneco.
 const gameCameraOffset=new T.Vector3();
 const gameCameraSmooth={focus:NaN,ground:NaN,floor:NaN};
+// site v96: posição sem colisão do quadro anterior; a suavização parte dela, não da câmera já encostada na parede
+const gameCameraFree=new T.Vector3();let gameCameraFreeOn=false;
 function applyGameCamera(){
  // Primeira pessoa (primeira-pessoa.js): a câmera fica nos olhos do personagem.
- if(typeof window!=="undefined"&&window.arcanoFirstPerson&&window.arcanoFirstPerson.active){occU.uOccOn.value=0;window.arcanoFirstPerson.apply(camera,game,worldGround);return;}
+ if(typeof window!=="undefined"&&window.arcanoFirstPerson&&window.arcanoFirstPerson.active){gameCameraFreeOn=false;occU.uOccOn.value=0;window.arcanoFirstPerson.apply(camera,game,worldGround);return;}
  const goal=game.position;
  const reach=Math.cos(game.camPitch)*game.camDistance;
  const bx=-Math.sin(game.camHeading)*reach,bz=-Math.cos(game.camHeading)*reach;
@@ -4229,6 +4231,7 @@ function applyGameCamera(){
   goal.z+bz);
  // O braço da câmera é suavizado na rotação, mas não pode ficar
  // encurtando/alongando quando uma copa entra ou sai do caminho.
+ if(gameCameraFreeOn)camera.position.copy(gameCameraFree);
  camera.position.lerp(gameCameraGoal,.28);
  gameCameraOffset.subVectors(camera.position,gameCameraFocus);
  const actual=gameCameraOffset.length();
@@ -4242,9 +4245,10 @@ function applyGameCamera(){
  camera.position.y=Math.max(camera.position.y,Math.max(gameCameraSmooth.floor,floorUnder-.25));
  gameCameraActualDistance=game.camDistance;
  // Casas com interior: a câmera não atravessa paredes (vilas-mundo.js).
- if(window.arcanoCameraLimit)window.arcanoCameraLimit(gameCameraFocus,camera.position);
+ gameCameraFree.copy(camera.position);gameCameraFreeOn=true;
+ const limitada=!!(window.arcanoCameraLimit&&window.arcanoCameraLimit(gameCameraFocus,camera.position));
  // site v77: prédios e paredões da cidade entre a câmera e o personagem aproximam a câmera (cidade-aurora.js)
- if(window.arcanoCameraColisao)window.arcanoCameraColisao(gameCameraFocus,camera.position);
+ if(window.arcanoCameraColisao)window.arcanoCameraColisao(gameCameraFocus,camera.position,game,limitada);
  camera.lookAt(gameCameraFocus);
  updateGameCameraOcclusion(gameCameraFocus,camera.position);
  occU.uOccCam.value.copy(camera.position);occU.uOccFoco.value.copy(gameCameraFocus);occU.uOccOn.value=1;
@@ -4511,6 +4515,7 @@ let pinchX=0,pinchY=0;
 const target=new T.Vector3(0,-.12,0);
 let lastViewVisibilityUpdate=0;
 function setView(){
+ if(!game.active)gameCameraFreeOn=false;
  if(game.active)applyGameCamera();
  else if(window.arcanoCameraMenu&&window.arcanoCameraMenu(camera)){}   // menu principal: passeio de câmera (menu-principal.js)
  else{
