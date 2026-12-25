@@ -3828,12 +3828,14 @@ function gameFallback(){
 }
 async function loadGameCharacter(){
  if(game.loading||game.hasModel)return;
- game.loading=true;
+ game.loading=true;const pedido=window.arcanoPersonagem&&window.arcanoPersonagem.atual;
  gameStatus('Carregando o personagem…');
  try{
   const {GLTFLoader}=await comPrazo(import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),30000,'tempo esgotado (GLTFLoader)');
   let gltf=null,ultimoErro=null;
-  for(const url of GAME_CHARACTER_GLB_URLS){
+  // site v100: personagem escolhido (escolha-personagem.js); se não vier, o boneco de teste fica de reserva
+  const esc=window.arcanoPersonagem,escolhido=esc&&esc.atual;
+  for(const url of (esc&&esc.url?[esc.url,...GAME_CHARACTER_GLB_URLS]:GAME_CHARACTER_GLB_URLS)){
    try{gltf=await comPrazo(new GLTFLoader().loadAsync(url),45000,'tempo esgotado: '+url);break;}
    catch(e){ultimoErro=e;console.warn('[Arcano] Personagem não veio de',url,e);}
   }
@@ -3842,10 +3844,10 @@ async function loadGameCharacter(){
   model.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(model),sz=box.getSize(new T.Vector3());
   const length=Math.max(.001,sz.y),center=box.getCenter(new T.Vector3());
-  model.scale.multiplyScalar(1.73/length);
+  model.scale.multiplyScalar((escolhido?escolhido.altura:1.73)/length);
   model.position.set(-center.x*model.scale.x,-box.min.y*model.scale.y,-center.z*model.scale.z);
   model.traverse(o=>{
-   if(o.isMesh||o.isSkinnedMesh){o.castShadow=false;o.receiveShadow=false;}
+   if(o.isMesh||o.isSkinnedMesh){o.castShadow=false;o.receiveShadow=false;if(escolhido&&escolhido.url){o.userData.semContorno=o.userData.animeSolid=true;o.frustumCulled=false;for(const m of [].concat(o.material))m.userData.animeStyled=true;}}   // sem os degraus de sombra: manchavam o rosto
   });
   const old=game.character;
   game.root.add(model);if(old)game.root.remove(old);
@@ -3869,6 +3871,7 @@ async function loadGameCharacter(){
    setTimeout(()=>{if(!game.hasModel)loadGameCharacter();},4000*game.loadTries);
   }else gameStatus('Manequim simples · sem conexão');
  }finally{game.loading=false;}
+ const q=window.arcanoPersonagem;if(q){q.recarrega=()=>{game.hasModel=false;game.loadTries=0;loadGameCharacter();};if(game.hasModel&&q.atual!==pedido)q.recarrega();}   // trocou durante o carregamento
 }
 function chooseGameAnimation(name){
  if(!game.mixer||game.castAction)return;

@@ -62,7 +62,7 @@ outlineMaterial.onBeforeCompile=shader=>{
   '#include <skinning_vertex>\n#ifdef USE_SKINNING\n transformed+=normalize(objectNormal)*animeThickness;\n#endif');
 };
 function addOutline(mesh){
- if(mesh.userData.animeOutline||!mesh.isSkinnedMesh||!mesh.skeleton)return;
+ if(mesh.userData.animeOutline||mesh.userData.semContorno||!mesh.isSkinnedMesh||!mesh.skeleton)return;   // semContorno: personagens com textura já desenhada
  mesh.userData.animeOutline=true;
  const shell=new T.SkinnedMesh(mesh.geometry,outlineMaterial);
  shell.bind(mesh.skeleton,mesh.bindMatrix);

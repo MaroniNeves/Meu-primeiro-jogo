@@ -1,0 +1,5 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,textureCompress,prune,dedup} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';import {createRequire} from 'module';const sharp=createRequire('/tmp/t/x.js')('sharp');
+const [,,i,o,alvo,tex]=process.argv;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const d=await io.read(i);const c=()=>d.getRoot().listMeshes().flatMap(m=>m.listPrimitives()).reduce((a,p)=>a+(p.getIndices()?p.getIndices().getCount():p.getAttribute('POSITION').getCount())/3,0);const n=c();
+for(const a of d.getRoot().listAnimations())a.dispose();for(const m of d.getRoot().listMaterials()){m.setNormalTexture(null);m.setMetallicRoughnessTexture(null);m.setOcclusionTexture(null);m.setEmissiveTexture(null).setEmissiveFactor([0,0,0]);m.setMetallicFactor(0).setRoughnessFactor(.85);}
+await d.transform(weld(),simplify({simplifier:MeshoptSimplifier,ratio:alvo/n,error:.02,lockBorder:false}),textureCompress({encoder:sharp,targetFormat:'jpeg',resize:[+tex,+tex],quality:88}),prune(),dedup());
+console.log(i,n,'->',c());await io.write(o,d);

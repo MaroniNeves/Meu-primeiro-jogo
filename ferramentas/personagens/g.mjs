@@ -1,0 +1,4 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,dedup,join,resample,weld,palette,flatten} from '@gltf-transform/functions';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),d=await io.read('/tmp/m/2.glb');const N={repouso:'idle',andar:'walk',correr:'run'};for(const a of d.getRoot().listAnimations()){const n=N[a.getName()];if(!n&&!['pular','magia','acenar'].includes(a.getName()))a.dispose();else if(n)a.setName(n);}
+for(const m of d.getRoot().listMeshes())for(const p of m.listPrimitives())for(const s of p.listSemantics())if(/TEXCOORD|TANGENT/.test(s))p.setAttribute(s,null);
+await d.transform(dedup(),join({keepNamed:false}),weld(),resample(),prune());console.log(d.getRoot().listMeshes().map(m=>m.getName()+':'+m.listPrimitives().length+':'+m.listPrimitives()[0].listTargets().length).join(' '));await io.write('/tmp/m/m1.glb',d);
