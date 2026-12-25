@@ -1,0 +1,8 @@
+require('./e.js').abre().then(async g=>{const S=(L,R)=>null;
+const ruiva={Hips:'Hips',Spine:'Spine',Chest:'Spine1',UpperChest:'Spine2',Neck:'Neck',Head:'Head'},rapaz={pelvis_virilha:'Hips',coluna_baixa:'Spine',coluna_media:'Spine1',peito:'Spine2',pescoco:'Neck',cabeca:'Head'};
+for(const s of ['Left','Right']){Object.assign(ruiva,{[s+'Shoulder']:s+'Shoulder',[s+'UpperArm']:s+'Arm',[s+'LowerArm']:s+'ForeArm',[s+'Hand']:s+'Hand',[s+'UpperLeg']:s+'UpLeg',[s+'LowerLeg']:s+'Leg',[s+'Foot']:s+'Foot'});for(const d of ['Thumb','Index','Middle','Ring','Pinky'])for(const k of [1,2,3])ruiva[s+d+k]=s+'Hand'+d+k;
+ const l=s[0];Object.assign(rapaz,{['clavicula'+l]:s+'Shoulder',['braco'+l]:s+'Arm',['antebraco'+l]:s+'ForeArm',['mao'+l]:s+'Hand',['coxa'+l]:s+'UpLeg',['canela'+l]:s+'Leg',['pe'+l]:s+'Foot'});for(const [d,e] of [['polegar','Thumb'],['indicador','Index'],['medio','Middle'],['anelar','Ring'],['minimo','Pinky']])for(const k of [1,2,3])rapaz[d+'_0'+k+l]=s+'Hand'+e+k;}
+const giro={};for(const s of ['Left','Right']){giro[s+'LowerArm']=40;giro[s+'Hand']=85;for(const d of ['Thumb','Index','Middle','Ring','Pinky'])for(const k of [1,2,3])giro[s+d+k]=85;}
+const al=(a,b,c,x,y,z)=>['Left','Right'].flatMap(s=>[]);
+const ar=['Left','Right'].flatMap(s=>[[s+'UpperArm',s+'LowerArm'],[s+'LowerArm',s+'Hand'],[s+'UpperLeg',s+'LowerLeg'],[s+'LowerLeg',s+'Foot']]),am=['L','R'].flatMap(s=>[['braco'+s,'antebraco'+s],['antebraco'+s,'mao'+s],['coxa'+s,'canela'+s],['canela'+s,'pe'+s]]);
+console.log(await g.p.evaluate(([m,a,giro])=>forja('/4s.glb','ruiva.glb',m,{suave:0,normais:0,alinha:a,giro}),[ruiva,ar,giro]));console.log(await g.p.evaluate(([m,a])=>forja('/6s.glb','rapaz.glb',m,{suave:0,alinha:a}),[rapaz,am]));await g.fim();}).catch(e=>{console.log(e);process.exit(1)});
