@@ -1,0 +1,3 @@
+(async()=>{const G=arcanoWaterV1226.getGrassPlayer(),O=arcanoObstacles,H=arcanoChaoPes,R=126,D=.5,N=2*R/D+1|0,h=[],b=[];const sx=G.position.x,sy=G.position.y,sz=G.position.z;let t=performance.now();window.arcanoPausa=true;
+for(let j=0;j<N;j++){for(let i=0;i<N;i++){const x=-R+i*D,z=-230-R+j*D;if(Math.hypot(x,z+230)>R){h.push(-9999);b.push(1);continue;}const y=H(x,z);G.position.y=y;h.push(Math.round(y*100));b.push(O.blocked(x+500,z,x,z)?1:0);}if(j%8===0){G.position.set(sx,sy,sz);await new Promise(r=>setTimeout(r,0));}}
+G.position.set(sx,sy,sz);window.arcanoPausa=false;return {R,D,N,h,b,ms:performance.now()-t};})()

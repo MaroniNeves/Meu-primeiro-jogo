@@ -135,6 +135,7 @@ function atualizar(n,dt,px,pz,py,jogando){
   if(!jogando||!pertoY||dist>LONGE){n.estado=n.antes==='fala'?'anda':(n.antes||'anda');if(n.pts.length===1)n.estado='parado';if(falando===n)falando=null;}
   return;
  }
+ if(n.guia){n.guia(n,dt,pesos,virar);return;}   // morador guiado pelo mapa de caminhos (moradores-recast.js)
  if(n.estado==='parado'){virar(n,n.ryParado,dt,3);pesos(n,dt,'idle');return;}
  if(n.estado==='pausa'){n.t-=dt;pesos(n,dt,'idle');if(n.t<=0)n.estado='anda';return;}
  // andando pela rota (vai e volta)
@@ -180,7 +181,7 @@ async function iniciar(){
   prepararClipes();criarBalao();
   for(const d of dados.npcs){try{criar(d);}catch(e){console.warn('[NPCs] não criou',d.id,e);}}
   ligarObstaculos();laco();
-  window.arcanoNPCs={lista:npcs,dados,clipes:Object.keys(clipes)};
+  window.arcanoNPCs={lista:npcs,criar,chao,dados,clipes:Object.keys(clipes)};
  }catch(e){console.warn('[NPCs] falhou ao carregar',e);}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();

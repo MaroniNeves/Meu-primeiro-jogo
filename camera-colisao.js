@@ -137,7 +137,7 @@ function colisao(F,Cp,g,limitada){
  const c=Math.cos(p);Cp.set(F.x+hx*c*lim,F.y+Math.sin(p)*lim,F.z+hz*c*lim);
  return true;
 }
-const est=window.arcanoCameraMalha={pronta:false,ms:0,get faces(){return nT;},get malhas(){return malhas.length;},get distancia(){return lim;},get subida(){return sobe;},livre:(F,D)=>{const L=Math.hypot(D.x-F.x,D.y-F.y,D.z-F.z);junta(F,L+.6);return raio(F,(D.x-F.x)/L,(D.y-F.y)/L,(D.z-F.z)/L,L)/L;}};
+const est=window.arcanoCameraMalha={pronta:false,ms:0,get faces(){return nT;},get malhas(){return malhas.length;},facesPerto(x,z,r){const o=[];marca++;for(let i=Math.floor((x-r)/CEL);i<=Math.floor((x+r)/CEL);i++)for(let j=Math.floor((z-r)/CEL);j<=Math.floor((z+r)/CEL);j++)for(const t of gr.get(kc(i,j))||[]){if(selo[t]===marca)continue;selo[t]=marca;const k=t*9,a=V[k],b=V[k+1],c=V[k+2];o.push(a,b,c,a+V[k+3],b+V[k+4],c+V[k+5],a+V[k+6],b+V[k+7],c+V[k+8]);}return o;},get distancia(){return lim;},get subida(){return sobe;},livre:(F,D)=>{const L=Math.hypot(D.x-F.x,D.y-F.y,D.z-F.z);junta(F,L+.6);return raio(F,(D.x-F.x)/L,(D.y-F.y)/L,(D.z-F.z)/L,L)/L;}};
 function roda(it,fim){
  // fatia proporcional ao tempo desde a última: ~12% do tempo em qualquer aparelho (em quadro lento, 4 ms nunca acabariam)
  let ant=performance.now();

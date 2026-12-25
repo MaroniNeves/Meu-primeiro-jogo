@@ -1,0 +1,8 @@
+import {init,exportNavMesh,NavMeshQuery} from '@recast-navigation/core';import {generateSoloNavMesh} from '@recast-navigation/generators';import fs from 'fs';
+await init();const d=JSON.parse(fs.readFileSync('grade.json')),{N,R,D,h,b}=d,P=[],I=[],id=new Int32Array(N*N).fill(-1);
+const X=i=>-R+i*D,Z=j=>-230-R+j*D,ok=(i,j)=>!b[j*N+i]&&h[j*N+i]>-9000,v=(i,j)=>{const k=j*N+i;if(id[k]<0){id[k]=P.length/3;P.push(X(i),h[k]/100,Z(j));}return id[k];};
+for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const q=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]];if(!q.every(a=>ok(...a)))continue;const hs=q.map(a=>h[a[1]*N+a[0]]);if(Math.max(...hs)-Math.min(...hs)>45)continue;const [a,c,e,f]=q.map(a=>v(...a));I.push(a,e,c,c,e,f);}
+console.log('tri',I.length/3);const r=generateSoloNavMesh(P,I,{cs:.3,ch:.12,walkableRadius:1,walkableClimb:4,walkableHeight:15,walkableSlopeAngle:50,minRegionArea:200,mergeRegionArea:400,maxEdgeLen:40,maxSimplificationError:1.1,maxVertsPerPoly:6});
+if(!r.success){console.log(r.error);process.exit(1);}const u=exportNavMesh(r.navMesh);fs.writeFileSync('/home/claude/meu-primeiro-jogo/assets/nav-cidade.bin',u);console.log('bytes',u.length);
+const q=new NavMeshQuery(r.navMesh);const L={feira:[8,-119],mercado:[72,-158],heroi:[-72,-302],fontes:[72,-302],poco:[-72,-158],artes:[0,-295],templo:[-24,-197],mir:[20,-277]};
+for(const k in L){const s=q.findClosestPoint({x:0,y:10,z:-108}),e=q.findClosestPoint({x:L[k][0],y:k=='artes'?15:k=='templo'||k=='mir'?20:10,z:L[k][1]},{halfExtents:{x:6,y:6,z:6}});const c=q.computePath(s.point,e.point,{maxPathPolys:1024,maxStraightPathPoints:512});const u=c.path[c.path.length-1];console.log(k,s.success,e.success,c.success,c.path.length,u&&Math.hypot(u.x-e.point.x,u.z-e.point.z).toFixed(1),JSON.stringify(e.point));}
