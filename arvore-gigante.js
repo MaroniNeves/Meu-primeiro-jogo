@@ -3,8 +3,7 @@
      de árvore de verdade (cristas verticais, rachaduras fundas, líquen) com relevo; porta em arco para a ponte.
    - Por dentro: madeira viva lisa, rampa em espiral colada na parede até um mirante, lanternas e cogumelos.
      Ao entrar, o casco de fora some para a câmera ver o interior.
-   - Copa: galhos recursivos (tubos que afinam e caem) e, por cima, grandes massas de folhagem (vários cumes,
-     cada um uma cúpula de milhares de folhas desenhadas uma a uma, mais escuras por dentro).
+   - Copa (v111): domo de ~108 m em camadas de tufos cheios, saia pendente e galhos-mestres abertos em leque.
    - Raízes grossas, ponte em arco até a margem e vaga-lumes. */
 (function(){
 'use strict';
@@ -97,7 +96,7 @@ function install(){
  const ROOTA=[];for(let i=0;i<11;i++){const a=i/11*TAU+rnd()*.25+.15;if(Math.abs(angd(a,DOOR))<.5)continue;ROOTA.push(a);}
  const lean=y=>{const s=sstep((y-3)/12);return {x:s*(1.15*Math.sin(y*.085+.8)+.5*Math.sin(y*.19)),z:s*(1.0*Math.sin(y*.063+2.4)+.4*Math.sin(y*.17+1))};};
  const BURLS=[[.8,9,.2],[3.9,16,.17],[-2.2,22,.2],[2.4,5.5,.14],[-.6,28,.16],[-1.4,13,.12]];
- const rOut=(y,a)=>{const yy=Math.max(0,y),k=yy/TH,tw=a-yy*.05;let r=6.7-1.5*k+3.6*Math.exp(-yy/3);
+ const rOut=(y,a)=>{const yy=Math.max(0,y),k=yy/TH,tw=a-yy*.05;let r=6.7-1.5*k+3.6*Math.exp(-yy/3)+2.3*sstep((yy-23)/11);
   const cord=.5+.5*Math.sin(tw*7+1.3);r*=1+.22*cord*cord-.09+.035*Math.sin(tw*15+yy*.25)+.02*Math.sin(a*31+yy*1.7);
   let lobe=0;for(const ra of ROOTA){const da=angd(a,ra);lobe+=Math.exp(-da*da/.045);}r*=1+.45*Math.min(1.3,lobe)*Math.exp(-yy/2.6);
   for(const [ba,by,bm] of BURLS){const da=angd(a,ba);r*=1+bm*Math.exp(-(da*da/.12+(y-by)*(y-by)/7));}
@@ -181,53 +180,76 @@ function install(){
   }
   mossy(m,1.3);const rm=build(m,barkM,'Raízes da árvore gigante',true);root.add(rm);ink(rm,.06,T.FrontSide);}
 
- /* ---------- Copa: galhos recursivos + grandes massas de folhagem (cumes) ---------- */
- const branchM=Mesher(),leafV={P:[],U:[],C:[],I:[],N:[]},leafCores=[];
- const leafCenter=new T.Vector3(0,TH+13,0),tips=[];
- function pushLeaf(c,ax,size,ctr,col){
-  const w=new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).cross(ax).normalize(),ll=size,lw=size*.62,v=leafV.P.length/3;
-  ax=ax.clone();ax.y-=.25*rnd();ax.normalize();
-  const nv=new T.Vector3();
-  for(const [x,y] of [[-lw/2,0],[lw/2,0],[lw/2,ll],[-lw/2,ll]]){const px=c.x+w.x*x+ax.x*y,py=c.y+w.y*x+ax.y*y,pz=c.z+w.z*x+ax.z*y;leafV.P.push(px,py,pz);nv.set(px-ctr.x,(py-ctr.y)*1.15,pz-ctr.z).normalize();leafV.N.push(nv.x,nv.y*.75+.25,nv.z);}
-  leafV.U.push(0,0,1,0,1,1,0,1);for(let k=0;k<4;k++)leafV.C.push(col[0],col[1],col[2]);leafV.I.push(v,v+1,v+2,v,v+2,v+3);
- }
- function leaf(c,ax,size){const hh=Math.min(1,Math.max(0,(c.y-TH)/36)),gold=rnd()<.05;pushLeaf(c,ax,size,leafCenter,hsl2rgb(gold?48+rnd()*8:92+rnd()*30,.5+rnd()*.22,.26+.22*hh+rnd()*.12));}
- const GRAV=.035,LEAFK=LITE?.4:.75;
- function grow(p,dir,len,r0,r1,depth){
-  const sides=[8,6,5,4][depth],segs=Math.max(4,Math.round(len/2.2)),pts=[p.clone()],rad=[r0];let pos=p.clone(),d=dir.clone();
-  for(let i=1;i<=segs;i++){d.y-=GRAV*(depth+1)*(depth>1?1.6:1);if(depth===0)d.y+=.06;d.x+=(rnd()-.5)*(.2+depth*.08);d.z+=(rnd()-.5)*(.2+depth*.08);d.y+=(rnd()-.5)*.14;d.normalize();pos.addScaledVector(d,len/segs);pts.push(pos.clone());rad.push(r0+(r1-r0)*i/segs);}
-  tube(branchM,pts,rad,sides,3.4,[.9+rnd()*.15,.9+rnd()*.1,.9+rnd()*.1]);
-  if(depth===3)tips.push(pos.clone());
-  const kids=[4,4,3,0][depth];
-  for(let k=0;k<kids;k++){const t=.3+.7*(k+rnd()*.5)/kids,idx=Math.min(segs,Math.max(1,Math.round(t*segs))),q=pts[idx],rq=rad[idx];
-   const axis=new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),nd=d.clone().applyAxisAngle(axis,.6+rnd()*.7);nd.y+=.12;nd.normalize();
-   const cl=[0,15,7.4,3.2][depth+1]*(.85+rnd()*.3);
-   grow(q,nd,cl,Math.max(.1,rq*.62),Math.max(.05,rq*.62*([.4,.42,.33][depth]||.05)),depth+1);}
-  if(depth>=2){const n=Math.round((depth===3?len*24:len*11)*LEAFK);
-   for(let k=0;k<n;k++){const t=Math.pow(rnd(),.7)*.9+.1,idx=Math.min(segs,Math.round(t*segs)),q=pts[idx].clone().add(new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(.7));
-    const ax=d.clone().add(new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(1.6)).normalize();leaf(q,ax,.8+rnd()*.6);}}
- }
- const loTop=lean(TH);
- for(let i=0;i<9;i++){const phi=i/9*TAU+rnd()*.3,y0=16+rnd()*15,e=.18+rnd()*.3,lo=lean(y0),rr0=rOut(y0,phi)*.78,dir=new T.Vector3(Math.sin(phi)*Math.cos(e),Math.sin(e),Math.cos(phi)*Math.cos(e));
-  const st=new T.Vector3(Math.sin(phi)*rr0+lo.x,y0,Math.cos(phi)*rr0+lo.z);grow(st,dir,24+rnd()*8,2.7-(y0-16)*.03,1.1,0);}
- for(let i=0;i<4;i++){const phi=i/4*TAU+rnd()*.6,e=.85+rnd()*.3,dir=new T.Vector3(Math.sin(phi)*Math.cos(e),Math.sin(e),Math.cos(phi)*Math.cos(e));
-  const st=new T.Vector3(Math.sin(phi)*4+loTop.x,TH-.6,Math.cos(phi)*4+loTop.z);grow(st,dir,18+rnd()*5,2.5,1.1,0);}
- {const picks=[new T.Vector3(loTop.x,TH+17,loTop.z),new T.Vector3(loTop.x+6,TH+14,loTop.z-4),new T.Vector3(loTop.x-5,TH+15,loTop.z+5)];
-  const order=tips.map((_,i)=>i).sort(()=>rnd()-.5);
-  for(const i of order){const t=tips[i];if(t.y<20)continue;if(picks.every(q=>q.distanceTo(t)>3.9))picks.push(t.clone().add(new T.Vector3(0,1.4,0)));if(picks.length>=(LITE?36:88))break;}
-  const cores=[];
-  picks.forEach((c,idx)=>{
-   const R=idx<3?9:4.6+rnd()*2.6+Math.max(0,(c.y-40)*.05);leafCores.push({x:c.x,y:c.y,z:c.z,R},0);const n=Math.round(R*R*(LITE?12:24)),hue0=96+rnd()*22,sat=.52+rnd()*.15;
-   for(let k=0;k<n;k++){
-    const v=new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize();if(v.y<0)v.y*=.45;
-    const sh=.25+.78*Math.pow(rnd(),.38),p=c.clone().addScaledVector(v,R*sh);p.y-=R*.15*(1-Math.max(0,v.y));
-    const tg=new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).cross(v).normalize(),ax=tg.addScaledVector(v,.35+rnd()*.3).normalize();
-    const top=Math.max(0,v.y),bot=Math.max(0,-v.y),light=.14+.22*sh+.22*top*sh-.05*bot+rnd()*.07,gold=rnd()<.03;
-    pushLeaf(p,ax,1.05+rnd()*.7,c,hsl2rgb(gold?50+rnd()*8:hue0+rnd()*14-top*14+bot*18,sat+.1*top,light));}
-  });}
- const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(leafV.P,3));lg.setAttribute('normal',new T.Float32BufferAttribute(leafV.N,3));lg.setAttribute('uv',new T.Float32BufferAttribute(leafV.U,2));lg.setAttribute('color',new T.Float32BufferAttribute(leafV.C,3));lg.setIndex(leafV.I);lg.computeBoundingSphere();
- const leaves=new T.Mesh(lg,AB.leafMat);leaves.name='Folhas da árvore gigante';leaves.castShadow=false;leaves.receiveShadow=true;root.add(leaves);
- mossy(branchM,1.25);{const bm=build(branchM,barkM,'Galhos da árvore gigante',true);root.add(bm);ink(bm,.05,T.FrontSide);}
+ /* ---------- Copa (site v111): domo largo em camadas ----------
+    - Galhos: mestres que saem em leque do alto do tronco, abrem em curva e se dividem até o miolo da folhagem; quatro galhos
+      baixos quase nus, tortos, saem dos lados.
+    - Folhagem: ~300 tufos (cúpulas achatadas) empilhados no domo, na saia que pende da beira e no forro de baixo. Cada tufo tem um
+      miolo escuro fechado (não se vê o céu através) e, por cima, ramos com dezenas de folhas desenhadas uma a uma.
+    - De longe o recorte das folhas não afina (a transparência é compensada pela distância); o vento move os ramos. */
+ const branchM=Mesher(),V3=(x,y,z)=>new T.Vector3(x,y,z),loTop=lean(TH),CX=loTop.x,CZ=loTop.z,RC=57;
+ const raioC=a=>RC*(1+.07*Math.sin(a*3+.6)+.05*Math.sin(a*5+2.1)+.03*Math.sin(a*8+4));
+ const topoC=(r,a)=>{const u=Math.min(1,r/raioC(a));return 36+30*Math.pow(1-Math.pow(u,2.0),.8)+2.6*Math.sin(a*4+r*.16)*u*(1-u)*2;};
+ const forroC=(r,a)=>{const u=Math.min(1,r/raioC(a));return 45-3*u-9*Math.pow(u,4)+1.5*Math.sin(a*6+r*.2);};
+ // galho de p até alvo: sai na direção d0 e chega por cima, com nós e curvas; devolve os pontos
+ function galho(p,d0,alvo,r0,r1,lados,torto){const L=p.distanceTo(alvo),n=Math.max(6,Math.round(L/2.6)),c1=p.clone().addScaledVector(d0,L*.42),c2=alvo.clone().lerp(p,.3);c2.y-=L*.06;const pts=[],rad=[],f1=rnd()*6,f2=rnd()*6,k=torto*L*.03;
+  for(let i=0;i<=n;i++){const t=i/n,q=1-t,v=p.clone().multiplyScalar(q*q*q).addScaledVector(c1,3*q*q*t).addScaledVector(c2,3*q*t*t).addScaledVector(alvo,t*t*t),w=Math.sin(PI*t);
+   v.x+=w*k*(Math.sin(t*9+f1)+.6*Math.sin(t*19+f2));v.z+=w*k*(Math.cos(t*8+f2)+.6*Math.sin(t*17+f1));v.y+=w*k*.8*Math.sin(t*11+f1+f2);pts.push(v);rad.push((r0+(r1-r0)*Math.pow(t,.8))*(1+.07*Math.sin(i*2.3+f1)));}
+  const tn=.86+rnd()*.16;tube(branchM,pts,rad,lados,3.4,[tn,tn*.97,tn*.94]);return {pts,rad,n};}
+ const dirEm=(g,i)=>V3().subVectors(g.pts[Math.min(g.n,i+1)],g.pts[Math.max(0,i-1)]).normalize();
+ const noDomo=(r,a,k)=>V3(CX+Math.sin(a)*r,forroC(r,a)+(topoC(r,a)-forroC(r,a))*k,CZ+Math.cos(a)*r);
+ function divide(g,a,r,nivel){const nf=nivel===1?5:3;for(let k=0;k<nf;k++){const t=.3+.62*(k+rnd()*.5)/nf,i=Math.min(g.n-1,Math.max(1,Math.round(t*g.n))),q=g.pts[i],lado=(k%2?1:-1),da=lado*(nivel===1?.2+rnd()*.26:.09+rnd()*.13),rr=Math.min(raioC(a+da)*.93,r*(nivel===1?.62+.5*t+rnd()*.12:.86+rnd()*.3)),alvo=noDomo(rr,a+da,.12+rnd()*.36);
+   if(alvo.distanceTo(q)<4)continue;const d=dirEm(g,i).add(V3((rnd()-.5)*.8,.25+rnd()*.35,(rnd()-.5)*.8)).normalize(),r0=g.rad[i]*(nivel===1?.6:.55);const h=galho(q,d,alvo,r0,nivel===1?.2:.07,nivel===1?7:5,1.1);if(nivel===1)divide(h,a+da,rr,2);}}
+ {const NM=15;for(let i=0;i<NM;i++){const a=(i+rnd()*.5)/NM*TAU,alto=i%3,y0=[26,30,33][alto]+rnd()*1.5,e=[.42,.75,1.02][alto],lo=lean(y0),rr=Math.max(rOut(y0,a)*.7,RIN+2.0+Math.hypot(lo.x,lo.z)*.5),p=V3(Math.sin(a)*rr+lo.x,y0,Math.cos(a)*rr+lo.z),r=raioC(a)*[.84,.66,.42][alto]*(.92+rnd()*.14);
+   const g=galho(p,V3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)),noDomo(r,a+(rnd()-.5)*.2,[.2,.36,.5][alto]),[2.7,2.3,2.0][alto],.42,11,1.25);divide(g,a,r,1);}
+  for(let i=0;i<5;i++){const a=i/5*TAU+.5,g=galho(V3(CX+Math.sin(a)*5.4,TH-.8,CZ+Math.cos(a)*5.4),V3(-Math.sin(a)*.12,1,-Math.cos(a)*.12).normalize(),noDomo(7+rnd()*10,a,.6),1.9,.4,9,1.3);divide(g,a,14,1);}
+  // galhos baixos e nus, com pontas quebradas
+  for(const [a,y0,L] of [[PI/2+.15,21,34],[-PI/2-.1,22.5,36],[PI*.8,18.5,25],[-PI*.72,24,29]]){const lo=lean(y0),rr=rOut(y0,a)*.72,p=V3(Math.sin(a)*rr+lo.x,y0,Math.cos(a)*rr+lo.z),al=V3(p.x+Math.sin(a)*L,y0+3.5+rnd()*3,p.z+Math.cos(a)*L),g=galho(p,V3(Math.sin(a),.02,Math.cos(a)).normalize(),al,1.55,.13,8,2.1);
+   for(let k=0;k<6;k++){const i=Math.round(g.n*(.38+k*.1)),q=g.pts[i],l=3+rnd()*5,da=(k%2?1:-1)*(.5+rnd()*.5);galho(q,dirEm(g,i),V3(q.x+Math.sin(a+da)*l,q.y+(rnd()-.35)*4,q.z+Math.cos(a+da)*l),g.rad[i]*.62,.05,5,2.2);}}}
+
+ /* folhas: atlas 2×2 de ramos, cada folha desenhada (recorte, nervura, luz de um lado) */
+ const FT=(()=>{const S=1024,H2=S/2,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true});
+  const fol=(x,y,an,l,tom)=>{g.save();g.translate(x,y);g.rotate(an);const w=l*.34,cam=()=>{g.beginPath();g.moveTo(0,0);g.bezierCurveTo(w*.9,-l*.12,w*1.15,-l*.38,w*.62,-l*.5);g.quadraticCurveTo(w*.95,-l*.62,w*.42,-l*.76);g.quadraticCurveTo(w*.3,-l*.9,0,-l);g.quadraticCurveTo(-w*.3,-l*.9,-w*.42,-l*.76);g.quadraticCurveTo(-w*.95,-l*.62,-w*.62,-l*.5);g.bezierCurveTo(-w*1.15,-l*.38,-w*.9,-l*.12,0,0);};
+   const q=g.createLinearGradient(-w,0,w,-l);q.addColorStop(0,`hsl(${108-tom*24},56%,${17+tom*30}%)`);q.addColorStop(1,`hsl(${94-tom*24},64%,${32+tom*40}%)`);cam();g.fillStyle=q;g.fill();g.save();g.clip();g.fillStyle='rgba(14,50,30,.3)';g.fillRect(-w*1.3,-l,w*1.3,l);g.strokeStyle='rgba(236,250,176,.5)';g.lineWidth=Math.max(1,l*.03);g.beginPath();g.moveTo(0,0);g.lineTo(0,-l);for(const k of [.3,.5,.7]){g.moveTo(0,-l*(k-.12));g.lineTo(w*.8,-l*k);g.moveTo(0,-l*(k-.12));g.lineTo(-w*.8,-l*k);}g.stroke();g.restore();g.restore();};
+  for(let k=0;k<4;k++){g.save();g.translate((k%2)*H2,(k>>1)*H2);g.beginPath();g.rect(3,3,H2-6,H2-6);g.clip();const cx=H2/2,cy=H2*.55,L=[];for(let i=0;i<88;i++){const u=Math.sqrt((i+.5)/88),a=i*2.39996+k,r=u*H2*(.36+.05*Math.sin(a*3+k));L.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*.92,a,u]);}L.reverse();
+   g.strokeStyle='#5a4a2c';g.lineWidth=4;for(let i=0;i<9;i++){const a=i/9*TAU+k;g.beginPath();g.moveTo(cx,cy);g.quadraticCurveTo(cx+Math.cos(a+.3)*60,cy+Math.sin(a+.3)*60,cx+Math.cos(a)*H2*.34,cy+Math.sin(a)*H2*.32);g.stroke();}
+   for(const [x,y,a,u] of L)fol(x,y,a+PI/2+(rnd()-.5)*1.0,54+rnd()*26-(1-u)*8,.25+.6*rnd()*(.6+.4*(1-u))+(y<cy?.14:0));g.restore();}
+  const d=g.getImageData(0,0,S,S).data,o=new Uint8Array(S*S*4);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=(y*S+x)*4,j=((S-1-y)*S+x)*4,A=d[i+3];if(A>10){o[j]=d[i];o[j+1]=d[i+1];o[j+2]=d[i+2];}else{o[j]=86;o[j+1]=138;o[j+2]=52;}o[j+3]=A;}
+  const t=new T.DataTexture(o,S,S,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;})();
+ const uT={value:0},leafM=new T.MeshStandardMaterial({name:'leaf árvore gigante',map:FT,alphaTest:.5,side:T.DoubleSide,vertexColors:true,roughness:1});
+ leafM.onBeforeCompile=sh=>{sh.uniforms.uTG=uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTG;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  {float gw=sin(uTG*.9+position.x*.09+position.z*.07)+.5*sin(uTG*2.1+position.x*.31-position.y*.23);float gk=sin(uTG*3.4+position.x*1.7+position.y*1.3+position.z*1.1);transformed+=vec3(.22*gw+.07*gk,.10*gk,.16*gw-.06*gk);}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',`{vec2 gx=dFdx(vMapUv*1024.),gy=dFdy(vMapUv*1024.);diffuseColor.a*=1.+.17*max(0.,.5*log2(max(max(dot(gx,gx),dot(gy,gy)),1e-6)));}
+#include <alphatest_fragment>`).replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'));};
+ leafM.customProgramCacheKey=()=>'folha-gigante-1';if(window.arcanoPaintLeaf)window.arcanoPaintLeaf(leafM);
+ const L={P:[],N:[],U:[],C:[],I:[]},corM=Mesher();let nRamos=0;
+ const cor=(y,sh,h0)=>{const t=Math.max(0,Math.min(1,(y-28)/46));return hsl2rgb(h0-t*14-sh*12+(1-sh)*26,.44+.2*sh,.15+.34*sh+.15*t*sh);};
+ // ramo: cartão de s metros em c, deitado sobre a superfície de normal n (ax = para onde as pontas apontam)
+ function ramo(c,n,ax,s,co,nb){const w=V3().crossVectors(ax,n).normalize(),v=L.P.length/3,q=nRamos++%4,u0=(q%2)*.5,v0=(q>>1)*.5;for(const [x,y] of [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){L.P.push(c.x+(w.x*x+ax.x*y)*s,c.y+(w.y*x+ax.y*y)*s,c.z+(w.z*x+ax.z*y)*s);L.N.push(nb.x,nb.y,nb.z);L.C.push(co[0],co[1],co[2]);L.U.push(u0+.004+(x+.5)*.492,v0+.004+(y+.5)*.492);}L.I.push(v,v+1,v+2,v,v+2,v+3);}
+ function tufo(c,rx,ry,h0,saia,claro,baixo){const n=Math.round(rx*rx*(baixo?2.1:1.65)+14),ce=V3(CX,34,CZ),nd=V3().subVectors(c,ce).normalize();
+  // miolo fechado, um pouco menor que o tufo
+  {const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,b=corM.n,f=rnd()*9;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8*(1+.13*Math.sin(x*4+f)*Math.cos(z*4+f)+.08*Math.sin(y*7+f)),Y=y<0?y*.62:y;corM.P.push(c.x+x*rx*k,c.y+Y*ry*k,c.z+z*rx*k);const m=V3(x*.7+nd.x*.5,y*.8+nd.y*.5,z*.7+nd.z*.5).normalize();corM.N.push(m.x,m.y,m.z);corM.U.push((c.x+x*rx*k)/9+y*.2,(c.z+z*rx*k)/9+y*ry*.09);const q=cor(c.y+Y*ry,.12+.34*Math.max(0,y)*claro,h0+8);corM.C.push(q[0]*.9,q[1]*.9,q[2]*.9);corM.I.push(b+i);}corM.n+=p.count;}
+  for(let i=0;i<n;i++){const u=baixo?.25-1.23*(i+.5)/n:1-1.62*(i+.5)/n,a=i*2.39996+h0,r=Math.sqrt(Math.max(0,1-u*u)),d=V3(Math.cos(a)*r,u,Math.sin(a)*r),k=.86+rnd()*.24,p=V3(c.x+d.x*rx*k,c.y+(d.y<0?d.y*.66:d.y)*ry*k,c.z+d.z*rx*k),nn=V3(d.x/rx,d.y/ry,d.z/rx).normalize();
+   const ax=V3(nn.x*.6+(rnd()-.5)*.5,-1+(rnd()-.5)*.5,nn.z*.6+(rnd()-.5)*.5).normalize(),q=ax.clone().addScaledVector(nn,-ax.dot(nn)*.62).normalize(),nq=nn.clone().add(V3((rnd()-.5)*.7,(rnd()-.5)*.5,(rnd()-.5)*.7)).normalize();
+   const nb=V3(d.x*.8+nd.x*.45+nq.x*.45,d.y*.95+nd.y*.3+nq.y*.4,d.z*.8+nd.z*.45+nq.z*.45).normalize(),sh=Math.max(.05,Math.min(1,(baixo?.26+.3*rnd()*rnd():(.34+.7*d.y)*claro)+.16*(k-.95)*4+(rnd()-.5)*(baixo?.1:.3)));ramo(p,nq,q,2.7+rnd()*1.5,cor(p.y,sh,h0+(rnd()-.5)*10),nb);}
+  // saia: ramos compridos pendurados na borda de baixo
+  for(let i=0;i<saia;i++){const a=rnd()*TAU,r=rx*(.55+rnd()*.42),l=1+Math.floor(rnd()*3);for(let k=0;k<l;k++){const p=V3(c.x+Math.cos(a)*r,c.y-ry*.5-k*1.35,c.z+Math.sin(a)*r);ramo(p,V3(Math.cos(a+k),.1,Math.sin(a+k)).normalize(),V3((rnd()-.5)*.25,-1,(rnd()-.5)*.25).normalize(),2.5-k*.5,cor(p.y,.34*claro+.1-k*.05,h0+6),V3(Math.cos(a)*.7+nd.x*.4,.15,Math.sin(a)*.7+nd.z*.4).normalize());}}}
+ {// cobertura do domo: espiral dourada; tufos menores perto da beira, desencontrados na altura
+  const NT=168;for(let i=0;i<NT;i++){const u=Math.sqrt((i+.5)/NT)*.97,a=i*2.39996,r=raioC(a)*u,rx=(8.2-2.4*u)*(.86+rnd()*.34),y=topoC(r,a)-rx*.42+(rnd()-.5)*3.4;tufo(V3(CX+Math.sin(a)*r,y,CZ+Math.cos(a)*r),rx,rx*(.62+rnd()*.14),94+rnd()*20,3,1);}
+  // beira: saia que desce em volta
+  for(let i=0;i<58;i++){const a=(i+rnd()*.6)/58*TAU,r=raioC(a)*(.86+rnd()*.15),rx=4.8+rnd()*2.4;tufo(V3(CX+Math.sin(a)*r,forroC(r,a)-.5+(rnd()-.5)*5,CZ+Math.cos(a)*r),rx,rx*.72,98+rnd()*20,9,.86);}
+  // forro: fecha por baixo, deixando os galhos à mostra
+  for(let i=0;i<78;i++){const u=.2+.74*Math.sqrt((i+.5)/78),a=i*2.39996+1.3,r=raioC(a)*u,rx=5.4+rnd()*2.6;tufo(V3(CX+Math.sin(a)*r,forroC(r,a)+4+rnd()*4,CZ+Math.cos(a)*r),rx,rx*.55,108+rnd()*16,3,.5,true);}
+  // tufos soltos nos galhos altos do centro
+  for(let i=0;i<9;i++){const a=i*2.4,r=3+i*1.7;tufo(V3(CX+Math.sin(a)*r,topoC(r,a)+1+rnd()*2.4,CZ+Math.cos(a)*r),3.6+rnd()*1.6,3.2+rnd(),92+rnd()*12,0,1.05);}}
+ const lg=new T.BufferGeometry();for(const [n,k] of [['position',3],['normal',3],['uv',2],['color',3]])lg.setAttribute(n,new T.Float32BufferAttribute({position:L.P,normal:L.N,uv:L.U,color:L.C}[n],k));lg.setIndex(L.I);lg.computeBoundingSphere();
+ const leaves=new T.Mesh(lg,leafM);leaves.name='Folhas da árvore gigante';leaves.castShadow=false;leaves.receiveShadow=false;root.add(leaves);
+ const corMat=new T.MeshStandardMaterial({name:'leaf miolo da árvore gigante',vertexColors:true,roughness:1,map:FT});if(window.arcanoPaintLeaf)window.arcanoPaintLeaf(corMat);
+ const cores=build(corM,corMat,'Miolo da copa da árvore gigante',true);cores.castShadow=true;cores.receiveShadow=false;root.add(cores);
+ mossy(branchM,1.25);root.add(build(branchM,barkM,'Galhos da árvore gigante',true));
+ {const t0=performance.now();(function vento(t){requestAnimationFrame(vento);uT.value=((t-t0)/1000)%5000;})(t0);}
+ // clarão azul na forquilha, entre os galhos
+ {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(120,205,255,.8)');q.addColorStop(.4,'rgba(70,160,255,.28)');q.addColorStop(1,'rgba(40,110,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128);const mt=new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.42,fog:false});
+  for(const [x,y,z,s] of [[0,37,0,15],[4,36,3,9],[-4,36,-2,10],[1,42,-1,11]]){const p=new T.Sprite(mt);p.position.set(CX+x,y,CZ+z);p.scale.set(s,s*1.25,1);root.add(p);}}
 
  /* ---------- Pedras com musgo e arbustos na base (como na referência) ---------- */
  {const rockM=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true});if(AT.apply&&AT.stone)AT.apply(rockM,AT.stone({seed:71}),1.2);
@@ -287,10 +309,10 @@ function install(){
   for(let i=fireflies.gpuN||0;i<fireflies.length;i++){const f=fireflies[i];f.t+=.016;f.s.position.set(f.x+Math.sin(f.t*f.sp+f.ph)*f.ax,f.y+Math.sin(f.t*f.sp*1.3+f.ph*2)*f.ay,f.z+Math.cos(f.t*f.sp*.8+f.ph)*f.ax);f.s.material.opacity=.45+.4*Math.sin(f.t*2.2+f.ph);}
  })();
  {const glow=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,245,170,1)');gr.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new T.CanvasTexture(c);})();
-  for(let i=0;i<70;i++){const a=rnd()*TAU,r=6+rnd()*34,y=3+rnd()*48,s=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(.5,.5,1);root.add(s);
+  for(let i=0;i<70;i++){const a=rnd()*TAU,r=6+rnd()*42,y=3+rnd()*40,s=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(.5,.5,1);root.add(s);
    fireflies.push({s,x:Math.sin(a)*r,y,z:Math.cos(a)*r,ax:1+rnd()*2,ay:.6+rnd()*1.2,sp:.5+rnd()*.8,ph:rnd()*6,t:rnd()*9});}}
  window.arcanoArvoreGigante={root,base,tronco:outerMesh,fireflies,interior:{x:LG.x,z:LG.z,RIN,DOORW}};   // vaga-lumes/interior: exportação do Godot
- console.info('[Árvore gigante] pronta: '+(leafV.P.length/12|0)+' folhas');
+ console.info('[Árvore gigante] pronta: '+(nRamos)+' ramos de folhas');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
