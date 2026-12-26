@@ -160,17 +160,33 @@ function log(B,a,b,r,col,sides){const A=new T.Vector3(a[0],a[1],a[2]),d=new T.Ve
  B.add(g,facet(new T.Color(col)),new T.Matrix4().compose(A,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)));}
 function box(B,w,h,d,col,m){B.add(new T.BoxGeometry(w,h,d),facet(new T.Color(col)),m);}
 const PAL_BLUE=[[.14,.36,.86],[.38,.84,1],[.9,1,1]],PAL_PURP=[[.36,.14,.7],[.78,.46,1],[1,.9,1]];
-function crystal(B,x,y,z,dx,dy,dz,len,rad,pal){pal=pal||PAL_BLUE;
- const g1=new T.CylinderGeometry(rad,rad*.82,len*.72,6);g1.translate(0,len*.36,0);const g2=new T.ConeGeometry(rad,len*.28,6);g2.translate(0,len*.86,0);
- const d=new T.Vector3(dx,dy,dz).normalize(),m=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d),new T.Vector3(1,1,1));
- const [A,Bc,Cc]=pal;
- const col=(X,Y,Z,nx,ny,nz)=>{const t=Math.min(1,Math.max(0,((X-x)*d.x+(Y-y)*d.y+(Z-z)*d.z)/len)),f=.72+.3*hash(nx,ny,nz);
-  const u=t<.6?t/.6:(t-.6)/.4,a=t<.6?A:Bc,b=t<.6?Bc:Cc;return lin3([(a[0]+(b[0]-a[0])*u)*f,(a[1]+(b[1]-a[1])*u)*f,(a[2]+(b[2]-a[2])*u)*f]);};
- B.add(g1,col,m);B.add(g2,col,m);}
-function cluster(B,R,x,y,z,size,nx,nz,pal){
- crystal(B,x,y,z,(nx||0)*.25+(R()-.5)*.2,1,(nz||0)*.25+(R()-.5)*.2,size,size*.18,pal);
- const n=4+Math.floor(R()*4);for(let i=0;i<n;i++){const a=R()*TAU,t=.35+R()*.5;
-  crystal(B,x+Math.cos(a)*size*.16,y,z+Math.sin(a)*size*.16,Math.cos(a)*t+(nx||0)*.3,1,Math.sin(a)*t+(nz||0)*.3,size*(.35+R()*.4),size*(.07+R()*.07),pal);}}
+/* Cristal lapidado (site v114): prisma de seis faces irregulares, ombros em alturas diferentes e ponta fora do centro.
+   Cada face tem a quina clara em volta (bisel) e um miolo com reflexo na diagonal; a cor sai funda na raiz e abre na ponta. */
+function crystal(B,x,y,z,dx,dy,dz,len,rad,pal,simples){pal=pal||PAL_BLUE;
+ const h=k=>hash(x*3.1+k*1.7,y*2.3+k,z*2.9+len*5),n=6,ps=[],cs=[],[A,Bc,Cc]=pal,lo=[],hi=[];
+ for(let i=0;i<n;i++){const a=i/n*TAU+(h(i)-.5)*.35,q=rad*(.80+.40*h(i+9));lo.push([Math.cos(a)*q*.80,0,Math.sin(a)*q*.80]);hi.push([Math.cos(a)*q,len*(.60+.17*h(i+17)),Math.sin(a)*q]);}
+ const ap=[(h(31)-.5)*rad*.75,len,(h(37)-.5)*rad*.75],mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
+ const cor=(yy,f)=>{const t=Math.min(1,Math.max(0,yy/len)),u=t<.55?t/.55:(t-.55)/.45,a=t<.55?A:Bc,b=t<.55?Bc:Cc;return [0,1,2].map(k=>(a[k]+(b[k]-a[k])*u)*f);};
+ const v=(p,f,cl)=>{const c=cor(p[1],f);ps.push(...p);cs.push(lin3(cl?c.map((q,k)=>q+(Cc[k]-q)*cl):c));};
+ const tri=(a,b,c,fa,fb,fc,cl)=>{v(a,fa,cl);v(b,fb,cl);v(c,fc,cl);};
+ for(let i=0;i<n;i++){const j=(i+1)%n,f=.58+.42*h(i+41),P=[lo[i],hi[i],hi[j],lo[j]];   // sentido que deixa a normal para fora
+  const face=(Q,fs,cl)=>{for(let k=1;k<Q.length-1;k++)tri(Q[0],Q[k],Q[k+1],fs[0],fs[k],fs[k+1],cl);};
+  if(simples){face(P,[f*.7,f*1.05,f*1.2,f*.8],0);tri(hi[i],ap,hi[j],f,f*1.25,f*1.1,.1);continue;}
+  const moldura=(Q,k,cl)=>{const m=Q.reduce((s,p)=>[s[0]+p[0]/Q.length,s[1]+p[1]/Q.length,s[2]+p[2]/Q.length],[0,0,0]),I=Q.map(p=>mix(p,m,k));for(let e=0;e<Q.length;e++){const g=(e+1)%Q.length;face([Q[e],Q[g],I[g],I[e]],[1.05,1.05,1.05,1.05],cl);}return I;};
+  const I=moldura(P,.17,.34);face(I,[f*.55,f*1.18,f*.86,f*.74],0);
+  // veio claro que atravessa o miolo da face
+  const t0=.25+.4*h(i+51),a0=mix(I[0],I[1],t0),a1=mix(I[0],I[1],t0+.09),b0=mix(I[3],I[2],t0+.22),b1=mix(I[3],I[2],t0+.27),nx=(I[1][2]-I[0][2])*(I[3][1]-I[0][1]),so=p=>[p[0]*1.012,p[1],p[2]*1.012];face([so(a0),so(a1),so(b1),so(b0)],[1.1,1.1,1.1,1.1],.22);
+  const J=moldura([hi[i],ap,hi[j]],.2,.55);tri(J[0],J[1],J[2],f*.95,f*1.3,f*1.1,.12);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));
+ const d=new T.Vector3(dx,dy,dz).normalize(),m=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d),new T.Vector3(1,1,1));let k=0;
+ B.add(g,()=>cs[k++],m);}
+// drusa: um cristal mestre, três ou quatro companheiros em leque e uma crosta de pontinhas em volta do pé
+function cluster(B,R,x,y,z,size,nx,nz,pal){const ix=(nx||0),iz=(nz||0);
+ crystal(B,x,y,z,ix*.25+(R()-.5)*.22,1,iz*.25+(R()-.5)*.22,size,size*.165,pal);
+ const n=3+Math.floor(R()*2),a0=R()*TAU;for(let i=0;i<n;i++){const a=a0+i/n*TAU+(R()-.5)*.6,t=.28+R()*.42,q=size*(.44+R()*.34);
+  crystal(B,x+Math.cos(a)*size*.17,y-size*.03,z+Math.sin(a)*size*.17,Math.cos(a)*t+ix*.3,1,Math.sin(a)*t+iz*.3,q,q*(.13+R()*.06),pal);}
+ const c=7+Math.floor(R()*5);for(let i=0;i<c;i++){const a=i/c*TAU+R()*.5,t=.6+R()*.8,q=size*(.13+R()*.17),d=size*(.22+R()*.16);
+  crystal(B,x+Math.cos(a)*d,y-size*.03,z+Math.sin(a)*d,Math.cos(a)*t+ix*.4,1,Math.sin(a)*t+iz*.4,q,q*(.19+R()*.1),pal,true);}}
 function lantern(Bf,Bg,x,y,z,s){
  const ir='#2a2422';Bf.add(new T.TorusGeometry(.05*s,.012*s,4,8),ir,mat(x,y-.02*s,z));
  Bf.add(new T.ConeGeometry(.17*s,.14*s,6),ir,mat(x,y-.12*s,z));Bf.add(new T.CylinderGeometry(.15*s,.15*s,.03*s,6),ir,mat(x,y-.2*s,z));
@@ -511,7 +527,14 @@ function build(api,H){
  const propDayMat=shaderize(new T.MeshBasicMaterial({vertexColors:true,fog:false}),{day:dayU});
  const plantMat=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),plantDayMat=shaderize(new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),{day:dayU});
  shaderize(domeMat,{tex:RT,scale:.16,str:1});
- const crMat=new T.MeshBasicMaterial({vertexColors:true,fog:false});
+ // cristais: borda acesa, brilho que muda com o ângulo e uma névoa clara por dentro
+ const crMat=new T.MeshBasicMaterial({name:'Cristal das minas',vertexColors:true,fog:false});
+ crMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 crN;varying vec3 crV;varying vec3 crP;').replace('#include <project_vertex>','#include <project_vertex>\ncrN=normalize(normalMatrix*normal);crV=-mvPosition.xyz;crP=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 crN;varying vec3 crV;varying vec3 crP;').replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 n=normalize(crN),v=normalize(crV);float d=abs(dot(n,v)),rim=pow(1.-d,2.4);
+  vec3 q=crP*2.6+v*1.7;float w=sin(q.x*2.1+sin(q.y*1.7))*sin(q.z*2.3+q.y)*.5+.5;
+  float gl=pow(max(0.,dot(reflect(-v,n),normalize(vec3(.35,.8,.45)))),18.);
+  diffuseColor.rgb=diffuseColor.rgb*(.80+.42*w)+diffuseColor.rgb*rim*.75+(diffuseColor.rgb*.6+.4)*gl*.55;}`);};crMat.customProgramCacheKey=()=>'cristal114';
  // site v90: pedra lavrada (textura de blocos no espaço da mina); paredes/pisos dos dois lados, peças só de frente
  const RTX=ruinTex(),RO={side:RTX.side,top:RTX.top},RD=Object.assign({day:dayU},RO);
  const ruinMat=ruinize(new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),RO),ruinDayMat=ruinize(new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),RD);
@@ -666,16 +689,36 @@ function build(api,H){
   const obst=(L,lx,lz,r)=>{if(!O)return;const w=s.toW(lx,lz),y=s.g+LVF[L];O.addCircle(w.x,w.z,r,{ymin:y-4,ymax:y+4.5});};
   const cellAtL=(L,lx,lz)=>{const I=Math.floor((lx-GX0)/GC),J=Math.floor((lz-GZ0)/GC);return LY.get(I,J).find(c=>c.L===L&&!c.stair);};
   const fl0=(L,x,z)=>{const c=cellAtL(L,x,z);return c?bil(c.y,(x-x0c(c))/GC,(z-z0c(c))/GC)-LVF[L]:0;};
-  const torchP=(L,p)=>{const B=PR[L];
-   box(B,.1,.08,.34,'#2c2a2e',mat(p.x+p.nx*.12,p.y-.25,p.z+p.nz*.12,0,Math.atan2(p.nx,p.nz)));
-   log(B,[p.x+p.nx*.05,p.y-.42,p.z+p.nz*.05],[p.x+p.nx*.3,p.y+.05,p.z+p.nz*.3],.045,'#6a4a2a',5);
-   log(B,[p.x+p.nx*.29,p.y,p.z+p.nz*.29],[p.x+p.nx*.31,p.y+.1,p.z+p.nz*.31],.07,'#3a2a1c',6);
-   const fx=p.x+p.nx*.31,fy=p.y+.22,fz=p.z+p.nz*.31;fire(L,fx,fy-.1,fz,.5);
-   const h1=halo('#ff9a40',1.6,.75);h1.position.set(fx,fy+.02,fz);lvGroups[L].add(h1);o.flick.push(h1);
+  /* tocha de parede (site v114): espelho de ferro batido com rebites, braço em voluta, anel duplo que segura o cabo de
+     madeira enrolado em couro e cesto de ferro aberto com carvão em brasa */
+  const torchP=(L,p)=>{const B=PR[L],ry=Math.atan2(p.nx,p.nz),c=Math.cos(ry),sn=Math.sin(ry),FE='#34333b',FC='#5a5963',LT='#b98a3a',MD='#7a4f2c';
+   const pt=(a,u,o)=>[p.x+a*c+o*sn,p.y+u,p.z-a*sn+o*c],M4=(a,u,o,rx,rz,sx,sy,sz)=>mat(...pt(a,u,o),0,ry,0).multiply(mat(0,0,0,rx||0,0,rz||0,sx,sy,sz));
+   // espelho: losango comprido, borda e rebites
+   {const sh=new T.Shape();[[0,.40],[.075,.24],[.055,.02],[.095,-.10],[.055,-.22],[.07,-.36],[0,-.52],[-.07,-.36],[-.055,-.22],[-.095,-.10],[-.055,.02],[-.075,.24]].forEach((q,i)=>i?sh.lineTo(...q):sh.moveTo(...q));
+    B.add(new T.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1}),facet(new T.Color(FE)),M4(0,-.12,.0));}
+   for(const u of [.14,-.02,-.22,-.44])B.add(new T.SphereGeometry(.017,6,4),facet(new T.Color(u===-.22?LT:FC)),M4(0,u,.045));
+   // braço em S com voluta e o anel duplo
+   {const cam=[[0,-.36,.03],[0,-.40,.12],[0,-.33,.21],[0,-.22,.235],[0,-.14,.20],[0,-.16,.155],[0,-.205,.165]];for(let i=0;i<cam.length-1;i++)log(B,pt(...cam[i]),pt(...cam[i+1]),.017-.0014*i,FC,5);
+    log(B,pt(0,-.10,.02),pt(0,-.10,.23),.016,FC,5);log(B,pt(0,-.30,.02),pt(0,-.30,.21),.014,FC,5);}
+   const eu=[0,-.50,.215],et=[0,.02,.30],lerpE=t=>pt(0,eu[1]+(et[1]-eu[1])*t,eu[2]+(et[2]-eu[2])*t),inc=Math.atan2(et[2]-eu[2],et[1]-eu[1]);
+   const no=(g,t,col)=>{const q=lerpE(t);B.add(g,facet(new T.Color(col)),mat(q[0],q[1],q[2],0,ry,0).multiply(mat(0,0,0,inc,0,0)));};
+   no(new T.TorusGeometry(.052,.011,5,12).rotateX(PI/2),.38,FC);no(new T.TorusGeometry(.056,.011,5,12).rotateX(PI/2),.76,FC);
+   no(new T.CylinderGeometry(.040,.030,Math.hypot(et[1]-eu[1],et[2]-eu[2]),8),.5,MD);
+   no(new T.CylinderGeometry(.014,.004,.09,6),-.07,LT);no(new T.SphereGeometry(.034,8,6),-.005,LT);
+   for(let k=0;k<5;k++)no(new T.TorusGeometry(.0385,.0085,4,10).rotateX(PI/2-.22),.47+k*.045,k%2?'#4b2e1c':'#5d3a24');
+   // cesto: prato, seis hastes que abrem e fecham, dois aros e a coroa de pontas
+   const o0=.31,py=.05;B.add(new T.CylinderGeometry(.075,.045,.05,10),facet(new T.Color(FE)),M4(0,py,o0));
+   for(let k=0;k<6;k++){const a=k/6*TAU,w=(rr,u)=>pt(Math.cos(a)*rr,py+u,o0+Math.sin(a)*rr);log(B,w(.07,.0),w(.118,.085),.0095,FC,4);log(B,w(.118,.085),w(.112,.17),.009,FC,4);log(B,w(.112,.17),w(.150,.235),.0085,FC,4);B.add(new T.ConeGeometry(.014,.05,5),facet(new T.Color(LT)),mat(...w(.157,.255)));}
+   for(const [rr,u] of [[.119,.085],[.114,.165]])B.add(new T.TorusGeometry(rr,.0095,5,16).rotateX(PI/2),facet(new T.Color(FE)),M4(0,py+u,o0));
+   for(let k=0;k<7;k++){const a=k*2.4,rr=k?.055:0;PC[L].add(new T.IcosahedronGeometry(.036+.012*(k%3)/2,0),(X,Y,Z,nx,ny,nz)=>{const q=hash(nx*3,ny*3,nz*3);return q>.45?[1,.36+.3*q,.06]:[.16,.05,.03];},M4(Math.cos(a)*rr,py+.075+.012*(k%2),o0+Math.sin(a)*rr));}
+   const [fx,fy,fz]=pt(0,.22,o0);fire(L,fx,fy-.10,fz,.62);
+   const h1=halo('#ff9a40',1.5,.55);h1.position.set(fx,fy+.06,fz);lvGroups[L].add(h1);o.flick.push(h1);
    addLight(L,fx,fy,fz,[1,.58,.26],1.25,.26);};
   const torch=(L,w,h)=>torchP(L,wallPt(w.c,w.sd,.5,h||2.05,.06));
   const fires=o.fires=[];
-  const fire=(L,x,y,z,sz)=>{const g=new T.Group();g.position.set(x,y,z);lvGroups[L].add(g);const sp=[];
+  const fire=(L,x,y,z,sz)=>{const OB=window.arcanoObjetos;
+   if(OB&&OB.fogo){const w=s.toW(x,z);OB.fogo(scene,w.x,s.g+y,w.z,.62*sz);fires.push({g:lvGroups[L],sp:[],x,y,z,sz,L});return;}   // v114: a mesma chama desenhada das fogueiras
+   const g=new T.Group();g.position.set(x,y,z);lvGroups[L].add(g);const sp=[];
    for(const [w,h,op,dx] of [[.62,1.25,.85,0],[.42,.95,.95,.06],[.3,.7,1,-.05]]){const m=new T.Sprite(new T.SpriteMaterial({map:FIRE,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false,fog:false}));
     m.center.set(.5,.06);m.position.x=dx*sz;g.add(m);sp.push({m,w:w*sz,h:h*sz,ph:R()*TAU,dx:dx*sz});}
    fires.push({g,sp,x,y,z,sz,L});};
@@ -703,6 +746,19 @@ function build(api,H){
    else if(!c.nb[2]&&!c.nb[3]&&(c.nb[0]||c.nb[1])&&c.I%2===0){fr(L,wallPt(c,2,.5,0,.1),wallPt(c,3,.5,0,.1));if(lamp&&R()<.3)hangLamp(L,x0c(c)+1,c.y[0]+c.ceil-.15,z0c(c)+1);}}
   // uma tocha no patamar de cada escadaria
   {const done=new Set();for(const c of LY.all)if(c.stair&&Math.abs(c.y[0]-c.y[2])<.01&&!c.nb[2]&&!done.has(c.L)){done.add(c.L);torch(c.L,{c,sd:2},2.0);}}
+  /* espinha entre os dois lances (site v114): antes a divisória era só um plano sem espessura, desenhado duas vezes no mesmo
+     lugar (piscava em listras), com as beiradas dos degraus e dos arcos aparecendo na esquina. Agora é uma parede grossa que
+     acompanha a descida e termina num pilar no patamar; e cada lance ganha uma tocha. */
+  for(const c of LY.all){if(!c.stair||Math.abs(c.y[0]-c.y[2])>.01||c.nb[2])continue;const d=LY.get(c.I+1,c.J).find(q=>q.stair&&q.L===c.L&&Math.abs(q.y[0]-c.y[0])<.01);if(!d)continue;
+   const L=c.L,X=x0c(d),z0=z0c(c)+GC,lan=[c,d].map(q=>[1,2,3,4].map(k=>LY.get(q.I,c.J+k).find(w=>w.stair&&w.L===L&&Math.abs(w.y[0]-w.y[2])>.01)).filter(Boolean));if(lan[0].length<4||lan[1].length<4)continue;
+   const sobe=lan[0][3].y[2]>lan[1][3].y[2]?0:1,U=lan[sobe],W=lan[1-sobe],yU=k=>k?U[k-1].y[2]:U[0].y[0],yW=k=>k?W[k-1].y[2]:W[0].y[0],e=.23,cor=facet(new T.Color(stone(.82))),z1=z0+4*GC-.02;
+   for(let k=0;k<4;k++){const za=z0+k*GC,zb=k===3?z1:za+GC,A0=yW(k)-.6,A1=yU(k)+3.05,B0=yW(k+1)-.6,B1=yU(k+1)+3.05,q=[],P=(x,y,z)=>q.push(x,y,z);
+    for(const s2 of [-1,1]){const x=X+s2*e,f=[[x,A0,za],[x,A1,za],[x,B1,zb],[x,B0,zb]];for(const i of s2>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])P(...f[i]);}
+    if(k===3)for(const i of [0,1,2,0,2,3])P(...[[X-e,B0,zb],[X+e,B0,zb],[X+e,B1,zb],[X-e,B1,zb]][i]);
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(q,3));PRu[L].add(g,cor);}
+   const yp=c.y[0],zp=z0+.02;box(PRu[L],.80,3.1,.74,stone(.86),mat(X,yp+1.55,zp));box(PRu[L],.98,.34,.92,stone(.74),mat(X,yp+.17,zp));box(PRu[L],.90,.10,.84,stone(.94),mat(X,yp+.39,zp));box(PRu[L],.96,.24,.90,stone(.76),mat(X,yp+2.86,zp));box(PRu[L],.88,.08,.82,stone(.95),mat(X,yp+2.70,zp));
+   {const p=s.toW(X,zp);if(O)O.addCircle(p.x,p.z,.42,{ymin:s.g+yp-1,ymax:s.g+yp+2.6});}
+   for(const [fl,i] of [[lan[0],0],[lan[1],1]])for(const k of [1,3])torch(L,{c:fl[k],sd:i},1.95);}
   // túnel de entrada (2 células de largura)
   for(const c of cellsL(0)){if(c.room!=='entrada'||c.J%2!==1||c.nb[0]||!c.nb[1])continue;const d=c.nb[1];
    frame(0,wallPt(c,0,.5,0,.1),wallPt(d,1,.5,0,.1));if(c.J%4===1)hangLamp(0,x0c(c)+GC+.9,TH-.1,z0c(c)+1);}
@@ -710,7 +766,8 @@ function build(api,H){
   for(const c of LY.all){if(c.kind!=='stair')continue;const x0=x0c(c),z0=z0c(c),B=PR[c.L];if(Math.abs(c.y[0]-c.y[2])<.01)continue;
    const eL=LY.get(c.I-1,c.J).some(q=>q.stair)?.02:.45,eR=LY.get(c.I+1,c.J).some(q=>q.stair)?.02:.45;
    for(let k=0;k<4;k++){const v0=k/4,v1=(k+1)/4,ya=bil(c.y,.5,v0),yb=bil(c.y,.5,v1),top=Math.max(ya,yb),bot=Math.min(ya,yb)-.4;
-    box(B,GC+eL+eR,top-bot,.5,R()<.5?'#77716a':'#6c6862',mat(x0+GC/2+(eR-eL)/2,(top+bot)/2,z0+(v0+v1)/2*GC));}}
+const zc=z0+(v0+v1)/2*GC,xc=x0+GC/2+(eR-eL)/2,desce=yb<ya?1:-1;R();
+    box(PRu[c.L],GC+eL+eR,top-bot-.07,.5,stone(k%2?.80:.86),mat(xc,(top-.07+bot)/2,zc));box(PRu[c.L],GC+eL+eR,.07,.56,stone(1.02),mat(xc,top-.035,zc+desce*.03));}}
   // escoramento de madeira nas paredes
   const crib=(L,w)=>{const a=wallPt(w.c,w.sd,0,0,.18),b=wallPt(w.c,w.sd,1,0,.18),B=PR[L],ht=Math.min(3.4,w.c.ceil-.2);obst(L,a.x,a.z,.2);obst(L,b.x,b.z,.2);
    log(B,[a.x,a.fl-.1,a.z],[a.x,a.fl+ht,a.z],.14,WD);log(B,[b.x,b.fl-.1,b.z],[b.x,b.fl+ht,b.z],.14,WD);
@@ -770,8 +827,12 @@ function build(api,H){
    const q={type:'chest',site:s,L,x,y:y+.4,z,label:'Abrir o baú',open:false,t:0,loot:lt,act(){if(q.open)return;q.open=true;q.t=0;
      const items=q.loot.map(f=>f());(window.arcanoInventario=window.arcanoInventario||[]).push(...items);
      getUI().show('✨ <b>Baú aberto!</b><br>'+items.map(i=>'+ '+i).join('<br>'));}};
+   const md=window.arcanoBauModelo&&window.arcanoBauModelo(L>1?2:1);
    const bk=(X,Y,Z,nx,ny,nz)=>bakeFn(L)(X*Math.cos(ry)+Z*Math.sin(ry)+x,Y+y,-X*Math.sin(ry)+Z*Math.cos(ry)+z,nx,ny,nz);
-   pendingBakes.push(()=>{g.add(new T.Mesh(B.build(bk),inMat));const piv=new T.Group();piv.position.set(0,.5,-.31);piv.add(new T.Mesh(Lid.build(bk),inMat));g.add(piv);q.lid=piv;});
+   if(md)pendingBakes.push(()=>{   // v114: os mesmos baús novos do resto do mundo, com a luz da sala gravada na cor
+     const assa=(g0,px,py,pz)=>{const p=g0.attributes.position,n=g0.attributes.normal,c=g0.attributes.color;for(let i=0;i<p.count;i++){const q=bk(p.getX(i)+px,p.getY(i)+py,p.getZ(i)+pz,n.getX(i),n.getY(i),n.getZ(i));c.setXYZ(i,Math.min(1.2,c.getX(i)*(q[0]*1.15+.05)),Math.min(1.2,c.getY(i)*(q[1]*1.15+.05)),Math.min(1.2,c.getZ(i)*(q[2]*1.15+.05)));}return new T.Mesh(g0,inMat);};
+     const cx=new T.Group();cx.scale.setScalar(1.12);g.add(cx);cx.add(assa(md.corpo,0,0,0));const piv=new T.Group();piv.position.set(...md.eixo);piv.add(assa(md.tampa,...md.eixo));cx.add(piv);cx.traverse(o=>{o.name='Baú da mina';o.userData.semCongelar=true;});q.lid=piv;});
+   else pendingBakes.push(()=>{g.add(new T.Mesh(B.build(bk),inMat));const piv=new T.Group();piv.position.set(0,.5,-.31);piv.add(new T.Mesh(Lid.build(bk),inMat));g.add(piv);q.lid=piv;});
    q.glow=halo('#ffd060',2.4,0);q.glow.position.set(0,.8,0);q.glow.visible=false;g.add(q.glow);   // v88: só aparece ao abrir (opacidade 0 também gastava um desenho)
    inter.push(q);obst(L,x,z,.62);return q;};
   const gold=(L,x,z,n)=>{const y=LVF[L]+fl0(L,x,z);for(let k=0;k<n;k++){const a=R()*TAU,r=R()*.6;PC[L].add(new T.CylinderGeometry(.07,.07,.02,8),(X,Y,Z)=>lin3([1,.78+.1*hash(X,Y,Z),.25]),mat(x+Math.cos(a)*r,y+.02+R()*.12*(1-r),z+Math.sin(a)*r,(R()-.5)*.6,0,(R()-.5)*.6));}addLight(L,x,y+.4,z,[1,.8,.3],.5,.4);};
@@ -1042,7 +1103,7 @@ function build(api,H){
   // brilhos subindo do cristal do salão
   {const NS=mobile?20:40,sp=new Float32Array(NS*3),seeds=[];for(let i=0;i<NS;i++)seeds.push([R()*TAU,.4+R()*2,R()*4,.15+R()*.3]);
    const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));
-   const pts=new T.Points(sg,new T.PointsMaterial({color:'#aef0ff',size:.09,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));pts.frustumCulled=false;lvGroups[0].add(pts);
+   const pts=new T.Points(sg,new T.PointsMaterial({map:haloTex,color:'#aef0ff',size:.12,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));pts.frustumCulled=false;lvGroups[0].add(pts);
    o.sparks.push({pts,sp,seeds,NS,x:o.crys.x,z:o.crys.z,y:.6});}
   // feixes de sol entrando pela boca (intensidade vem da luz de fora)
   {const c=document.createElement('canvas');c.width=32;c.height=128;const g=c.getContext('2d'),gr=g.createLinearGradient(0,128,0,0);
@@ -1160,7 +1221,7 @@ function build(api,H){
    if(o.fires){for(let k=o.fires.gpuN||0;k<o.fires.length;k++){const f=o.fires[k];for(const q of f.sp){const a=Math.sin(t*11+q.ph),b=Math.sin(t*23+q.ph*1.7),c=Math.sin(t*7+q.ph*.5);
       q.m.scale.set(q.w*(1+.1*b),q.h*(1+.18*a+.1*b),1);q.m.position.x=q.dx+.04*c*f.sz;q.m.material.rotation=.08*c;}}
     if(!o.embers&&o.fires.length){const n=o.fires.length*6,P=new Float32Array(n*3),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));
-     const pts=new T.Points(g,new T.PointsMaterial({color:'#ffb347',size:.06,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,fog:false}));pts.frustumCulled=false;o.root.add(pts);
+     const pts=new T.Points(g,new T.PointsMaterial({map:haloTex,color:'#ffb347',size:.085,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,fog:false}));pts.frustumCulled=false;o.root.add(pts);
      o.embers={pts,P,seeds:Array.from({length:n},(_,i)=>[i%o.fires.length,Math.random(),Math.random()*TAU,.5+Math.random()*.6])};}
     if(o.embers&&!o.embers.gpu&&FX)o.embers.gpu=FX.brasasMina(o.embers.pts,o.embers.seeds,o.fires);
     if(o.embers&&!o.embers.gpu){const E=o.embers;for(let i=0;i<E.seeds.length;i++){const q=E.seeds[i],f=o.fires[q[0]],u=(t*q[3]*.6+q[1])%1;

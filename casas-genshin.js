@@ -197,7 +197,7 @@ function furnish(B,R,W,D,floors,fh,Y0,sx,X){
    const portas=f===0?[{x:0,w:1.7}]:(X.bay?[{x:0,w:(X.Wc||4.6)-.4}]:[]);
    const lados=[];if(f===0&&X.innerDoor)lados.push({lado:X.annexSide,z:X.innerDoor.hz,w:1.2});
    // escada do lado sx: sem estante e prateleira desse lado; térreo é sala de estar (armário no lugar da cama)
-   const cm=[];AM.sala(f?B.xg1:g,{iw,id,y,top,s:-sx,portas,lados,v:v+f,sem:{cama:f===0,estante:true,prateleira:true,lareira:f>0},colisores:f===0?cm:null});
+   const cm=[];AM.sala(f?B.xg1:g,{iw,id,y,top,s:-sx,portas,lados,v:v+f,sem:{cama:f===0&&!X.cama,estante:true,prateleira:true,lareira:f>0},colisores:f===0?cm:null});
    if(X.colls)for(const c of cm)X.colls.push({b:[c.x,c.z,c.hw,c.hd]});}
   return;}
  const top=f=>Y0+f*fh+.12;
@@ -337,7 +337,7 @@ const STYLES={
 
 /* ---------- Casa completa ---------- */
 function build(o){o=o||{};
- const S=STYLES[o.style||'mond'],M=mats(S),R=rng(o.seed||5),B=Builder();
+ const S=o.estilo||STYLES[o.style||'mond'],M=mats(S),R=rng(o.seed||5),B=Builder();
  const ctx={root:new T.Group(),list:[],cache:{}};ctx.root.name='partes móveis';HOLEBOX=[];
  const floors=o.floors||2,fh=2.9,W=o.w||9.5,D=o.d||6.4,Y0=.55,H=floors*fh,wallTop=Y0+H,TH=.3;
  const towerSide=o.tower===false||o.tower==='none'?0:(o.tower==='right'?1:-1),tower=!!towerSide,bay=o.bay!==false;
@@ -379,11 +379,15 @@ function build(o){o=o||{};
  for(let f=1;f<floors;f++){const hole={x0:sxS*(W/2-1.1)-.6,x1:sxS*(W/2-1.1)+.6,z0:-2.75,z1:.3};slab(B,'plank1',W-.55,D-.55,Y0+f*fh-.12,.24,hole);
   const y0=Y0+(f-1)*fh+.1,n=12,rise=(fh+.02)/n,run=.32;
   for(let i=0;i<n;i++)B.box('plank',1.1,(i+1)*rise,run,sxS*(W/2-1.1),y0+(i+1)*rise/2,1.3-(i+.5)*run);
-  B.box('timber',.08,1.0,3.9,sxS*(W/2-1.1)-.6,y0+1.4,-.7,0,{rx:-Math.atan2(fh,3.8)*.0});}
+  // corrimão de verdade (v114): mourões, balaústres em cada degrau e corrimão inclinado, no lugar da tábua que flutuava
+  const xr=sxS*(W/2-1.1)-sxS*.52,an=Math.atan2(rise,run),yd=z=>y0+(1.3-z)/run*rise,zb=1.3-n*run;
+  for(let i=0;i<n;i++){const z=1.3-(i+.5)*run,yb=y0+(i+1)*rise;B.box('timber',.045,.5+rise*.5,.045,xr,yb+(.5+rise*.5)/2+.06,z);}
+  for(const [z,yb] of [[1.3-.1,y0+rise],[zb+.1,y0+n*rise]])B.box('timber',.13,1.12,.13,xr,yb+.5,z);
+  B.box('timberH',.1,.1,Math.hypot(n*run,n*rise)-.1,xr,yd((1.3+zb)/2)+.86,(1.3+zb)/2,0,{rx:an});}
  // escada do térreo: só o térreo é andável — antes o personagem atravessava os degraus
  if(floors>1)colls.push({b:[sxS*(W/2-1.1),1.3-12*.32/2,.6,12*.32/2+.06]});
  slab(B,'ceil',W-.55,D-.55,wallTop-.2,.2,null);
- furnish(B,R,W,D,floors,fh,Y0,sxS,{bay,Wc,innerDoor,annexSide:annexOn?annexSide:0,colls});
+ furnish(B,R,W,D,floors,fh,Y0,sxS,{bay,Wc,innerDoor,annexSide:annexOn?annexSide:0,colls,cama:o.camaTerreo});
  // ---- telhado principal
  const Hr=o.roofH||3.9,qq=o.roofQ||1.55,sMain=D/2,roof=roofGable(B,S,W,sMain,o.ov||.95,Hr,qq,Y0+H,.32);
  // ---- baía frontal com pórtico e varanda

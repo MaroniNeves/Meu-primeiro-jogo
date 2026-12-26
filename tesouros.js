@@ -7,7 +7,7 @@
 const T=window.THREE;if(!T)return;
 const TAU=Math.PI*2,KEY='arcano.tesouros';
 // nome, nível, x, z, giro
-const LUGARES=[['Beira do Rio',0,10.83,-28.86,2.6],['Casa do Vale',0,14.8,8.19,.6],['Mina da Estrada',1,166.08,-34.95,.3],['Mina do Oeste',0,-144.77,-24.42,.9],['Mina do Leste',1,290.58,-135.23,2.2],['Mina Antiga',2,-269.33,-205.24,1.2],['Vila do Moinho',0,-262.83,-312.15,.8],['Vila dos Lenhadores',0,-176.83,-386.15,.4],['Vila Branca',1,-112.83,-483.15,.4],['Vila do Norte',1,-43.2,-549.88,1.1],['Vila das Cerejeiras',1,159.8,-455.88,1.5],['Vila dos Cogumelos',0,296.8,-274.88,1.4],['Árvore gigante',2,144.41,-464.62,-1.5],['Portão sul',0,29.83,-101.2,-.6],['Mirante',2,-171.71,-182.92,.2],['Acampamento do norte',0,-200.89,-440.74,1.9],['Acampamento da mata',0,239.69,-341.53,-2.4],['Porto dos Ventos',1,368.5,-200.59,1.7]];
+const LUGARES=[['Beira do Rio',0,10.83,-28.86,2.6],['Casa do Vale',0,11.48,8.73,-2.0],['Mina da Estrada',1,160.4,-31.5,-1.9],['Mina do Oeste',0,-140.6,-25.6,.6],['Mina do Leste',1,290.58,-135.23,2.2],['Mina Antiga',2,-269.33,-205.24,1.2],['Vila do Moinho',0,-262.83,-312.15,.8],['Vila dos Lenhadores',0,-176.83,-386.15,.4],['Vila Branca',1,-112.83,-483.15,.4],['Vila do Norte',1,-43.2,-549.88,1.1],['Vila das Cerejeiras',1,159.8,-455.88,1.5],['Vila dos Cogumelos',0,296.8,-274.88,1.4],['Árvore gigante',2,81.5,-459.2,.75],['Portão sul',0,12,-92,-1.1],['Mirante',2,-171.71,-182.92,.2],['Acampamento do norte',0,-200.89,-440.74,1.9],['Acampamento da mata',0,239.69,-341.53,-2.4],['Porto dos Ventos',1,368.5,-200.59,1.7]];
 const NIVEL=[{n:'Baú de viagem',c:10,mad:['#9c7550','#8c6744','#a9835b'],met:'#737a86',cla:'#9aa1ab',det:'#d8c08a'},{n:'Baú do lago',c:30,mad:['#2f7d88','#286f7c','#3a8b93'],met:'#b9c3cc',cla:'#e6ecef',det:'#9fe9ef'},{n:'Baú da coroa',c:60,mad:['#8d3048','#7d2840','#9b3a52'],met:'#d9a13c',cla:'#f3cf74',det:'#9ff0ea'}];
 let est={abertos:[],cristais:0};try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Array.isArray(v.abertos))est={abertos:v.abertos.filter(n=>LUGARES.some(l=>l[0]===n)),cristais:+v.cristais||0};}catch(e){}
 const grava=()=>{try{localStorage.setItem(KEY,JSON.stringify(est));}catch(e){}};
@@ -41,6 +41,8 @@ function modelo(k){const V=NIVEL[k],W=1.16,D=.74,H=.5,A=Peca(),B=Peca(),pk=()=>V
  // fecho: estrela com pedra
  B.box(.17,.2,.03,V.met,0,.0,D+.035);B.add(estrela(k?.17:.13,.05,.03),V.cla,0,.02,D+.045);B.add(new T.OctahedronGeometry(k?.05:.035,0),V.det,0,.02,D+.09,0,0,0,1.3);
  return {corpo:A.geo(),tampa:B.geo(),eixo:[0,CX,-D/2]};}
+
+window.arcanoBauModelo=k=>modelo(k);   // as minas usam os mesmos baús
 
 /* ---------- instala ---------- */
 const lista=LUGARES.map(([nome,k,x,z,ry])=>({nome,k,x,z,ry,aberto:est.abertos.includes(nome)}));

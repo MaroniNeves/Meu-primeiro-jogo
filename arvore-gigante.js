@@ -68,7 +68,7 @@ function install(){
   for(const [ba,by,bm] of BURLS){const da=angd(a,ba);r*=1+bm*Math.exp(-(da*da/.12+(y-by)*(y-by)/7));}
   const l=lean(y);return Math.max(r,RIN+Math.hypot(l.x,l.z)+1.1);};
  const rIn=(y,a)=>RIN*(1+.03*Math.sin(a*7+y*.5));
- const inDoor=(a,y,r)=>{const dx=r*angd(a,DOOR);return Math.abs(dx)<DOORW&&y<2.7+Math.sqrt(Math.max(0,DOORW*DOORW-dx*dx))*1.25;};
+ const FOLGA=.30,inDoor=(a,y,r)=>{const w=DOORW+FOLGA,dx=r*Math.sin(angd(a,DOOR));return Math.abs(angd(a,DOOR))<1.2&&Math.abs(dx)<w&&y<2.7+Math.sqrt(Math.max(0,w*w-dx*dx))*1.25;};   // o corte serrilhado da malha fica escondido dentro da espessura do túnel da porta
  const NA=LITE?120:150,rows=[];for(let y=-1.5;y<=TH+.01;y+=.5)rows.push(y);
  const outer=Mesher(),inner=Mesher();
  for(const [mesh,isInner] of [[outer,false],[inner,true]]){
@@ -100,13 +100,24 @@ function install(){
  {const fl=new T.Mesh(new T.CircleGeometry(RIN+.2,32),deckM);fl.rotation.x=-PI/2;fl.position.y=Y0-.04;fl.receiveShadow=true;root.add(fl);}
  {const tg=new T.Group();root.add(tg);const z0=RIN-.3,z1=10.9,len=z1-z0,zc=(z0+z1)/2;
   const bx=(w,h,d,m,x,y,z,ry)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y+h/2,z);b.rotation.y=ry||0;b.castShadow=true;tg.add(b);return b;};
-  for(const s of [-1,1])bx(.5,3.0,len,deckM,s*(DOORW+.25),0,zc);
-  {const m=Mesher(),pts=[],rad=[];for(let k=0;k<=16;k++){const am=PI*k/16,r=DOORW+.3;pts.push(new T.Vector3(Math.cos(am)*r,3.0+Math.sin(am)*r*1.25,z1-.15));rad.push(.34+.06*Math.sin(k*1.7));}
-   pts.unshift(new T.Vector3(DOORW+.3,-.1,z1-.15));rad.unshift(.4);pts.push(new T.Vector3(-(DOORW+.3),-.1,z1-.15));rad.push(.4);
-   tube(m,pts,rad,9,2.2,[1,.95,.85]);const am=build(m,barkM,'Arco da porta',true);tg.add(am);ink(am,.04,T.FrontSide);}
-  bx(DOORW*2+.5,.12,len,deckM,0,0,zc);
+  /* túnel da entrada (site v114): casca grossa em arco, do salão de dentro até a frente das raízes. Antes eram duas tábuas dos
+     lados e nada em cima: pelo vão se via o corte serrilhado do tronco. */
+  {const m=Mesher(),NP=30,za=3.72,zb=z1+.05,NZ=14,perf=(k,fora,z)=>{const t=k/NP,w=DOORW,al=2.7*2/(2.7*2+PI*w*1.12);let x,y,nx,ny;   // sobe reto, vira arco, desce reto
+     if(t<al/2){x=w;y=2.7*t/(al/2);nx=1;ny=0;}else if(t>1-al/2){x=-w;y=2.7*(1-t)/(al/2);nx=-1;ny=0;}else{const a=(t-al/2)/(1-al)*PI;x=Math.cos(a)*w;y=2.7+Math.sin(a)*w*1.25;nx=Math.cos(a)*1.25;ny=Math.sin(a);const l=Math.hypot(nx,ny);nx/=l;ny/=l;}
+     const e=fora?.62+.10*Math.sin(k*1.1+z*.9)+.07*Math.sin(k*2.3-z*1.7):-.05*Math.max(0,Math.sin(k*.9+z*.7));return [x+nx*e,(y<.05?-.1:y)+ny*e,nx,ny];};
+   for(const fora of [0,1]){const b=m.n;for(let j=0;j<=NZ;j++)for(let k=0;k<=NP;k++){const z=za+(zb-za)*j/NZ,[x,y,nx,ny]=perf(k,fora,z),q=fora?1:-1;m.P.push(x,y,z);m.N.push(nx*q,ny*q,0);m.U.push(z*.10+k*.004,k/NP*1.1);
+      const mu=fora?Math.max(0,Math.min(1,ny*1.2+.3*Math.sin(k*1.7+z*2))):0,c=fora?1:.62+.30*j/NZ;m.C.push(c*(1-mu*.45),c*(1-mu*.03),c*(1-mu*.55));}
+     m.n+=(NZ+1)*(NP+1);for(let j=0;j<NZ;j++)for(let k=0;k<NP;k++){const a=b+j*(NP+1)+k,c=a+1,d=a+NP+1,e=d+1;if(fora)m.I.push(a,c,d,c,e,d);else m.I.push(a,d,c,c,d,e);}}
+   for(const [z,q] of [[za,-1],[zb,1]]){const b=m.n;for(let k=0;k<=NP;k++)for(const fo of [0,1]){const [x,y]=perf(k,fo,z);m.P.push(x,y,z);m.N.push(0,0,q);m.U.push(fo*.09,k/NP*1.1);const c=q>0?1:.8;m.C.push(c,c,c);}
+     m.n+=(NP+1)*2;for(let k=0;k<NP;k++){const a=b+k*2;if(q>0)m.I.push(a,a+1,a+2,a+1,a+3,a+2);else m.I.push(a,a+2,a+1,a+1,a+2,a+3);}}
+   tg.add(build(m,barkM,'Túnel da entrada',true));}
+  {const m=Mesher();for(const q of [0,1]){const pts=[],rad=[];for(let k=-7;k<=31;k++){const t=k/24,tr=k*.55+q*PI,off=.34+.17*Math.sin(tr),zz=z1+.08+.15*Math.cos(tr),R0=DOORW+off;let x,y;if(k<0){x=R0;y=2.7*(1+k/7)-.15;}else if(k>24){x=-R0;y=2.7*(1-(k-24)/7)-.15;}else{x=Math.cos(PI*t)*R0;y=2.7+Math.sin(PI*t)*(DOORW*1.25+off);}
+     pts.push(new T.Vector3(x,y,zz));rad.push(.20+.03*Math.sin(k*1.3+q*2));}tube(m,pts,rad,8,2.2,[1,.96,.88]);}
+   const am=build(m,barkM,'Arco da porta',true);tg.add(am);ink(am,.03,T.FrontSide);}
+  bx(DOORW*2+.5,.24,len,deckM,0,.04,zc);
   for(const s of [-1,1]){const m=Mesher(),pts=[],rad=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new T.Vector3(s*(DOORW+.6+1.8*t),5.8*Math.pow(1-t,.7)+.2,10.7+.3*Math.sin(t*5)));rad.push(.55*(1-t*.6));}tube(m,pts,rad,6,3);tg.add(build(m,barkM,'Raiz da porta',true));}
  }
+ (window.arcanoNoGrass=window.arcanoNoGrass||[]).push((x,z)=>{const dx=x-LG.x,dz=z-LG.z;return dx*dx+dz*dz<30||(Math.abs(dx)<DOORW+.5&&dz>0&&dz<13);});   // nada de capim no salão, no túnel e na soleira
  for(const [a,y] of [[PI/2,11],[PI,17],[-PI/2,23],[.9,29],[-2.4,14.5],[2.3,25.5]]){
   for(const side of ['i']){const r=side==='o'?rOut(y,a)+.04:rIn(y,a)-.03,lo=side==='o'?lean(y):{x:0,z:0},e=new T.Mesh(new T.SphereGeometry(1,14,10),glowM);e.scale.set(.9,1.4,.2);e.position.set(Math.sin(a)*r+lo.x,y,Math.cos(a)*r+lo.z);e.rotation.y=a+(side==='o'?0:PI);root.add(e);if(side==='o')outerMesh.userData.glows=(outerMesh.userData.glows||[]).concat(e);}
  }
@@ -119,6 +130,9 @@ function install(){
    for(const r of [RAMP_IN,RAMP_OUT+.1]){m.P.push(Math.sin(th)*r,y-.28,Math.cos(th)*r);m.N.push(0,-1,0);m.U.push(r<3?0:1,i*dth*3.4/4);m.C.push(1,1,1);}}
   for(let i=0;i<steps;i++){const a=i*4;m.I.push(a,a+4,a+1,a+1,a+4,a+5, a+2,a+3,a+6,a+3,a+7,a+6, a,a+2,a+4,a+2,a+6,a+4, a+1,a+5,a+3,a+3,a+5,a+7);}
   root.add(build(m,deckM,'Rampa em espiral',false));
+  // testeira da rampa (v114): a beirada de dentro ficava sem luz e virava uma faixa preta
+  {const e=Mesher();for(let i=0;i<=steps;i++){const th=THS+i*dth,y=Y0+i*dth/TAU*RISE,x=Math.sin(th),z=Math.cos(th),r=RAMP_IN-.015;for(const [q,rr] of [[.03,r],[-.31,r],[.03,r+.09]]){e.P.push(x*rr,y+q,z*rr);e.N.push(-x*.9,.45,-z*.9);e.U.push(q*.5+.3,i*dth*2/9);e.C.push(1.1,1.05,1);}}
+   for(let i=0;i<steps;i++){const a=i*3;e.I.push(a,a+1,a+3,a+1,a+4,a+3,a,a+3,a+2,a+2,a+3,a+5);}root.add(build(e,barkM,'Testeira da rampa',true));}
   const rail=Mesher();let prev=null;
   for(let i=0;i<=steps;i+=3){const th=THS+i*dth,y=Y0+i*dth/TAU*RISE,x=Math.sin(th)*(RAMP_IN+.1),z=Math.cos(th)*(RAMP_IN+.1);
    tube(rail,[new T.Vector3(x,y,z),new T.Vector3(x,y+1.0,z)],[.06,.05],5,2);
@@ -232,20 +246,42 @@ function install(){
  const BR={z0:LG.ri+1,z1:LG.r+9,w:3.4},bridgeY=t=>{const a=H(LG.x,LG.z+BR.z0),b=H(LG.x,LG.z+BR.z1);return a+(b-a)*t+1.5*Math.pow(Math.sin(PI*t),.9);};
  const bridgeT=z=>(z-(LG.z+BR.z0))/(BR.z1-BR.z0);
  {const g=new T.Group();g.name='Ponte da ilha do lago';scene.add(g);
-  const len=BR.z1-BR.z0,N=Math.round(len/1.2),m=Mesher();
-  for(let i=0;i<=N;i++){const t=i/N,z=LG.z+BR.z0+len*t,y=bridgeY(t);for(const s of [-1,1]){m.P.push(LG.x+s*BR.w/2,y,z);m.N.push(0,1,0);m.U.push(s<0?0:1,t*len/2.4);m.C.push(1,1,1);}}
-  for(let i=0;i<N;i++){const a=i*2;m.I.push(a,a+1,a+2,a+1,a+3,a+2);}
-  g.add(build(m,deckM,'Tabuleiro da ponte',false));
-  const post=Mesher(),rl=Mesher();
-  for(const s of [-1,1]){let prev=null;for(let i=0;i<=N;i+=2){const t=i/N,z=LG.z+BR.z0+len*t,y=bridgeY(t),x=LG.x+s*(BR.w/2+.05);
-   tube(post,[new T.Vector3(x,y-.3,z),new T.Vector3(x,y+1.1,z)],[.1,.09],6,2);
-   if(i%6===0&&t>.08&&t<.92){tube(post,[new T.Vector3(x,H(x,z)-.3,z),new T.Vector3(x,y-.3,z)],[.22,.2],6,2);}
-   const top=new T.Vector3(x,y+1.05,z);if(prev){tube(rl,[prev.clone(),top],[.06,.06],5,2);const lo=new T.Vector3(x,y+.55,z),plo=new T.Vector3(x,bridgeY((i-2)/N)+.55,z-2.4);tube(rl,[plo,lo],[.045,.045],5,2);}prev=top;}}
-  g.add(build(post,plainBark,'Postes da ponte',false));g.add(build(rl,plainBark,'Corrimão da ponte',false));
-  for(const t of [.04,.5,.96])for(const s of [-1,1]){const z=LG.z+BR.z0+len*t,y=bridgeY(t),x=LG.x+s*(BR.w/2+.05);const lp=new T.Mesh(new T.SphereGeometry(.2,9,7),glowM);lp.position.set(x,y+1.3,z);g.add(lp);const cup=new T.Mesh(new T.CylinderGeometry(.13,.07,.1,8),plainBark);cup.position.set(x,y+1.13,z);g.add(cup);}
+  /* site v114: tábuas soltas uma a uma sobre duas vigas arqueadas, pilares cruzados em pés de pedra, mourões de tronco com
+     amarras de corda, corrimão grosso que acompanha o arco, travessas em X e lanternas de ferro penduradas em braços. */
+  const len=BR.z1-BR.z0,N=Math.round(len/1.2),OB=window.arcanoObjetos,V=(x,y,z)=>new T.Vector3(x,y,z),zt=t=>LG.z+BR.z0+len*t,incl=t=>Math.atan2(bridgeY(Math.min(1,t+.01))-bridgeY(Math.max(0,t-.01)),len*(Math.min(1,t+.01)-Math.max(0,t-.01)));
+  const junta=(m,geo,M4,uv,cor)=>{const q=geo.index?geo.toNonIndexed():geo;q.applyMatrix4(M4);const p=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv,b=m.n;for(let i=0;i<p.count;i++){m.P.push(p.getX(i),p.getY(i),p.getZ(i));m.N.push(n.getX(i),n.getY(i),n.getZ(i));const w=uv?uv(u.getX(i),u.getY(i)):[u.getX(i),u.getY(i)];m.U.push(w[0],w[1]);m.C.push(cor[0],cor[1],cor[2]);m.I.push(b+i);}m.n+=p.count;};
+  const M4=(x,y,z,rx,ry,rz)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0)),V(1,1,1));
+  const tabuaM=mk(deckT,.8,{gradientMap:TC,vertexColors:true}),madM=mk(barkP,1.2,{gradientMap:TC,vertexColors:true,color:new T.Color(1.12,.98,.84)}),cordaM=new T.MeshStandardMaterial({name:'corda da ponte',color:'#cdb384',roughness:1}),pedraM=new T.MeshStandardMaterial({name:'pedra da ponte',color:'#a39a8a',roughness:1,flatShading:true});
+  // tábuas
+  {const m=Mesher(),PL=.34,n=Math.floor(len/PL);for(let i=0;i<n;i++){const t=(i+.5)/n,w=BR.w+.34+(rnd()-.5)*.2,fx=Math.floor(rnd()*6)/6,u0=rnd(),c=.80+rnd()*.32,q=(rnd()-.5)*.05;
+    junta(m,new T.BoxGeometry(w,.09,PL*.93),M4(LG.x+(rnd()-.5)*.08,bridgeY(t)-.045+(rnd()-.5)*.018,zt(t),-incl(t),(rnd()-.5)*.022,q*.12),(u,v)=>[u0+u*1.35,fx+.012+v*.142],[c,c*.985,c*.95]);}
+   const o=build(m,tabuaM,'Tabuleiro da ponte',true);o.castShadow=false;g.add(o);}
+  const mad=Mesher(),cor=Mesher(),ped=Mesher(),MD=[1,1,1],ES=[.78,.76,.74];
+  // vigas por baixo e guia lateral
+  for(const s of [-1,1]){const p1=[],p2=[],p3=[];for(let i=0;i<=22;i++){const t=i/22,y=bridgeY(t),z=zt(t);p1.push(V(LG.x+s*(BR.w/2-.28),y-.26,z));p2.push(V(LG.x+s*(BR.w/2+.02),y+1.12+.05*Math.sin(i*1.9+s),z));p3.push(V(LG.x+s*(BR.w/2-.02),y+.05,z));}
+   tube(mad,p1,p1.map(()=>.17),7,2,ES);tube(mad,p2,p2.map((q,i)=>.088+.012*Math.sin(i*2.3+s)),7,2,MD);tube(mad,p3,p3.map(()=>.07),6,2,ES);}
+  // mourões, amarras, travessas em X
+  const NM=Math.round(len/2.55),mour=[];for(let i=0;i<=NM;i++)mour.push(i/NM);
+  mour.forEach((t,i)=>{const y=bridgeY(t),z=zt(t),alto=i%3===0?1.62:1.24;
+   junta(mad,new T.CylinderGeometry(.09,.09,BR.w+.75,7),M4(LG.x,y-.40,z,0,0,PI/2),(u,v)=>[u,v*1.6],ES);
+   for(const s of [-1,1]){const x=LG.x+s*(BR.w/2+.14);tube(mad,[V(x+s*.02,y-.55,z),V(x,y+.3,z),V(x+s*.015*Math.sin(i),y+alto,z)],[.135,.12,.105],8,2,MD);
+    junta(mad,new T.SphereGeometry(.112,8,5,0,TAU,0,PI/2),M4(x+s*.015*Math.sin(i),y+alto-.005,z),null,[1.25,1.18,1.05]);
+    for(const h of [1.02,1.09,1.16,.0,-.07])junta(cor,new T.TorusGeometry(.137,.028,5,12),M4(x,y+h,z,PI/2,0,(i%2?1:-1)*.05),null,MD);
+    if(i<NM){const t2=mour[i+1],y2=bridgeY(t2),z2=zt(t2),x2=x-s*.05;
+     tube(mad,[V(x2,y+.20,z+.08),V(x2+s*.02,(y+y2)/2+.56,(z+z2)/2),V(x2,y2+.98,z2-.08)],[.046,.04,.046],5,2,MD);tube(mad,[V(x2+s*.05,y+.98,z+.08),V(x2+s*.055,(y+y2)/2+.56,(z+z2)/2),V(x2+s*.05,y2+.20,z2-.08)],[.046,.04,.046],5,2,ES);
+     for(let k=0;k<3;k++)junta(cor,new T.TorusGeometry(.075,.017,4,9),M4(x2+s*.025,(y+y2)/2+.56,(z+z2)/2,.5*(k-1),PI/2,0),null,MD);}}});
+  // pilares na água: pernas abertas, X entre elas e pé de pedra
+  for(let i=2;i<NM-1;i+=4){const t=mour[i],y=bridgeY(t)-.5,z=zt(t),pe=[];for(const s of [-1,1]){const x0=LG.x+s*(BR.w/2-.1),x1=LG.x+s*(BR.w/2+.5),yc=H(x1,z)-.35;pe.push([x0,x1,yc]);tube(mad,[V(x1,yc,z),V((x0+x1)/2,(yc+y)/2,z),V(x0,y+.1,z)],[.24,.2,.18],8,2,ES);
+     for(let k=0;k<6;k++){const a=k/6*TAU,rr=.42+rnd()*.12,q=.2+rnd()*.14;junta(ped,new T.DodecahedronGeometry(q,0),M4(x1+Math.cos(a)*rr,yc+.38,z+Math.sin(a)*rr,rnd()*3,rnd()*3,0),null,MD);}}
+    const [A,B]=pe,hh=(q,u)=>V(q[0]+(q[1]-q[0])*(1-u),q[2]+(y-q[2])*u,z);if(y-A[2]>1.6){tube(mad,[hh(A,.3),hh(B,.88)],[.075,.075],6,2,ES);tube(mad,[hh(B,.3),hh(A,.88)],[.075,.075],6,2,ES);}}
+  g.add(build(mad,madM,'Madeirame da ponte',true));{const c=build(cor,cordaM,'Amarras da ponte',false);g.add(c);if(ped.n)g.add(build(ped,pedraM,'Pés de pedra da ponte',false));}
+  // lanternas: braço curvo que sai do mourão alto
+  {const br=Mesher(),pos=[];mour.forEach((t,i)=>{if(i%6!==0&&i!==NM)return;const y=bridgeY(t),z=zt(t);for(const s of [-1,1]){const x=LG.x+s*(BR.w/2+.14);tube(br,[V(x,y+1.42,z),V(x+s*.12,y+1.72,z),V(x+s*.34,y+1.80,z),V(x+s*.46,y+1.70,z)],[.036,.032,.026,.018],6,1,ES);pos.push([x+s*.45,y+1.36,z]);}});
+   g.add(build(br,madM,'Braços das lanternas',true));
+   if(OB&&OB.lanterna){const L=OB.lanterna(),q=new T.Matrix4();for(const [k,mt] of [['ferro',OB.mat('ferro')],['ouro',OB.mat('latao')],['vidro',OB.matLanterna()]]){const im=new T.InstancedMesh(L[k],mt,pos.length);im.name='Lanternas da ponte da árvore';pos.forEach((p,i)=>im.setMatrixAt(i,q.makeTranslation(p[0],p[1],p[2])));im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere&&im.computeBoundingSphere();g.add(im);}}}
   for(let i=0;i<N;i++){const zc=LG.z+BR.z0+len*(i+.5)/N;for(const s of [-1,1])O.addBox({x:LG.x+s*(BR.w/2+.1),z:zc,hw:.12,hd:len/N/2+.05,rot:0});}
   (window.arcanoExtraDecks=window.arcanoExtraDecks||[]).push({
-   surfaceAt(x,z){const dx=Math.abs(x-LG.x);if(dx>BR.w/2+.02)return null;const t=bridgeT(z);if(t<0||t>1)return null;return bridgeY(t)+.04;},
+   surfaceAt(x,z){const dx=Math.abs(x-LG.x);if(dx>BR.w/2+.02)return null;const t=bridgeT(z);if(t<0||t>1)return null;return bridgeY(t)+.02;},
    blocksSegment(){return false;}});
  }
 

@@ -53,27 +53,56 @@ function sweepGeo(path,prof,o){o=o||{};const n=o.n||24,m=o.m||16,ca=o.ca==null?.
 
 /* ---------- materiais (cel-shading do jogo + contorno) ---------- */
 const furMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0});
-const inkMat=new T.MeshBasicMaterial({color:'#2b2140',side:T.BackSide});
-inkMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.011;');};
-inkMat.customProgramCacheKey=()=>'deer-ink-v2';
+const inkMat=new T.MeshBasicMaterial({color:'#2a1712',side:T.BackSide});
+inkMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.0058;');};
+inkMat.customProgramCacheKey=()=>'deer-ink-v3';
 const meshWithInk=(geo,ink)=>{const m=new T.Mesh(geo,furMat);m.castShadow=true;if(ink){const o=new T.Mesh(geo,inkMat);m.add(o);}return m;};
 
-/* ---------- pelagem ---------- */
+/* ---------- pelagem (site v114) ----------
+   Uma função de cor só para o corpo inteiro (tronco, pescoço e pernas), no espaço do corpo: não aparece emenda entre as
+   partes. As pintas do dorso e os fios do pelo são desenhados no sombreador, então ficam nítidos mesmo com malha leve. */
 const C3=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
 const mixC=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
-const grain=(x,y,z)=>.95+.07*Math.sin(x*41+z*37+y*23)+.03*Math.sin(x*97-y*83+z*71);
-const shade=(c,x,y,z)=>{const v=grain(x,y,z);return [c[0]*v,c[1]*v,c[2]*v];};
-function coat(kind){
- const back=C3(kind==='fawn'?'#ad683b':kind==='doe'?'#a96b40':'#94582f'),dark=C3('#6a3c20'),flank=C3(kind==='buck'?'#a8693c':'#b67a4a'),cream=C3('#f1e6cf'),white=C3('#fbf8f0');
- return (x,y,z,nx,ny,nz)=>{
-  // dorso castanho, flanco um pouco mais claro, barriga creme (pela direção da pele), risca escura no lombo
-  let c=mixC(back,flank,sstep((.55-ny)/.6));
-  c=mixC(c,cream,sstep((-ny-.1)/.45));
-  if(ny>.82&&Math.abs(x)<.045&&z>-.5)c=mixC(c,dark,.55);
-  if(z<-.5&&y>.84&&y<1.17&&Math.abs(x)<.13)c=white;                              // espelho branco em volta da cauda
-  if(kind==='fawn'&&ny>.05&&ny<.85&&z>-.5&&z<.45){const s=Math.sin(z*30+(x>0?1:2))*Math.sin(y*34+x*14);if(s>.7)c=white;}
-  return shade(c,x,y,z);};
-}
+const TOM={buck:{dorso:'#8a5534',flanco:'#c07f4c',risca:'#5a3419',meia:'#6a4329',cabeca:'#ab6d41',focinho:'#6b4229'},
+ doe:{dorso:'#9d6239',flanco:'#cb8c5a',risca:'#5e3619',meia:'#7d5336',cabeca:'#b97a4c',focinho:'#5d3a25'},
+ fawn:{dorso:'#a5663a',flanco:'#d4965f',risca:'#6a3c1c',meia:'#7a4d31',cabeca:'#c38453',focinho:'#6a4128'}};
+for(const k in TOM)for(const q in TOM[k])TOM[k][q]=C3(TOM[k][q]);
+const CREME=C3('#efdcb8'),ALVO=C3('#f3e8d2');
+function coat(kind){const t=TOM[kind];
+ return (x,y,z,nx,ny,nz)=>{const s=x<0?-1:1;
+  let c=mixC(t.dorso,t.flanco,sstep((.78-ny)/.75));
+  c=mixC(c,t.risca,.8*sstep((ny-.72)/.2)*sstep((.05-Math.abs(x))/.03)*sstep((y-1.1)/.05));                       // risca do lombo e da nuca
+  const alto=sstep((y-.72)/.12);
+  c=mixC(c,CREME,alto*sstep((-ny-.12)/.4)*sstep((.5-z)/.12));                                                     // barriga
+  const bib=sstep((z-.40)/.14)*sstep((y-.84)/.14)*sstep((.135-Math.abs(x)-.03*sstep((y-1.2)/.3))/.05);c=mixC(c,CREME,bib*sstep((nz-.22-.18*Math.abs(nx))/.42)*sstep((.5-ny)/.3)*.95);   // peito e garganta
+  if(z<-.48)c=mixC(c,ALVO,sstep((-nz-.25)/.3)*sstep((y-.84)/.06)*sstep((1.2-y)/.05)*sstep((.15-Math.abs(x))/.03));  // espelho claro em volta da cauda
+  const perna=sstep((.80-y)/.1);
+  c=mixC(c,CREME,.8*perna*sstep((-nx*s-.05)/.55)*sstep((y-.3)/.35));                                              // lado de dentro da perna
+  c=mixC(c,t.meia,.92*sstep((.60-y)/.34)*(1-.45*sstep((-nx*s-.1)/.5)*sstep((y-.3)/.2)));                           // meia escura
+  return c;};}
+const PELO={};
+function peloMat(kind){if(PELO[kind])return PELO[kind];const m=PELO[kind]=new T.MeshStandardMaterial({name:'pelo '+kind,vertexColors:true,roughness:.92,metalness:0});
+ m.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 plP;varying vec3 plN;').replace('#include <begin_vertex>','#include <begin_vertex>\nplP=position;plN=normal;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 plP;varying vec3 plN;
+float plH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float plR(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(plH(i),plH(i+vec3(1,0,0)),f.x),mix(plH(i+vec3(0,1,0)),plH(i+vec3(1,1,0)),f.x),f.y),mix(mix(plH(i+vec3(0,0,1)),plH(i+vec3(1,0,1)),f.x),mix(plH(i+vec3(0,1,1)),plH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 n=normalize(plN);
+  // fios: esticados para trás no tronco e para baixo nas pernas e no pescoço
+  float tr=smoothstep(.72,.86,plP.y)*(1.-smoothstep(.36,.52,plP.z));
+  vec3 q=plP+vec3(0.,plP.z*.35*tr,0.);
+  float a=mix(plR(q*vec3(95.,17.,95.)),plR(q*vec3(95.,95.,13.)),tr),b=mix(plR(q*vec3(210.,40.,210.)+7.),plR(q*vec3(210.,210.,34.)+7.),tr);
+  diffuseColor.rgb*=.80+.30*a+.13*b;
+  // pintas claras no dorso e nos flancos, em fileiras
+  float zona=smoothstep(.98,1.03,plP.y)*smoothstep(-.60,-.52,plP.z)*(1.-smoothstep(.26,.36,plP.z))*smoothstep(.035,.06,abs(plP.x))*smoothstep(-.05,.15,n.y);
+  if(zona>0.){vec2 g=vec2(plP.z*10.5,atan(plP.y-1.0,abs(plP.x))*4.6);g.x+=.5*mod(floor(g.y),2.);vec2 c=floor(g),f=fract(g)-.5;f+=(vec2(plH(vec3(c,3.)),plH(vec3(c,9.)))-.5)*.42;
+   float r=.17+.10*plH(vec3(c,5.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.84,.68),PINTA*zona*(1.-smoothstep(r-.05,r+.05,length(f*vec2(.8,1.)))));}}`.replace('PINTA',kind==='fawn'?'.95':kind==='doe'?'.8':'.62'));};
+ m.customProgramCacheKey=()=>'pelo114'+kind;return m;}
+// tufo de pelo: mecha achatada que sai da pele, curva e termina em ponta
+function mecha(B,p,d,cai,len,w,c0,c1){const e=[p[0]+d[0]*len*.5,p[1]+d[1]*len*.5+cai*len*.12,p[2]+d[2]*len*.5],f=[p[0]+d[0]*len*.85,p[1]+d[1]*len*.85+cai*len*.55,p[2]+d[2]*len*.85];
+ B.sweep([p,e,f],[[w,w*.42],[w*.85,w*.36],[w*.06,w*.05]],{n:6,m:6,ca:.1,cb:0},null,(x,y,z)=>mixC(c0,c1,sstep(Math.hypot(x-p[0],y-p[1],z-p[2])/len)));}
 
 /* ---------- pele única ----------
    O cervo é descrito por formas (tubos ao longo de curvas e elipsoides) somadas de modo SUAVE: onde duas formas
@@ -157,54 +186,52 @@ const NECK2=[0,.3,.11];   // meio do pescoço: segunda articulação, para o pes
 const NECK=[0,1.14,.47],HEAD=[0,.56,.25],TAIL=[0,1.13,-.63],LEGS=[[-1,true],[1,true],[-1,false],[1,false]];
 const hipAt=(fx,front)=>[fx*.15,front?1.0:1.04,front?.4:-.42],kneeOf=front=>front?[0,-.45,.02]:[0,-.42,-.1];
 function deerPrims(kind){
- const buck=kind==='buck',fur=coat(kind),brown=C3(buck?'#8c522b':'#a0653b'),tan=C3('#97663f'),cream=C3('#efe3c9'),hoofC=C3('#2a1a12'),P=[];
+ const buck=kind==='buck',fawn=kind==='fawn',pel=coat(kind),tm=TOM[kind],hoofC=C3('#20140e'),P=[];
  const add=(prim,bone,k,col,sc,sb,extra)=>P.push({...prim,bone,k,col,sc,sb,...(extra||{})});
  const tube=(path,prof,o,ofs)=>tubePrim(path.map(p=>[p[0]+ofs[0],p[1]+ofs[1],p[2]+ofs[2]]),prof,o);
  const ell=(x,y,z,rx,ry,rz,ofs)=>ellPrim(x+ofs[0],y+ofs[1],z+ofs[2],rx,ry,rz);
- const Z=[0,0,0],N0=NECK,H0=[NECK[0]+HEAD[0],NECK[1]+HEAD[1],NECK[2]+HEAD[2]];
- // tronco
- const K=[[-.66,1.13,.95,.09],[-.56,1.21,.82,.18],[-.42,1.25,.8,.23],[-.25,1.225,.87,.235],[-.05,1.215,.81,.255],[.15,1.24,.75,.25],[.32,1.3,.73,.22],[.48,1.27,.78,.17],[.62,1.17,.92,.09]];
- add(tubePrim(K.map(k=>[0,(k[1]+k[2])/2,k[0]]),K.map(k=>[k[3],(k[1]-k[2])/2]),{n:30,ca:.1,cb:.12}),0,.02,fur);
+ const N0=NECK,H0=[NECK[0]+HEAD[0],NECK[1]+HEAD[1],NECK[2]+HEAD[2]],B0=[0,0,0],th=buck?1.16:fawn?.92:1;
+ // tronco: garupa alta, lombo reto, cernelha marcada, peito fundo e virilha recolhida
+ const K=[[-.65,1.14,.98,.07],[-.56,1.225,.86,.165],[-.42,1.265,.83,.215],[-.24,1.235,.865,.205],[-.04,1.225,.80,.225],[.14,1.25,.72,.225],[.30,1.315,.70,.20],[.45,1.29,.76,.165],[.58,1.17,.90,.09]];
+ add(tubePrim(K.map(k=>[0,(k[1]+k[2])/2,k[0]]),K.map(k=>[k[3],(k[1]-k[2])/2]),{n:30,ca:.1,cb:.14}),0,.03,pel,.05);
+ add(ell(0,.98,.47,.125*th,.17,.135,B0),0,.16,pel,.05,.06);                                             // esterno: o pescoço nasce daqui, sem dobra
+ // pescoço: base larga dentro da cernelha, afina e entra no crânio
+ add(tube([[0,-.10,-.10],[0,.07,.01],[0,.25,.085],[0,.43,.16],[0,.57,.225],[0,.64,.27]],[[.12*th,.15*th],[.125*th,.18*th],[.098*th,.138*th],[.08*th,.106*th],[.074,.092],[.076,.09]],{n:20,ca:.14,cb:.22},N0),1,.17,
+   pel,.05,.13,{reach:.14,boneFn:(x,y,z)=>{const t=sstep((y-NECK[1]-.1)/.34),r=sstep((NECK[1]+.12-y)/.2)*.75;return [[0,r],[1,(1-t)*(1-r)],[12,t*(1-r)]];}});
  // cauda
- add(tube([[0,.01,0],[0,-.06,-.05],[0,-.15,-.06]],[[.045,.028],[.052,.032],[.034,.02]],{n:8,ca:.3,cb:.35},TAIL),3,.03,em((x,y,z,nx,ny,nz)=>nz<-.25?C3('#8c522b'):C3('#ffffff'),...TAIL));
- // pescoço: vai até dentro do crânio, para a cabeça nascer dele (sem degrau na nuca nem embaixo da mandíbula)
- {const th=buck?1.12:1;
-  add(tube([[0,-.02,-.01],[0,.16,.06],[0,.36,.14],[0,.52,.21],[0,.63,.27]],[[.13*th,.13*th],[.125*th,.155*th],[.095*th,.115*th],[.09,.108],[.092,.11]],{n:18,ca:.12,cb:.22},N0),1,.12,
-   em((x,y,z,nx,ny,nz)=>{let c=brown;c=mixC(c,cream,.3*sstep((nz-.3)/.4));
-    c=mixC(c,C3('#fbf6ea'),sstep((y-.36)/.08)*sstep((nz-.2)/.25)*sstep((.15-ny)/.3));              // mancha branca da garganta
-    if(buck)c=mixC(c,C3('#6f4a30'),.5*sstep((ny-.2)/.3)*sstep((.32-y)/.1));
-    return shade(c,x,y,z);},...N0),null,.1,{reach:.09,boneFn:(x,y)=>{const t=sstep((y-NECK[1]-.1)/.34);return [[1,1-t],[12,t]];}});}
- // volume de transição garganta → peito (sem dobra na frente do pescoço)
- add(ell(0,.1,.1,.115*(buck?1.1:1),.17,.12,N0),1,.09,em((x,y,z,nx,ny,nz)=>shade(mixC(brown,cream,.2*sstep((nz-.3)/.4)),x,y,z),...N0),null,.08);
- // cabeça: crânio em cunha + ponta do nariz + queixo (emenda larga com o pescoço; cores com bordas suaves)
- const headCol=em((x,y,z,nx,ny,nz)=>{let c=C3(buck?'#8a5530':'#9a6038');
-  c=mixC(c,C3('#efe2c8'),sstep((-ny-.2)/.3));                                                         // queixo/garganta clara
-  c=mixC(c,C3('#efe6d4'),sstep(1-Math.abs(z-.29)/.035)*sstep((ny+.4)/.3));                            // faixa clara atrás do nariz
-  c=mixC(c,C3('#5e3820'),.45*sstep((ny-.45)/.25)*sstep((.17-z)/.06)*sstep((z+.02)/.06));              // testa mais escura
-  return shade(c,x,y,z);},...H0);
- add(tube([[0,.07,-.07],[0,.06,.06],[0,.02,.2],[0,-.02,.31],[0,-.024,.365]],[[.08,.09],[.112,.118],[.074,.084],[.054,.058],[.04,.042]],{n:16,ca:.22,cb:.12},H0),2,.1,headCol,null,.07,{reach:.1});
- add(ell(0,-.016,.372,.042,.03,.026,H0),2,.012,()=>C3('#17110f'),.006);
- add(ell(0,-.058,.29,.034,.022,.045,H0),2,.02,()=>C3('#f3ead8'));
- // pernas
+ add(tube([[0,.02,.01],[0,-.05,-.05],[0,-.15,-.075],[0,-.2,-.07]],[[.036,.026],[.05,.034],[.04,.026],[.012,.01]],{n:10,ca:.3,cb:.3},TAIL),3,.03,em((x,y,z,nx,ny,nz)=>nz<-.1&&Math.abs(x)<.03?tm.dorso:ALVO,...TAIL));
+ // cabeça: crânio, bochecha, ponte do focinho estreita, lábio e queixo
+ const headCol=em((x,y,z,nx,ny,nz)=>{let c=tm.cabeca;
+  c=mixC(c,tm.focinho,.75*sstep((ny-.35)/.4)*sstep((z-.12)/.12)*sstep((.055-Math.abs(x))/.03));                   // ponte do focinho escura
+  c=mixC(c,tm.risca,.55*sstep((ny-.5)/.3)*sstep((.1-z)/.08)*sstep((.06-Math.abs(x))/.03));                         // topo da cabeça
+  c=mixC(c,CREME,sstep((-ny-.05)/.35));                                                                            // queixo e garganta
+  c=mixC(c,CREME,.9*sstep(1-Math.hypot((y-.112)/.022,(z-.115)/.05))*sstep((Math.abs(x)-.05)/.02));                 // sobrancelha clara
+  c=mixC(c,CREME,.75*sstep(1-Math.hypot((y-.02)/.024,(z-.135)/.055))*sstep((Math.abs(x)-.05)/.02));                // claro embaixo do olho
+  c=mixC(c,ALVO,.95*sstep(1-Math.abs(z-.315)/.034)*sstep((.5-ny)/.4));                                             // anel claro atrás do nariz
+  return c;},...H0);
+ add(tube([[0,.065,-.075],[0,.07,.03],[0,.045,.13],[0,.012,.225],[0,-.012,.31],[0,-.02,.362]],[[.066,.082],[.092,.098],[.078,.084],[.052,.06],[.042,.046],[.034,.034]],{n:20,ca:.22,cb:.14},H0),2,.09,headCol,.03,.07,{reach:.1});
+ for(const s of [-1,1])add(ell(s*.036,-.004,.075,.046,.062,.085,H0),2,.05,headCol,.03);                            // bochechas
+ add(ell(0,-.05,.27,.03,.022,.07,H0),2,.03,()=>CREME,.012);                                                        // mandíbula
+ add(ell(0,-.006,.372,.036,.027,.022,H0),2,.012,()=>C3('#15100f'),.005);
+ // pernas: coxa e paleta com músculo, joelho marcado, canela fina, dois dedos em cada casco
  LEGS.forEach(([fx,front],li)=>{const hp=hipAt(fx,front),kp=kneeOf(front),kn=[hp[0]+kp[0],hp[1]+kp[1],hp[2]+kp[2]],bh=4+li*2,bk=5+li*2;
-  const inner=c=>(x,y,z,nx)=>{const k=mixC(c(y),cream,.45*sstep((-nx*fx-.15)/.6));return shade(k,x,y,z);};
-  if(front)add(tube([[0,.1,.02],[0,-.12,.045],[0,-.3,.03],[0,-.45,.02]],[[.072,.13],[.068,.11],[.048,.062],[.038,.044]],{n:14,ca:.2,cb:.12},hp),bh,.06,em(inner(y=>y>-.15?brown:mixC(brown,tan,.6)),...hp));
-  else add(tube([[0,.12,.04],[0,-.12,.09],[0,-.3,-.02],[0,-.42,-.1]],[[.1,.2],[.092,.17],[.052,.085],[.04,.055]],{n:14,ca:.25,cb:.12},hp),bh,.06,em(inner(y=>y>-.2?brown:mixC(brown,tan,.6)),...hp));
-  const low=em(inner(()=>tan),...kn),L=front?.37:.47,pz=front?.045:.085,fz=front?.005:.045;
-  if(front)add(ell(0,0,.005,.042,.045,.048,kn),bk,.025,low);else add(ell(0,.02,-.05,.026,.045,.03,kn),bk,.025,low);
-  add(tube([[0,.01,0],[0,-L*.5,fz*.5],[0,-L,fz]],[[.034,.042],[.025,.03],[.027,.032]],{n:8,ca:0,cb:0},kn),bk,.02,low);
-  add(ell(0,-L,fz,.032,.035,.04,kn),bk,.015,low);
-  add(tube([[0,-L,fz],[0,-L-.05,fz+.02],[0,-L-.09,pz]],[[.026,.03],[.027,.031],[.03,.034]],{n:6,ca:0,cb:0},kn),bk,.015,low);
-  add(ell(0,-L-.13,pz+.018,.036,.046,.036,kn),bk,.01,()=>hoofC,.006);});
+  if(front)add(tube([[-.03*fx,.16,-.03],[-.015*fx,.0,.03],[0,-.14,.05],[0,-.31,.03],[0,-.45,.02]],[[.05,.10],[.066,.125],[.058,.088],[.038,.05],[.031,.037]],{n:16,ca:.2,cb:.1},hp),bh,.09,pel,.05,.05);
+  else add(tube([[-.04*fx,.15,.0],[-.01*fx,.0,.06],[0,-.14,.07],[0,-.30,-.02],[0,-.42,-.1]],[[.08,.17],[.095,.205],[.076,.135],[.040,.066],[.030,.042]],{n:16,ca:.25,cb:.1},hp),bh,.09,pel,.05,.05);
+  const L=front?.37:.47,pz=front?.045:.085,fz=front?.005:.045;
+  if(front)add(ell(0,0,.006,.034,.042,.040,kn),bk,.025,pel,.03);else add(ell(0,.02,-.045,.021,.046,.026,kn),bk,.03,pel,.03);
+  add(tube([[0,.01,0],[0,-L*.5,fz*.5],[0,-L,fz]],[[.028,.035],[.0195,.024],[.021,.026]],{n:8,ca:0,cb:0},kn),bk,.022,pel,.03);
+  add(ell(0,-L,fz,.026,.03,.032,kn),bk,.015,pel,.03);
+  add(tube([[0,-L,fz],[0,-L-.05,fz+.018],[0,-L-.09,pz]],[[.021,.025],[.021,.025],[.026,.03]],{n:6,ca:0,cb:0},kn),bk,.015,pel,.03);
+  for(const s of [-1,1]){add(ell(s*.0165,-L-.13,pz+.022,.0185,.045,.036,kn),bk,.004,()=>hoofC,.006);}});
  return P;}
 function deerSkin(kind){
- if(!PELE[kind]){const t0=performance.now();PELE[kind]=skinGeometry(deerPrims(kind),mobile?.022:.016);PELE[kind].userData.ms=Math.round(performance.now()-t0);}
+ if(!PELE[kind]){const t0=performance.now();PELE[kind]=skinGeometry(deerPrims(kind),mobile?.019:.015);PELE[kind].userData.ms=Math.round(performance.now()-t0);}
  return PELE[kind];}
 
 function makeDeer(kind){
  const S=kind==='fawn'?.62:kind==='doe'?.9:1,buck=kind==='buck';
  const root=new T.Group();root.name='Cervo ('+(buck?'macho':kind==='doe'?'fêmea':'filhote')+')';
- const brown=C3(buck?'#8c522b':'#a0653b');
+ const tm=TOM[kind],brown=tm.cabeca;
  // esqueleto (mesmos pontos de articulação de antes)
  const body=new T.Bone(),neck=new T.Bone(),head=new T.Bone(),tail=new T.Bone();
  const neck2=new T.Bone();neck.position.set(...NECK);neck2.position.set(...NECK2);neck2.userData.p0=neck2.position.clone();head.position.set(HEAD[0]-NECK2[0],HEAD[1]-NECK2[1],HEAD[2]-NECK2[2]);tail.position.set(...TAIL);body.add(neck,tail);neck.add(neck2);neck2.add(head);
@@ -212,38 +239,58 @@ function makeDeer(kind){
  for(const [fx,front] of LEGS){const hip=new T.Bone(),knee=new T.Bone();hip.position.set(...hipAt(fx,front));knee.position.set(...kneeOf(front));body.add(hip);hip.add(knee);bones.push(hip,knee);legs.push({hip,knee,front,side:fx});}
  bones.push(neck2);   // osso 12 (meio do pescoço)
  root.add(body);
- const geo=deerSkin(kind),skin=new T.SkinnedMesh(geo,furMat),ink=new T.SkinnedMesh(geo,inkMat);
+ const geo=deerSkin(kind),skin=new T.SkinnedMesh(geo,peloMat(kind)),ink=new T.SkinnedMesh(geo,inkMat);
  skin.castShadow=true;ink.userData.ink=true;root.add(skin,ink);root.updateMatrixWorld(true);
  const sk=new T.Skeleton(bones);skin.bind(sk);ink.bind(sk,skin.bindMatrix);
  body.scale.setScalar(S);
- // detalhes do rosto (sem contorno: ficam encostados na pele)
- {const B=Builder();
-  for(const s of [-1,1])B.ell(s*.021,-.02,.393,.01,.008,.006,'#000000',null,6);         // narinas
-  B.ell(0,-.05,.326,.03,.004,.032,'#3a2418',null,8);                                    // boca
+ // rosto: narinas, boca, olho amendoado cor de âmbar com cílios
+ {const B=Builder(),preto=C3('#0c0706');
+  for(const s of [-1,1]){B.ell(s*.02,-.002,.389,.009,.0065,.006,'#000000',null,6);
+   B.sweep([[s*.004,-.034,.372],[s*.022,-.041,.335],[s*.036,-.037,.285]],[[.0028,.0028],[.0032,.0032],[.0015,.0015]],{n:6,m:5,ca:.1,cb:.1},'#2a1610');}
+  const olho=(s,rx,ry,rz,fora,cor,fn,sg)=>{const g=new T.SphereGeometry(1,sg||16,sg?8:12);g.scale(rx,ry,rz);
+   const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(-.22,s*-.34,0,'YXZ'));m.setPosition(s*(.0745+fora),.066,.118);B.add(g,cor,m,fn);};
   for(const s of [-1,1]){
-   B.ell(s*.09,.066,.118,.033,.039,.041,'#efe6d6',null,12);                            // anel claro do olho
-   B.ell(s*.1,.066,.12,.027,.032,.034,'#120c0a',null,12);                              // olho
-   B.ell(s*.119,.082,.134,.009,.009,.009,'#ffffff',null,6);                            // brilho
-   B.ell(s*.092,.104,.112,.03,.008,.021,'#4a2a18',null,8);                             // sobrancelha
-   B.ell(s*.085,.03,.185,.015,.01,.026,'#3a2416',null,8);}                             // glândula lacrimal
+   olho(s,.0165,.0375,.047,0,'#1b0e09');                                                                          // contorno escuro da pálpebra
+   olho(s,.0165,.030,.0375,.0035,null,(x,y,z)=>mixC(C3('#a8662a'),C3('#2e1508'),sstep((y-.042)/.026)));            // íris âmbar, escura em cima
+   olho(s,.0165,.0245,.028,.0058,'#0a0504');                                                                       // pupila
+   B.ell(s*.0945,.081,.129,.004,.0098,.0098,'#ffffff',null,8);B.ell(s*.0965,.053,.106,.003,.005,.005,'#ffe2b0',null,6);
+   B.sweep([[s*.077,.074,.160],[s*.083,.094,.142],[s*.088,.1045,.114],[s*.0895,.098,.084],[s*.091,.083,.062]],[[.001,.001],[.003,.003],[.0048,.0042],[.0045,.004],[.001,.001]],{n:12,m:5,ca:.05,cb:.1},'#160b07');   // cílios de cima
+   B.sweep([[s*.089,.099,.088],[s*.096,.101,.068],[s*.102,.105,.054]],[[.0035,.003],[.0025,.002],[.0005,.0005]],{n:5,m:5,ca:.1,cb:0},'#160b07');
+   B.sweep([[s*.084,.044,.162],[s*.073,.028,.19],[s*.064,.022,.21]],[[.005,.004],[.004,.003],[.001,.001]],{n:5,m:5,ca:.1,cb:.1},'#3a2114');}   // sulco lacrimal
+  // topete entre as orelhas
+  for(let i=0;i<7;i++){const a=(i-3)*.2;mecha(B,[Math.sin(a)*.045,.145,-.01-.012*Math.abs(i-3)],[Math.sin(a)*.6,.55,.45-.5*(i%2)],0,buck?.07:.055,.016,tm.risca,tm.cabeca);}
   const m=new T.Mesh(B.build(),furMat);head.add(m);}
+ // peitilho: mechas claras em camadas na frente do pescoço (macho cheio, fêmea leve, filhote quase nada)
+ {const nf=buck?11:kind==='doe'?7:3,B1=Builder(),B2=Builder(),dir=new T.Vector3(),sombra=mixC(CREME,tm.flanco,.45);
+  for(let f=0;f<nf;f++){const t=f/(buck?11:kind==='doe'?9:8),y=-.17+t*.6,z=.128+.135*t-.02*Math.sin(t*3),n=buck?13:10,B=y>.2?B2:B1,o=B===B2?NECK2:[0,0,0],esc=(buck?1.1:.66)*(1-.45*t)*Math.min(1,.5+f*.14);
+   for(let i=0;i<n;i++){const u=(i-(n-1)/2)/(n/2),q=Math.sin(i*12.9+f*78.2)*43758.5,h=q-Math.floor(q),a=u*1.0+(f%2)*.06+(h-.5)*.1,rx=.108*(buck?1.1:.92)*(1-.35*t);dir.set(Math.sin(a)*.42+(h-.5)*.25,-.86,Math.cos(a)*.30).normalize();
+    mecha(B,[Math.sin(a)*rx-o[0],y+(h-.5)*.035-o[1],z-.072+Math.cos(a)*.075*(buck?1.12:.95)-o[2]],[dir.x,dir.y,dir.z],-.5,.15*esc*(.75+.5*h),.0165*esc*(.8+.4*h),mixC(sombra,CREME,.45*(1-Math.abs(u))),mixC(CREME,ALVO,.35+.65*h));}}
+  for(const [B,b] of [[B1,neck],[B2,neck2]]){const g=B.build();if(g.attributes.position.count){const m=new T.Mesh(g,furMat);m.castShadow=true;b.add(m);}}
+  const Bt=Builder();for(let i=0;i<9;i++){const a=i/9*TAU;mecha(Bt,[Math.cos(a)*.03,-.08-.03*(i%3),-.055+Math.sin(a)*.02],[Math.cos(a)*.35,-.85,Math.sin(a)*.3-.12],-.1,.12,.02,Math.sin(a)<-.3?tm.dorso:ALVO,ALVO);}
+  tail.add(new T.Mesh(Bt.build(),furMat));}
  // pálpebras: presas no alto de cada olho; crescem para baixo e cobrem o olho ao piscar
- const lids=[];{const lc=buck?'#7a4a2a':'#8a5634',B=Builder();B.ell(0,-.041,0,.041,.041,.044,lc,null,16);B.ell(0,-.081,.004,.03,.004,.034,'#3a2418',null,10);const g=B.build();   // pálpebra + cílios na borda
-  for(const s of [-1,1]){const p=new T.Group();p.position.set(s*.1,.107,.12);p.scale.y=.03;p.visible=false;head.add(p);const lm=new T.Mesh(g,furMat);p.add(lm);lids.push(p);}}
+ const lids=[];{const lc='#'+new T.Color(...mixC(tm.cabeca,tm.risca,.35)).getHexString(),B=Builder();B.ell(0,-.041,0,.027,.041,.05,lc,null,16);B.ell(0,-.081,.0,.02,.004,.04,'#160b07',null,10);const g=B.build();   // pálpebra + cílios na borda
+  for(const s of [-1,1]){const p=new T.Group();p.position.set(s*.0745,.107,.118);p.rotation.y=s*-.34;p.scale.y=.03;p.visible=false;head.add(p);const lm=new T.Mesh(g,furMat);p.add(lm);lids.push(p);}}
  const ears=[];
- for(const s of [-1,1]){const e=new T.Group();e.position.set(s*.08,.13,.0);e.rotation.set(-.2,s*.35,s*-.9);head.add(e);
-  const g=sweepGeo([[0,-.02,0],[0,.08,0],[0,.16,0],[0,.215,0]],[[.03,.016],[.06,.015],[.058,.014],[.012,.006]],{n:14,m:14,ca:.08,cb:.25});
-  {const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,p.getZ(i)-Math.max(0,1-Math.pow(x/.062,2))*.022);}}   // concha voltada para a frente
-  const B=Builder();B.add(g,null,null,(x,y,z,nx,ny,nz)=>{if(y>.185)return C3('#3e2616');if(nz>.25&&Math.abs(x)<.044&&y>.02)return y<.09?C3('#e8b8a8'):C3('#f4ebe0');return brown;});
-  e.add(meshWithInk(B.build(),true));ears.push({g:e,s,ph:Math.random()*10});}
- if(buck){const B=Builder(),antC=C3('#e2cfa6'),tipC=C3('#f6efe0'),aCol=(x,y,z)=>mixC(antC,tipC,sstep((y-.45)/.25));
+ for(const s of [-1,1]){const e=new T.Group();e.position.set(s*.068,.128,-.02);e.rotation.set(-.2,s*.35,s*-.9);head.add(e);
+  const g=sweepGeo([[0,-.03,0],[0,.06,0],[0,.14,0],[0,.215,0],[0,.262,0]],[[.026,.018],[.058,.018],[.066,.016],[.04,.011],[.004,.003]],{n:18,m:16,ca:.08,cb:.12});
+  {const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,p.getZ(i)-Math.max(0,1-Math.pow(x/.068,2))*.03+.02*Math.pow(Math.max(0,p.getY(i))/.26,2));}}   // concha voltada para a frente, ponta que vira
+  const B=Builder();B.add(g,null,null,(x,y,z,nx,ny,nz)=>{if(nz>.2&&y>.0&&Math.abs(x)<.05*(1-Math.pow(Math.max(0,y)/.27,3)))return mixC(C3('#d9a18c'),CREME,sstep((y-.02)/.12));return mixC(tm.cabeca,tm.risca,sstep((y-.17)/.08));});
+  const Bo=Builder();for(let i=0;i<5;i++)mecha(Bo,[(i-2)*.014,.0+.012*Math.abs(i-2),.0],[(i-2)*.13,.95,.22],0,.12-.012*Math.abs(i-2),.013,CREME,ALVO);
+  e.add(meshWithInk(B.build(),true),new T.Mesh(Bo.build(),furMat));ears.push({g:e,s,ph:Math.random()*10});}
+ if(buck){const B=Builder(),base=C3('#8a6746'),meio=C3('#d3b689'),tipC=C3('#fff7e0');
+  // galhada: haste longa em curva, com cinco pontas de cada lado; escura e sulcada na base, marfim nas pontas
+  const aCol=(r0,r1)=>(x,y,z)=>{const h=sstep((y-r0)/(r1-r0)),g=.9+.12*Math.sin(Math.atan2(z,x)*7+y*60);return mixC(mixC(base,meio,sstep(h*1.7)),tipC,sstep((h-.5)/.5)).map(v=>v*(h<.7?g:1));};
   for(const s of [-1,1]){
-   B.ell(s*.05,.155,.025,.03,.014,.03,'#c9b48a',null,10);                               // roseta (base do chifre)
-   B.sweep([[s*.05,.15,.025],[s*.13,.3,-.03],[s*.2,.45,-.02],[s*.22,.58,.05],[s*.18,.68,.12]],[[.024,.024],[.019,.019],[.016,.016],[.012,.012],[.006,.006]],{n:16,m:8,ca:0,cb:.06},null,aCol);
-   const tine=(a,b,c,r)=>B.sweep([a,b,c],[[r,r],[r*.7,r*.7],[r*.3,r*.3]],{n:8,m:7,ca:0,cb:.15},null,aCol);
-   tine([s*.08,.2,.02],[s*.1,.25,.1],[s*.09,.27,.17],.012);                            // galho da testa (para a frente)
-   tine([s*.16,.37,-.03],[s*.17,.47,0],[s*.16,.55,.04],.012);
-   tine([s*.205,.48,-.01],[s*.25,.58,-.02],[s*.28,.66,-.02],.011);}
+   for(let i=0;i<9;i++){const a=i/9*TAU;B.ell(s*.046+Math.cos(a)*.026,.147+.004*(i%2),-.005+Math.sin(a)*.026,.011,.011,.011,i%2?'#6b4a30':'#7d5a3b',null,6);}   // roseta de grãos
+   const H=[[s*.046,.135,-.005],[s*.085,.24,-.06],[s*.165,.37,-.115],[s*.255,.52,-.12],[s*.305,.68,-.06],[s*.29,.83,.03],[s*.245,.93,.10]];
+   B.sweep(H,[[.024,.024],[.0205,.0205],[.0195,.0195],[.0185,.0185],[.015,.015],[.010,.010],[.0015,.0015]],{n:30,m:9,ca:0,cb:.03},null,aCol(.12,.95));
+   const ponta=(a,b,c,r)=>B.sweep([a,b,c],[[r,r],[r*.78,r*.78],[.0012,.0012]],{n:10,m:7,ca:0,cb:.03},null,(()=>{const f=aCol(0,1);return (x,y,z)=>{const d=Math.hypot(x-a[0],y-a[1],z-a[2])/Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]);return mixC(mixC(base,meio,.55+.45*sstep(a[1]/.6)),tipC,sstep((d-.15)/.75));};})());
+   ponta([s*.056,.175,-.025],[s*.075,.225,.07],[s*.06,.33,.165],.0145);                       // galho da testa
+   ponta([s*.118,.30,-.09],[s*.155,.36,.0],[s*.13,.47,.085],.0135);
+   ponta([s*.245,.50,-.12],[s*.30,.58,-.02],[s*.285,.70,.075],.013);
+   ponta([s*.29,.60,-.095],[s*.37,.72,-.12],[s*.40,.87,-.10],.0125);
+   ponta([s*.302,.74,-.03],[s*.345,.86,-.02],[s*.345,.99,.02],.011);}
   head.add(meshWithInk(B.build(),true));}
  return {root,body,neck,neck2,head,tail,ears,legs,lids,S,kind,skin};
 }
