@@ -14,11 +14,12 @@
 'use strict';
 const T=window.THREE;if(!T)return;
 const KEY='arcano.efeitos.v1';
-const cfg={fsr:'0',ssao:window.arcanoEstilo&&window.arcanoEstilo.ligado&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'s':'0',luz:'0',traco:'s',ouro:'n'};
+const cfg={fsr:'0',ssao:window.arcanoEstilo&&window.arcanoEstilo.ligado&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'s':'0',luz:'0',traco:'s',ouro:'n',cores:'v'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}};
 const FSR={'0':1,q:.77,e:.67,d:.5};
 const SSAO={'0':0,s:.75,f:1.25};
+const CORES={s:.35,v:1,m:1.45};   // força das cores vivas (site v103)
 const TRACO={'0':0,s:.68,f:.95},OURO={'0':0,s:.45,n:.75,f:1};
 window.arcanoLuzDourada=OURO[cfg.ouro]!=null?OURO[cfg.ouro]:.75;
 
@@ -57,23 +58,36 @@ void main(){
 
  // composição: oclusão (a imagem interna já está em sRGB)
  const compMat=mk(`
-uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar,uPint,uDia;uniform vec2 uAORes,uPx;varying vec2 vUv;
+uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar,uPint,uDia,uCor;uniform vec2 uAORes,uPx;varying vec2 vUv;
 float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
  vec3 c=texture2D(tColor,vUv).rgb;
  if(uTraco>0.){float d0=texture2D(tDepth,vUv).r;if(d0<.99999){float z0=lz(vUv);
   float m=max(max(lz(vUv+vec2(uPx.x,0.)),lz(vUv-vec2(uPx.x,0.))),max(lz(vUv+vec2(0.,uPx.y)),lz(vUv-vec2(0.,uPx.y))));
   float e=smoothstep(.07,.15,(m-z0)/z0)*(1.-smoothstep(45.,110.,z0));c=mix(c,c*vec3(.2,.14,.22),e*uTraco);}}
- if(uPint>0.){ // estilo pintado (site v98): sombras violeta, luzes quentes, contraste macio e névoa lilás com a distância
-  float dz=texture2D(tDepth,vUv).r,z=lz(vUv),y=dot(c,vec3(.299,.587,.114));
-  c=mix(c,c*vec3(.95,.90,1.14)+vec3(.022,.014,.045)*uDia,(1.-smoothstep(.0,.48,y))*.85*uPint);
-  c=mix(c,c*vec3(1.05,1.0,.93),smoothstep(.45,.95,y)*uPint);
-  c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),.09*uPint);
-  vec3 lilas=mix(vec3(.10,.10,.20),vec3(.74,.70,.84),uDia);
-  float nv=dz<.99999?smoothstep(14.,190.,z)*.52:.16;c=mix(c,lilas,nv*uPint);}
+ if(uPint>0.){ // estilo pintado, cores vivas (site v103): verdes e céu saturados, sombra esmeralda/azul e distância azul-esverdeada
+  float dz=texture2D(tDepth,vUv).r,z=lz(vUv),y=dot(c,vec3(.299,.587,.114)),ceu=step(.99999,dz);
+  // distância: a névoa entra antes da cor, para o longe também ganhar vida
+  vec3 longe=mix(vec3(.07,.10,.20),vec3(.50,.73,.76),uDia);
+  c=mix(c,longe,smoothstep(25.,230.,z)*.30*(1.-ceu)*uPint);
+  c=mix(c,c*vec3(.90,.97,1.03)+vec3(.0,.008,.014)*uDia,(1.-smoothstep(.0,.45,y))*.7*uPint);
+  c=mix(c,c*vec3(1.05,1.01,.90),smoothstep(.45,.95,y)*(1.-ceu)*uPint);
+  // vibração: o que está apagado ganha mais cor do que o que já é forte; tons de pele ganham menos
+  float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),cr=mx-mn,sa=cr/max(mx,.02);
+  float mt=(c.g-c.b)/max(c.r-c.b,.01),pele=step(c.g,c.r)*step(c.b,c.g)*smoothstep(.18,.32,mt)*(1.-smoothstep(.55,.72,mt))*smoothstep(.18,.32,sa);
+  float verde=smoothstep(.0,.13,c.g-max(c.r,c.b)),azul=smoothstep(.02,.16,c.b-c.r)*step(c.r,c.g);
+  // cinza que puxava para o roxo na sombra (pedra, calçada) vira azul-acinzentado; roxo de verdade (telhado, toldo) fica
+  float roxo=smoothstep(.0,.05,min(c.r,c.b)-c.g)*(1.-smoothstep(.13,.27,sa));
+  c=mix(c,vec3(c.r*.93,mix(c.g,max(c.r,c.b),.55),c.b*.99),roxo*.9);
+  y=dot(c,vec3(.299,.587,.114));
+  float forca=uCor*mix(.45,1.,uDia);
+  c=max(mix(vec3(y),c,1.+forca*max(.95-1.05*sa,0.)*(1.-.55*pele)*(1.-.35*ceu)),0.);
+  c=mix(c,mix(c*vec3(.70,1.02,.86),c*mix(vec3(1.02,1.04,.64),vec3(.86,.88,.62),smoothstep(.45,.80,y)),smoothstep(.16,.50,y)),verde*min(forca,1.)*.85);
+  c=mix(c,c*vec3(.86,1.02,.93),azul*min(forca,1.)*.8);
+  c=clamp(c*mix(1.,.93,min(uCor,1.)*uDia),0.,1.);c=mix(c,c*c*(3.-2.*c),.26*min(uCor,1.));}
  if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;c*=ao/9.;}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
+  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
 
  // FSR 1 · EASU (Edge Adaptive Spatial Upsampling), adaptado do código aberto da AMD (licença MIT)
  const easuMat=mk(`
@@ -179,7 +193,7 @@ void main(){
    if(ao>0){const u=aoMat.uniforms;u.tDepth.value=mainRT.depthTexture;u.uProjInv.value.copy(c.projectionMatrixInverse);u.uRes.value.set(S.w,S.h);
     u.uInt.value=ao;u.uP00.value=c.projectionMatrix.elements[0];u.uP11.value=c.projectionMatrix.elements[5];pass(aoMat,aoRT);}
    const cu=compMat.uniforms;cu.tColor.value=mainRT.texture;cu.tAO.value=aoRT.texture;cu.uAO.value=ao>0?1:0;cu.uAORes.value.set(aoRT.width,aoRT.height);
-   {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);const ep=window.arcanoEstilo&&window.arcanoEstilo.ligado;cu.uTraco.value=ep?tr*.22:tr;cu.uPint.value=ep?1:0;cu.uDia.value=ep?window.arcanoEstilo.uniforms.epDia.value:1;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
+   {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);const ep=window.arcanoEstilo&&window.arcanoEstilo.ligado;cu.uTraco.value=ep?tr*.22:tr;cu.uPint.value=ep?1:0;cu.uCor.value=CORES[cfg.cores]!=null?CORES[cfg.cores]:1;cu.uDia.value=ep?window.arcanoEstilo.uniforms.epDia.value:1;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
    if(fs<1){
     pass(compMat,ldrRT);
     const eu=easuMat.uniforms;eu.tIn.value=ldrRT.texture;eu.uIn.value.set(S.w,S.h);eu.uOut.value.set(S.W,S.H);pass(easuMat,upRT);
@@ -204,6 +218,8 @@ void main(){
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
    <label class="arcano-setting"><span>Contorno · traço anime nos objetos</span><select id="efTraco">
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
+   <label class="arcano-setting"><span>Cores · saturação do mundo</span><select id="efCores">
+    <option value="s">Suaves</option><option value="v">Vivas</option><option value="m">Muito vivas</option></select></label>
    <label class="arcano-setting"><span>Luz dourada de fim de tarde</span><select id="efOuro">
     <option value="0">Desligada</option><option value="s">Suave</option><option value="n">Normal</option><option value="f">Forte</option></select></label>
    <label class="arcano-setting"><span>Luz pré-calculada (lightmap) nas construções</span><select id="efLuz">
@@ -211,7 +227,7 @@ void main(){
    <small id="efStatus" style="display:block;opacity:.8;margin-top:4px"></small></div>`;
   const fc=document.getElementById('arcanoQuickForecast');if(fc)panel.insertBefore(det,fc);else panel.appendChild(det);
   const sel=(id,k,fn)=>{const e=document.getElementById(id);e.value=cfg[k];e.addEventListener('change',()=>{cfg[k]=e.value;save();fn&&fn();status();});};
-  sel('efFsr','fsr');sel('efSsao','ssao');sel('efTraco','traco');sel('efOuro','ouro',()=>{window.arcanoLuzDourada=OURO[cfg.ouro];});sel('efLuz','luz',()=>LM.set(cfg.luz==='1',status));
+  sel('efFsr','fsr');sel('efSsao','ssao');sel('efTraco','traco');sel('efCores','cores');sel('efOuro','ouro',()=>{window.arcanoLuzDourada=OURO[cfg.ouro];});sel('efLuz','luz',()=>LM.set(cfg.luz==='1',status));
   status();
  }
  function status(t){const e=document.getElementById('efStatus');if(!e)return;
@@ -220,7 +236,7 @@ void main(){
  ui();
  // calcula depois que o mundo está montado e o jogo começou (com o menu aberto parte do cenário ainda não existe)
  if(cfg.luz==='1'){const go=()=>{if(document.body.classList.contains('play-active'))setTimeout(()=>LM.set(true,status),4000);else setTimeout(go,1000);};go();}
- window.arcanoEfeitos={cfg,grab,set(k,v){cfg[k]=String(v);save();const m={fsr:'efFsr',ssao:'efSsao',luz:'efLuz'}[k],e=m&&document.getElementById(m);if(e)e.value=cfg[k];if(k==='luz')LM.set(cfg.luz==='1',status);status();},luz:LM,get mainRT(){return mainRT;}};
+ window.arcanoEfeitos={cfg,compMat,grab,set(k,v){cfg[k]=String(v);save();const m={fsr:'efFsr',ssao:'efSsao',luz:'efLuz'}[k],e=m&&document.getElementById(m);if(e)e.value=cfg[k];if(k==='luz')LM.set(cfg.luz==='1',status);status();},luz:LM,get mainRT(){return mainRT;}};
 }
 
 // =====================================================================================================
