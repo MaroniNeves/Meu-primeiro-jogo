@@ -443,6 +443,7 @@ const AJ={
  qualidade:{get:()=>api().getGraphicsQuality(),set:v=>api().setGraphicsQuality(v)},
  resolucao:{get:()=>window.arcanoAnimeResolution?window.arcanoAnimeResolution.state.mode:'auto',
   set:v=>{const b=$('animeResolution'),R=window.arcanoAnimeResolution;if(!b||!R)return;for(let i=0;i<6&&R.state.mode!==v;i++)b.click();}},
+ grama:{get:()=>window.arcanoGrama.nivel,set:v=>window.arcanoGrama.set(v)},
  distancia:{get:()=>api().getViewDistance(),set:v=>api().setViewSettings(api().getViewFov(),+v),txt:v=>v+' m'},
  fov:{get:()=>api().getViewFov(),set:v=>api().setViewSettings(+v,api().getViewDistance()),txt:v=>v+'°'},
  telaCheia:{get:()=>!!document.fullscreenElement,set:v=>telaCheia(!!v)},
@@ -470,6 +471,7 @@ function pintaConfig(aba){
  let h='';
  if(abaAtual==='graficos'){
   h+=linha('Qualidade gráfica','Sombras, árvores e grama. Mais alta = mais bonita e mais pesada.',seg('qualidade',[['low','Econômica'],['balanced','Equilibrada'],['high','Alta']]));
+  if(window.arcanoGrama)h+=linha('Quantidade de grama','Mais grama = campo mais cheio e jogo mais pesado. Se travar, desça um nível.',seg('grama',Object.entries(window.arcanoGrama.niveis).map(([k,n])=>[k,n[0]])));
   if(window.arcanoAnimeResolution)h+=linha('Resolução','Nitidez da imagem; "Auto" ajusta ao aparelho.',seg('resolucao',[['auto','Auto'],['.75','75%'],['1','100%'],['1.5','150%'],['2','200%']]));
   h+=linha('Distância de visão','Até onde o mundo é desenhado.',barra('distancia',55,240,5));
   h+=linha('Campo de visão','Abertura da câmera durante o jogo.',barra('fov',35,75,1));

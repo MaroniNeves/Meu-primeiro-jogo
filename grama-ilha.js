@@ -11,6 +11,12 @@
 const T=window.THREE;
 if(!T)return;
 const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<680;
+// Quantidade de grama escolhida pelo jogador (site v104): [nome, vezes a quantidade normal, metros a mais de alcance].
+// A área do começo (ecossistema-v1232.js, updateGrassLod) lê a mesma escolha em window.arcanoGrama.
+const NIVEIS={p:['Pouca',.5,0],n:['Normal',1,0],b:['Bastante',1.6,6],m:['Muita',2.3,12],x:['Máxima',3.2,20]},GKEY='arcano.grama';
+const grama=window.arcanoGrama={niveis:NIVEIS,nivel:'n',vezes:1,alcance:0,
+ set(v){if(!NIVEIS[v])return;grama.nivel=v;grama.vezes=NIVEIS[v][1];grama.alcance=NIVEIS[v][2];try{localStorage.setItem(GKEY,v);}catch(e){}}};
+try{const g=localStorage.getItem(GKEY);if(NIVEIS[g])grama.set(g);}catch(e){}
 const CHUNK=24,RANGE=mobile?44:72,NEAR=mobile?26:36,PER_M2=mobile?3:4.5; // menos tufos: a grama era o maior peso do jogo
 const INNER={x0:-64,x1:64,z0:-50,z1:50};
 // Outros módulos registram aqui áreas sem grama: (x,z)=>true.
@@ -70,8 +76,8 @@ function install(){
   const y=h(x,z);if(Math.abs(h(x+1,z)-y)>.75||Math.abs(h(x,z+1)-y)>.75)return null;
   return y;
  }
- function build(ci,cj,dens){
-  const x0=ci*CHUNK,z0=cj*CHUNK,count=Math.round(CHUNK*CHUNK*PER_M2*dens);
+ function build(ci,cj,dens,vezes){
+  const x0=ci*CHUNK,z0=cj*CHUNK,count=Math.round(CHUNK*CHUNK*PER_M2*dens*vezes);
   const lists=types.map(()=>[]);
   for(let k=0;k<count;k++){
    const x=x0+hash(ci,cj,k*3)*CHUNK,z=z0+hash(ci,cj,k*3+1)*CHUNK;
@@ -92,7 +98,7 @@ function install(){
    im.computeBoundingSphere&&im.computeBoundingSphere();
    group.add(im);meshes.push(im);
   });
-  return {meshes,dens};
+  return {meshes,dens,vezes};
  }
  const free=c=>{for(const m of c.meshes){group.remove(m);m.dispose&&m.dispose();}};
  // Atualiza no máximo 1 bloco por quadro (sem travadas).
@@ -101,24 +107,24 @@ function install(){
   const pl=api.getGrassPlayer&&api.getGrassPlayer();
   const cam=api.getMainCamera&&api.getMainCamera();
   const src=pl?pl.position:cam&&cam.position;if(!src)return;
-  const ci0=Math.floor(src.x/CHUNK),cj0=Math.floor(src.z/CHUNK),rc=Math.ceil(RANGE/CHUNK);
+  const ci0=Math.floor(src.x/CHUNK),cj0=Math.floor(src.z/CHUNK),vezes=grama.vezes,RG=RANGE+grama.alcance,NR=NEAR+grama.alcance*.5,rc=Math.ceil(RG/CHUNK);
   const want=new Map();
   for(let i=ci0-rc;i<=ci0+rc;i++)for(let j=cj0-rc;j<=cj0+rc;j++){
    const cx=(i+.5)*CHUNK,cz=(j+.5)*CHUNK,d=Math.hypot(cx-src.x,cz-src.z);
-   if(d>RANGE+CHUNK*.7)continue;
-   const dens=d<NEAR+CHUNK*.7?1:.3,key=i+','+j;want.set(key,dens);
+   if(d>RG+CHUNK*.7)continue;
+   const dens=d<NR+CHUNK*.7?1:.3,key=i+','+j;want.set(key,dens);
    const have=chunks.get(key);
-   if((!have||have.dens!==dens)&&!queue.some(q=>q.key===key&&q.dens===dens))queue.push({key,i,j,d,dens});
+   if((!have||have.dens!==dens||have.vezes!==vezes)&&!queue.some(q=>q.key===key&&q.dens===dens&&q.vezes===vezes))queue.push({key,i,j,d,dens,vezes});
   }
   for(const [key,c] of chunks){if(want.has(key))continue;free(c);chunks.delete(key);}
-  queue=queue.filter(q=>want.get(q.key)===q.dens).sort((a,b)=>a.d-b.d);
+  queue=queue.filter(q=>want.get(q.key)===q.dens&&q.vezes===vezes).sort((a,b)=>a.d-b.d);
  }
  setInterval(update,500);
  (function tick(){
   requestAnimationFrame(tick);
   const job=queue.shift();if(!job)return;
-  const have=chunks.get(job.key);if(have&&have.dens===job.dens)return;
-  const c=build(job.i,job.j,job.dens);if(have)free(have);chunks.set(job.key,c);
+  const have=chunks.get(job.key);if(have&&have.dens===job.dens&&have.vezes===job.vezes)return;
+  const c=build(job.i,job.j,job.dens,job.vezes);if(have)free(have);chunks.set(job.key,c);
  })();
  window.arcanoIslandGrass={group,chunks};
 }
