@@ -63,8 +63,8 @@ body.play-active #gameHUD #gameRun svg{width:38px;height:38px}body.play-active #
 body.arc-mobile #gameHUD .game-spells button em{display:none}#gameHUD .game-spells button:active{background:rgba(239,231,214,.85);color:var(--ui-tinta)}
 #gameHUD .game-spells button.recarga,#gameHUD .game-spells button:disabled{opacity:.5}
 #gameSpell1 svg{color:#c9b4ff}#gameSpell2 svg{color:#ffb27a}#gameSpell3 svg{color:#a5e6ff}
-#gameHUD #gameSpellStatus{right:14px;bottom:calc(96px + env(safe-area-inset-bottom));padding:0;background:none;color:#fff;font:500 14px var(--ui-tx);text-shadow:0 1px 3px rgba(24,32,50,.9)}#gameHUD #gameSpellStatus.quieto{display:none}
-#gameHUD .game-zoom{right:14px;bottom:auto;top:66px;flex-direction:column;gap:2px;padding:3px;border:0;border-radius:20px;background:rgba(40,52,74,.42)}
+#gameHUD #gameSpellStatus{right:96px;bottom:calc(76px + env(safe-area-inset-bottom));padding:0;background:none;color:#fff;font:500 14px var(--ui-tx);text-shadow:0 1px 3px rgba(24,32,50,.9)}#gameHUD #gameSpellStatus.quieto{display:none}
+#gameHUD .game-zoom{right:22px;bottom:calc(92px + env(safe-area-inset-bottom));top:auto;flex-direction:column;gap:2px;padding:3px;border:0;border-radius:20px;background:rgba(40,52,74,.42)}
 #gameHUD .game-zoom button{min-width:0;width:34px;height:34px;border:0;border-radius:50%;background:none;font:500 24px/1 var(--ui-tx)}#gameHUD #gameZoomLevel{display:none}
 body.arc-mobile #gameHUD .game-legend{display:none}#gameHUD .game-legend{left:160px;border-radius:3px;background:rgba(40,52,74,.55);font:500 14px var(--ui-tx)}
 body:not(.arc-mobile) #gameHUD .game-top button,body:not(.arc-mobile) #gameHUD .game-top a{min-height:34px;padding:0 14px;border:0;border-radius:17px;background:rgba(40,52,74,.62);color:var(--ui-papel);font:700 14px var(--ui-tx)}
