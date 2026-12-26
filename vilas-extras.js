@@ -82,26 +82,20 @@ VM.fence=function(ctx,pts,style,skip){
 
 /* ---------- Fogueira ---------- */
 function stoneRing(c,x,z,y,r,n){for(let i=0;i<n;i++){const a=i/n*PI*2,s=sph(c.g,.17,c.M.stoneDark,x+Math.cos(a)*r,y+.08,z+Math.sin(a)*r,1.1+rnd()*.3,.7,1+rnd()*.2,5);s.rotation.y=rnd()*6;}}
+const FOGO_CENA=()=>window.arcanoWaterV1226.scene;
 VM.campfire=function(ctx,x,z,lit){
- const y=ctx.gy(x,z),g=ctx.g,M=ctx.M;
- stoneRing(ctx,x,z,y,.62,9);
+ const y=ctx.gy(x,z),g=ctx.g,M=ctx.M,OX=window.arcanoObjetos;
+ // v110: pedras lascadas, lenha com ponta queimada, brasas e fogo com línguas que se soltam (natureza-detalhada.js)
+ OX.fogueira(OX.sub(g,x,y,z,0),{s:Math.abs(Math.floor(x*3+z*7))+3,acesa:!!lit});
  if(lit){
-  for(let i=0;i<3;i++){const a=i/3*PI+.3,lg=cyl(g,.07,.08,1.1,M.bark,0,0,0,6,1);lg.rotation.z=PI/2;lg.rotation.y=a;lg.position.set(x,y+.14,z);}
-  // brasa vermelha no meio
-  const em=cyl(g,.3,.34,.1,M.lantern,x,y+.02,z,8,1);em.material=ctx.M.ember||(ctx.M.ember=new T.MeshStandardMaterial({color:'#ff8a3a',emissive:new T.Color('#ff5a1a'),emissiveIntensity:1.6}));
   // sprites animados (fora da malha unida)
   const live=o=>ctx.live.add(o),fm=ctx.sp.flame,gm=ctx.sp.glow,sm=ctx.sp.smoke;
-  const fl=[];for(let i=0;i<3;i++){const s=new T.Sprite(fm);s.center.set(.5,.08);const k=[1,.7,.55][i];s.position.set(x+(i?(i===1?.1:-.12):0),y+.2,z+(i===2?.08:0));s.scale.set(.5*k,.9*k,1);live(s);fl.push({s,k,ph:rnd()*6,sp:8+rnd()*5});}
-  ANIM.flames.push(...fl);
-  const gl=new T.Sprite(gm);gl.position.set(x,y+.6,z);gl.scale.set(3.4,3.4,1);live(gl);ANIM.glows.push({s:gl,base:3.4,night:true,ph:rnd()*6});
-  // poça de luz no chão (mais forte à noite)
-  const pool=new T.Mesh(new T.CircleGeometry(4.6,24),ctx.sp.pool.clone());pool.rotation.x=-PI/2;pool.position.set(x,y+.1,z);pool.renderOrder=3;live(pool);ANIM.night.push({m:pool.material,day:.12,night:.9});
+  {const w=ctx.W?ctx.W(x,z):{x,z},Hy=window.arcanoIslandHeight?window.arcanoIslandHeight(w.x,w.z):y;OX.fogo(FOGO_CENA(),w.x,Hy+.1,w.z,.82);}
+  const gl=new T.Sprite(gm.clone());gl.material.opacity=.3;gl.position.set(x,y+.55,z);gl.scale.set(2.8,2.8,1);live(gl);ANIM.glows.push({s:gl,base:2.8,night:false,ph:rnd()*6});
+  // luz no chão, que acompanha o relevo (o disco plano cortava a grama numa linha reta)
+  {const pg=new T.RingGeometry(.02,4.8,28,7);pg.rotateX(-PI/2);const q=pg.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,ctx.gy(x+q.getX(i),z+q.getZ(i))-y);const pool=new T.Mesh(pg,ctx.sp.pool.clone());pool.position.set(x,y+.025,z);pool.renderOrder=3;pool.material.polygonOffset=true;pool.material.polygonOffsetFactor=-4;pool.material.polygonOffsetUnits=-4;live(pool);ANIM.night.push({m:pool.material,day:.1,night:.62});}
   for(let i=0;i<5;i++){const s=new T.Sprite(ctx.sp.ember.clone());s.scale.set(.08,.08,1);live(s);ANIM.embers.push({s,x,y:y+.4,z,t:rnd()*3,sp:.5+rnd()*.5,ox:(rnd()-.5)*.6});}
   for(let i=0;i<4;i++){const s=new T.Sprite(sm.clone());s.scale.set(.6,.6,1);live(s);ANIM.smoke.push({s,x,y:y+.9,z,t:i/4*4,ox:(rnd()-.5)*.2});}
- }else{
-  // lenha carbonizada e cinzas frias
-  for(let i=0;i<3;i++){const a=i/3*PI+.9,lg=cyl(g,.07,.08,1.0,M.char,0,0,0,6,1);lg.rotation.z=PI/2;lg.rotation.y=a;lg.position.set(x,y+.1,z);}
-  const ash=new T.Mesh(new T.CircleGeometry(.5,12),M.ash);ash.rotation.x=-PI/2;ash.position.set(x,y+.06,z);g.add(ash);
  }
  ctx.colCircle(x,z,.75);ctx.noGrassC(x,z,3.6);
 };
@@ -160,13 +154,12 @@ VM.camp=function(ctx,x,z,rot,opt){
  else VM.tentA(ctx,t1[0],t1[1],face(t1[0],t1[1]),mats[opt.mat||0]);
  if(opt.two!==false){const tt=(kind==='a'||kind==='b')?VM.tentA:VM.tentA;tt(ctx,t2[0],t2[1],face(t2[0],t2[1]),mats[((opt.mat||0)+1)%4]);}
  // troncos como bancos
- for(const [lx,lz,a] of [[1.7,-1.2,.4],[1.9,1.5,-.4],[-.3,2.0,1.2]]){const p=at(lx,lz),lg=cyl(ctx.g,.17,.17,1.5,M.log,p[0],ctx.gy(p[0],p[1])+.17,p[1],8,1.4);lg.rotation.z=PI/2;lg.rotation.y=-a+rot;lg.position.y=ctx.gy(p[0],p[1])+.17;}
+ {const OX=window.arcanoObjetos;let k=0;for(const [lx,lz,a] of [[1.7,-1.2,.4],[1.9,1.5,-.4],[-.3,2.0,1.2]]){const p=at(lx,lz),L=1.6+.25*(k%2),ry=-a+rot,dx=Math.cos(ry)*L/2,dz=-Math.sin(ry)*L/2,h0=ctx.gy(p[0]-dx,p[1]-dz),h1=ctx.gy(p[0]+dx,p[1]+dz);OX.tronco(ctx.g,L,.2,{s:Math.abs(Math.floor(x*5+z*3))+k*7+1,x:p[0],y:(h0+h1)/2+.15,z:p[1],ry,rz:Math.atan2(h1-h0,L)});ctx.colCircle(p[0],p[1],.4);k++;}}
  // mochila, rolo de dormir e panela
  {const p=at(-2.4,1.6);box(ctx.g,.45,.5,.3,M.tentC,p[0],ctx.gy(p[0],p[1]),p[1],rot+.4,1);box(ctx.g,.4,.16,.4,M.iron,p[0],ctx.gy(p[0],p[1])+.5,p[1],rot+.4,1);}
  {const p=at(-1.6,-2.4),b=cyl(ctx.g,.16,.16,.9,M.tentD,p[0],ctx.gy(p[0],p[1])+.16,p[1],8,1);b.rotation.z=PI/2;b.rotation.y=rot+1.1;}
  // tripé com panela (acesa) ou só o tripé (apagada)
- {for(let i=0;i<3;i++){const a=i/3*PI*2;rod(ctx.g,x+Math.cos(a)*.85,ctx.gy(x,z),z+Math.sin(a)*.85,x,ctx.gy(x,z)+1.5,z,.025,M.iron,4);}
-  if(lit){cyl(ctx.g,.2,.17,.24,M.iron,x,ctx.gy(x,z)+.72,z,8,1);}else{rod(ctx.g,x,ctx.gy(x,z)+1.5,z,x,ctx.gy(x,z)+1.1,z,.012,M.iron,3);}}
+ window.arcanoObjetos.tripe(window.arcanoObjetos.sub(ctx.g,x,ctx.gy(x,z),z,rot),{vazio:!lit});
  // plaquinha de acampamento
  {const p=at(2.8,-3.2);cyl(ctx.g,.04,.04,1.1,M.woodDark,p[0],ctx.gy(p[0],p[1]),p[1],5,1);box(ctx.g,.5,.28,.04,M.wood,p[0],ctx.gy(p[0],p[1])+.8,p[1],rot,1);ctx.colCircle(p[0],p[1],.2);}
 };

@@ -340,7 +340,7 @@ function lareira(p,w,o){o=o||{};w=w||2.6;const d=.85,hb=1.45,H=K.H-K.F;
  const cb=Math.max(.5,H-(hb+.78));Bb(p,w-.3,cb,d-.36,M.trim,0,hb+.78,-.16);Bb(p,w-.14,.12,d-.28,M.trim,0,hb+.78+cb-.12,-.16);
  for(let i=0;i<3;i++)haste(p,-bw*.3,.2+(i===2?.11:0),-.04+i*.05,bw*.3,.2+(i===2?.11:0),-.1+i*.05,.055,M.woodDark,6);
  Bb(p,bw*.6,.05,.36,M.fire,0,.1,-.04);for(const e of [-1,1]){Bb(p,.04,.24,.04,M.iron,e*bw*.36,.1,.12);Sp(p,.04,M.gold,e*bw*.36,.37,.12,6,4);}
- chamaEm(p,0,.28,-.02,1.9);chamaEm(p,.22,.24,-.06,1.3);
+ if(OJ&&OJ.chama){OJ.chama(p,0,.16,-.02,.78);OJ.chama(p,.25,.16,-.08,.5);OJ.chama(p,-.24,.16,-.07,.46);}else{chamaEm(p,0,.28,-.02,1.9);chamaEm(p,.22,.24,-.06,1.3);}
  if(!o.vazio){castical(p,-w/2+.25,hb+.74,.18,1);castical(p,w/2-.25,hb+.74,.18,1);vaso(p,0,hb+.74,.16,true);}
  if(o.brasao!==false)escudo(p,0,hb+1.75,(d-.36)/2-.16+.01,o.brasao||0,1.15);
  if(o.cranio){const c=new T.Group();c.position.set(0,hb+1.8,(d-.36)/2-.16+.02);p.add(c);dragaoCranio(c);}}

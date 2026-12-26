@@ -66,7 +66,7 @@ function install(){
  for(const s of [-1,1])O.addBox({x:X0+s*(W/2+.31),z:(ZS+ZE)/2,hw:.34,hd:Math.abs(ZS-ZE)/2+.1,rot:0});
 
  /* ---------- Píer ---------- */
- const PZ0=ZS+.2,PZ1=-66.5,TZ1=-62.2,PW=3.6,TW=9.6;       // corpo do píer e cabeça em T
+ const G0=-80.3,G1=-77.72,PZ0=ZS+.2,PZ1=-66.5,TZ1=-62.2,PW=3.6,TW=9.6;       // corpo do píer e cabeça em T
  {const len=PZ1-PZ0;
   box(g,PW,.2,len,M.deck,X0,DY-.2,(PZ0+PZ1)/2,0,2);
   box(g,TW,.2,TZ1-PZ1,M.deck,X0,DY-.2,(PZ1+TZ1)/2,0,2);
@@ -77,19 +77,22 @@ function install(){
   // corrimãos
   // site v109: guarda-corpo igual às cercas da estrada (postes amarrados com corda e duas varas roliças)
   // vão nos dois lados onde saem as passarelas laterais (antes o corrimão fechava a passagem)
-  const G0=-80.6,G1=-77.2;
   for(const s of [-1,1]){const x=X0+s*(PW/2-.08);
    for(const [za,zb] of [[PZ0+.6,G0],[G1,PZ1]]){
-    CERCA.push([[x,DY,za],[x,DY,zb]]);
+    CERCA.push([[x,DY,za],[x,DY,zb===PZ1?PZ1+.12:zb]]);
     O.addBox({x:x+s*.05,z:(za+zb)/2,hw:.12,hd:(zb-za)/2,rot:0});}}
   // cabeça em T: bordas (sem corrimão na frente, para a água)
-  for(const s of [-1,1]){const x=X0+s*(TW/2-.12);CERCA.push([[X0+s*(PW/2-.08),DY,PZ1],[X0+s*(PW/2-.08),DY,PZ1+.12],[x,DY,PZ1+.12],[x,DY,TZ1-.12]]);O.addBox({x,z:(PZ1+TZ1)/2,hw:.12,hd:(TZ1-PZ1)/2,rot:0});}
+  for(const s of [-1,1]){const x=X0+s*(TW/2-.12);CERCA.push([[X0+s*(PW/2-.08),DY,PZ1+.12],[x,DY,PZ1+.12],[x,DY,TZ1-.12]]);O.addBox({x,z:(PZ1+TZ1)/2,hw:.12,hd:(TZ1-PZ1)/2,rot:0});}
   CERCA.push([[X0-TW/2+.12,DY,TZ1-.12],[X0+TW/2-.12,DY,TZ1-.12]]);O.addBox({x:X0,z:TZ1-.1,hw:TW/2,hd:.12,rot:0});
   for(const s of [-1,1])O.addBox({x:X0+s*(PW/2+(TW-PW)/4),z:PZ1+.05,hw:(TW-PW)/4,hd:.12,rot:0});
   // lampiões do píer
   for(const [x,z,ax,az] of [[X0-PW/2-.16,PZ0+2.2,1,0],[X0+PW/2+.16,PZ0+11,-1,0],[X0-TW/2-.16,TZ1-1.2,1,0],[X0+TW/2+.16,TZ1-1.2,-1,0],[X0,TZ1+.16,0,-1]])lantern(x,DY-.25,z,ax,az,2.3,DY,H(x,z)-.3);
-  // cestos de peixe e caixote
-  box(g,.9,.5,.9,M.wood,X0+TW/2-1.2,DY,TZ1-1.5,.3,1.2);box(g,.7,.4,.7,M.woodDark,X0+TW/2-2.3,DY,TZ1-1.2,-.2,1.2);
+  // v110: caixotes de ripas com travessas, alças de corda e pregos; um aberto com maçãs, balde, barril de iscas e corda enrolada
+  {const cxx=X0+TW/2;OX.caixaX(g,cxx-1.05,DY,TZ1-1.0,.82,.62,.72,.12);OX.caixaX(g,cxx-1.1,DY+.665,TZ1-1.0,.55,.42,.5,-.25);OX.caixaX(g,cxx-2.2,DY,TZ1-.95,.86,.46,.66,-.1,{aberta:true});{let sd=5;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;OX.feira.monte((q,x,y,z,ry,rx,rz)=>{const o=new T.Mesh(q,OX.matObjetos());o.position.set(cxx-2.2+x,DY+.22+y,TZ1-.95+z);o.rotation.set(rx,ry,rz,'YXZ');g.add(o);},'maca',.7,.52,R);}
+   OX.balde(g,cxx-3.05,DY,TZ1-.9,1.15);OX.corda(g,cxx-.75,DY,TZ1-2.1,.21,4);OX.corda(g,-cxx+.9+2*X0,DY,TZ1-1.0,.24,3);OX.caixaX(g,2*X0-cxx+1.0,DY,TZ1-2.2,.7,.55,.6,.4);
+   // vara de pescar encostada no guarda-corpo
+   const vm=(L,r2,m)=>g.add(new T.Mesh(OX.tubo(L,r2,6),m));vm([[X0-2.6,DY+.02,TZ1-.75],[X0-2.55,DY+.95,TZ1-.2],[X0-2.45,DY+2.1,TZ1+.75],[X0-2.4,DY+2.45,TZ1+1.35]],[.022,.017,.011,.006],M.wood);vm([[X0-2.4,DY+2.45,TZ1+1.35],[X0-2.4,DY+1.2,TZ1+1.42],[X0-2.4,WATER,TZ1+1.45]],.004,M.cloth);
+   for(const [x,z,q] of [[cxx-1.05,TZ1-1.0,.62],[cxx-2.2,TZ1-.95,.55],[2*X0-cxx+1.0,TZ1-2.2,.5]])O.addCircle(x,z,q);}
   (window.arcanoExtraDecks=window.arcanoExtraDecks||[]).push({
    surfaceAt(x,z){if(z>=PZ0&&z<=PZ1&&Math.abs(x-X0)<=PW/2)return DY+.03;if(z>PZ1&&z<=TZ1&&Math.abs(x-X0)<=TW/2)return DY+.03;return null;},blocksSegment(){return false;}});
  }
@@ -102,17 +105,17 @@ function install(){
    let gE=-1e9;for(const ox of [-1.9,0,1.9])for(const oz of [-1.7,-.6,.5])gE=Math.max(gE,H(lx+ox,lz+oz));
    const yEnd=gE+.12>DY+.06?Math.min(DY+1.6,gE+.12):DY;   // só sobe até a margem; sobre a água fica no nível do píer, apoiado em estacas
    let prevRy=null;
+   // v110: cada lado é UMA linha de cerca, com o canto no encontro dos dois trechos (antes sobravam dois postes por canto e o lado do
+   // lago ficava aberto perto do píer)
+   const LADO={};for(const e of [-1,1]){const o=BW/2-.08,q=[];for(let k=0;k<pts.length;k++){const nd=j=>{const dx=pts[j+1][0]-pts[j][0],dz=pts[j+1][1]-pts[j][1],l=Math.hypot(dx,dz);return [dz/l,-dx/l];},A=nd(Math.max(0,k-1)),B=nd(Math.min(pts.length-2,k));let mx=A[0]+B[0],mz=A[1]+B[1];const l=Math.hypot(mx,mz);mx/=l;mz/=l;const c=mx*B[0]+mz*B[1];q.push([X0+pts[k][0]+mx*e*o/c,k===pts.length-1?yEnd:DY,pts[k][1]+mz*e*o/c]);}
+    q[0]=[X0+s*(PW/2-.08),DY,q[0][2]<-79?G0:G1];LADO[e]=q;for(let k=0;k<q.length-1;k++){const a=q[k],b=q[k+1];O.addBox({x:(a[0]+b[0])/2,z:(a[2]+b[2])/2,hw:.12,hd:Math.hypot(b[0]-a[0],b[2]-a[2])/2,rot:Math.atan2(b[0]-a[0],b[2]-a[2])});}CERCA.push(q);}
    for(let k=0;k<pts.length-1;k++){const x0=X0+pts[k][0],z0=pts[k][1],x1=X0+pts[k+1][0],z1=pts[k+1][1],dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),ry=Math.atan2(dx,dz),cx=(x0+x1)/2,cz=(z0+z1)/2,nx=Math.cos(ry),nz=-Math.sin(ry);
     const ya=DY,yb=k===last?yEnd:DY;
-    if(Math.abs(yb-ya)<.06){box(g,BW,.2,len,M.deck,cx,DY-.2,cz,ry,2);box(g,BW+.2,.22,.3,M.woodDark,cx,DY-.42,cz,ry,1.5);}
+    if(Math.abs(yb-ya)<.06){box(g,BW,.2,len,M.deck,cx,DY-.2-.004*(1+k),cz,ry,2);box(g,BW+.2,.22,.3,M.woodDark,cx,DY-.42,cz,ry,1.5);}
     else{const n=Math.max(2,Math.ceil(Math.abs(yb-ya)/.17)),sl=len/n;
      for(let i=0;i<n;i++){const t=(i+.5)/n,y=ya+(yb-ya)*(i+1)/n,px=x0+dx*t,pz=z0+dz*t,hh=Math.max(.2,y-Math.min(ya,yb)+.25);box(g,BW,hh,sl+.04,M.deck,px,y-hh,pz,ry,2);}}
-    if(prevRy!==null){const bis=prevRy+Math.atan2(Math.sin(ry-prevRy),Math.cos(ry-prevRy))/2,turn=Math.abs(Math.atan2(Math.sin(ry-prevRy),Math.cos(ry-prevRy)));box(g,BW+.04,.06,.42+BW*Math.tan(turn/2),M.woodDark,x0,DY-.048,z0,bis,1.2);}
+    if(prevRy!==null){const bis=prevRy+Math.atan2(Math.sin(ry-prevRy),Math.cos(ry-prevRy))/2,turn=Math.abs(Math.atan2(Math.sin(ry-prevRy),Math.cos(ry-prevRy)));box(g,BW,.05,.3+BW*Math.tan(turn/2),M.deck,x0,DY-.046,z0,bis,2);}
     prevRy=ry;
-    for(const e of [-1,1]){const o=BW/2-.08,ax=x0+nx*e*o,az=z0+nz*e*o,bx=x1+nx*e*o,bz=z1+nz*e*o;
-     if(k===0&&e===-s)continue;
-     CERCA.push([[ax,ya,az],[bx,yb,bz]]);
-     O.addBox({x:(ax+bx)/2,z:(az+bz)/2,hw:.12,hd:len/2,rot:ry});}
     for(const e of [-1,1]){const ex=x1+nx*e*(BW/2-.1),ez=z1+nz*e*(BW/2-.1),h2=H(ex,ez);if(yb-h2>.2)cyl(g,.15,.18,yb-.21-h2+.4,M.log,ex,h2-.4,ez,7,1.4);}
     decks.push({x0,z0,x1,z1,len,y0:ya,y1:yb});
     // lamparina no lado de fora (longe do lago), no meio dos trechos 1 e 3
@@ -124,7 +127,7 @@ function install(){
    const P=(a,b)=>[lx+ux*a+bxL*b,lz+uz*a+bzL*b],LW=(BW+1.2)/2,[cxL,czL]=P(-.6,0);
    if(yEnd-gE>.35){box(g,BW+1.2,.2,2.2,M.deck,cxL,yEnd-.175,czL,ryL,1.5);for(const a of [-1.5,.3]){const [vx,vz]=P(a,0);box(g,BW+1.4,.22,.3,M.woodDark,vx,yEnd-.42,vz,ryL,1.5);}
     for(const ob of [-1,1])for(const a of [-1.5,.3]){const [px,pz]=P(a,ob*(LW-.15)),h2=H(px,pz);cyl(g,.15,.18,yEnd-.18-h2+.4,M.log,px,h2-.4,pz,7,1.4);}
-    for(const e of [-1,1]){const [px,pz]=P(.45,e*(LW-.08)),[qx,qz]=P(-1.65,e*(LW-.08)),[ox,oz]=P(-.6,e*(LW-.08));CERCA.push([[qx,yEnd,qz],[px,yEnd,pz]]);O.addBox({x:ox,z:oz,hw:.12,hd:1.1,rot:ryL});}
+    for(const e of [-1,1]){const [px,pz]=P(.45,e*(LW-.08)),[qx,qz]=P(-1.65,e*(LW-.08)),[ox,oz]=P(-.6,e*(LW-.08));{const u=LADO[Math.abs(LADO[1][pts.length-1][0]-qx)+Math.abs(LADO[1][pts.length-1][2]-qz)<Math.abs(LADO[-1][pts.length-1][0]-qx)+Math.abs(LADO[-1][pts.length-1][2]-qz)?1:-1];u.push([qx,yEnd,qz],[px,yEnd,pz]);u.splice(pts.length-1,1);}O.addBox({x:ox,z:oz,hw:.12,hd:1.1,rot:ryL});}
     {const [ax,az]=P(.45,-(LW-.08)),[bx,bz]=P(.45,LW-.08),[fx,fz]=P(.45,0);CERCA.push([[ax,yEnd,az],[bx,yEnd,bz]]);O.addBox({x:fx,z:fz,hw:LW,hd:.12,rot:ryL});}}
    else box(g,BW+1.2,Math.max(.2,yEnd-gE+.3),2.2,M.deck,cxL,yEnd+.025-Math.max(.2,yEnd-gE+.3),czL,ryL,1.5);
    decks.push({x0:cxL,z0:czL,len:0,end:true,y0:yEnd+.025,y1:yEnd+.025,ux,uz,bx:bxL,bz:bzL});
@@ -161,14 +164,13 @@ function install(){
    lights.forEach((pl,i)=>{const o=near[i];if(!o||k<.02||o[1]>3600){pl.intensity=0;return;}pl.position.copy(o[0].p);pl.position.y-=.05;pl.intensity=k*1.9;});})();}
 
  /* ---------- Barquinho amarrado ---------- */
- {const boat=new T.Group();boat.position.set(X0+5.4,WATER-.08,-70);boat.rotation.y=.12;root.add(boat);
-  const hull=new T.Mesh(new T.SphereGeometry(1,22,10,0,TAU,PI/2,PI/2),M.woodH||M.deck);hull.rotation.x=PI;hull.scale.set(.95,.62,2.5);hull.material=new T.MeshStandardMaterial({map:M.deck.map,bumpMap:M.deck.bumpMap,bumpScale:.8,side:T.DoubleSide,roughness:1});boat.add(hull);
-  for(const z of [-.8,.3,1.2]){const b=new T.Mesh(new T.BoxGeometry(1.7,.08,.28),M.woodDark);b.position.set(0,.12,z);boat.add(b);}
-  for(const s of [-1,1]){const o=new T.Mesh(new T.CylinderGeometry(.03,.03,2.2,5),M.woodDark);o.rotation.z=PI/2.5*s;o.position.set(s*.95,.35,.1);boat.add(o);}
-  window.arcanoBarcoCastelo={boat,y0:WATER-.08};   // para a exportação do Godot
-  const t0=performance.now();(function bob(now){requestAnimationFrame(bob);const t=(now-t0)/1000;boat.position.y=WATER-.08+Math.sin(t*1.3)*.035;boat.rotation.z=Math.sin(t*1.1)*.025;boat.rotation.x=Math.sin(t*.9+1)*.018;})(t0);
+ {const boat=new T.Group();boat.position.set(X0+4.1,WATER-.02,-71.4);boat.rotation.y=.1;root.add(boat);
+  {const cg=new T.Group();OX.canoa(cg);OX.fundeMats(cg,boat);}
+  window.arcanoBarcoCastelo={boat,y0:WATER-.02};   // para a exportação do Godot
+  const t0=performance.now();(function bob(now){requestAnimationFrame(bob);const t=(now-t0)/1000;boat.position.y=WATER-.02+Math.sin(t*1.3)*.035;boat.rotation.z=Math.sin(t*1.1)*.025;boat.rotation.x=Math.sin(t*.9+1)*.018;})(t0);
   // corda até o poste do píer
-  const rp=new T.Mesh(new T.CylinderGeometry(.015,.015,3.4,4),M.cloth);rp.position.set(X0+3.4,WATER+.25,-69.6);rp.rotation.z=PI/2-.15;rp.rotation.y=0;root.add(rp);
+  {const cg=new T.Group();OX.cordaSolta(cg,[X0+4.32,WATER+.62,-69.05],[X0+PW/2-.02,DY+.55,-68.3],.16,.02);OX.fundeMats(cg,root);}
+  O.addBox({x:X0+4.1,z:-71.4,hw:.6,hd:2.3,rot:.1,ymin:WATER-1.5,ymax:WATER+1});
  }
  window.arcanoPierCastelo={x:X0,zStart:ZS,zEnd:PZ1,topY:tops[N-1]};
  console.info('[Lago do castelo] píer e escada prontos');

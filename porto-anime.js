@@ -138,8 +138,8 @@ function lampPost(g,x,y,z,h=3.6){cyl(g,.22,.28,.35,M.stone,x,y,z,10);cyl(g,.07,.
   const lx=x+e*.62;cyl(g,.16,.12,.42,M.lamp,lx,y+h-.25,z,6);const cap=new T.Mesh(new T.ConeGeometry(.22,.22,6),M.iron);cap.position.set(lx,y+h+.28,z);g.add(cap);box(g,.025,.42,.025,M.iron,lx+.14,y+h-.04,z);box(g,.025,.42,.025,M.iron,lx-.14,y+h-.04,z);}
  sph(g,.08,M.gold,x,y+h+.5,z);}
 function planter(g,x,y,z,w=2.4,d=1.1){box(g,w,.55,d,M.stone,x,y+.28,z,0,1.5);box(g,w+.16,.1,d+.16,M.tiles,x,y+.6,z,0,1.5);box(g,w-.2,.08,d-.2,M.soil,x,y+.62,z);
- for(let i=0;i<5;i++)sph(g,.3,M.leafDark,x-w/2+.35+i*(w-.7)/4,y+.85,z,1,.8,1);
- for(let i=0;i<12;i++)sph(g,.1,M.flower[i%4],x+(rnd()-.5)*(w-.3),y+1.02+rnd()*.12,z+(rnd()-.5)*(d-.3));}
+ {const OX=window.arcanoObjetos,f=OX.Folhas(),F=OX.F,q=OX.sub(g,x,y+.64,z,0),n=Math.round(w*d*34),V=(a,b,c)=>new T.Vector3(a,b,c);for(let i=0;i<n;i++){const a=rnd()*6.283;f.add(V((rnd()-.5)*(w-.35),0,(rnd()-.5)*(d-.35)),V(Math.cos(a)*.7,.9,Math.sin(a)*.7),.24+rnd()*.18,.13,i%4?(i%3?F.ficus:F.clara):F.samambaia,1.1,rnd()-.5,2);}
+  for(let i=0;i<12;i++)OX.florSolta(f,(rnd()-.5)*(w-.4),.3+rnd()*.16,(rnd()-.5)*(d-.4),.085,[F.rosa,F.amarela,F.roxa,F.branca][i%4],V(rnd()-.5,1.4,rnd()-.5).normalize(),q);f.malha(q);}}
 function chair(g,x,y,z,ry=0){const c=new T.Group();c.position.set(x,y,z);c.rotation.y=ry;
  for(const e of [-1,1])for(const k of [-1,1])cyl(c,.035,.03,.48,M.dark,e*.2,0,k*.2,6);
  box(c,.5,.06,.5,M.dark,0,.5,0);box(c,.46,.07,.46,M.cushion,0,.56,0);
@@ -212,7 +212,7 @@ function build(api,isl){
       for(const e of [0,1])box(hg,.05,q.y1-q.y0,.06,M.dark,dir*(e*lw),(q.y1-q.y0)/2,0);
       box(hg,lw,.05,.06,M.dark,dir*lw/2,q.y1-q.y0,0);box(hg,lw,.05,.06,M.dark,dir*lw/2,0,0);box(hg,lw,.04,.06,M.dark,dir*lw/2,(q.y1-q.y0)/2,0);
       leaves.push({hg,sd});}
-     if(q.flowers){box(fr,q.w+.2,.22,.3,M.light,q.a,q.y0-.2,t/2+.18);for(let i=0;i<6;i++)sph(fr,.09,M.flower[i%4],q.a-q.w/2+.15+i*(q.w-.3)/5,q.y0-.04,t/2+.18);}
+     if(q.flowers){const OX=window.arcanoObjetos;OX.floreira(OX.sub(fr,q.a,q.y0-.2,t/2+.18,0),q.w+.2,Math.floor(Math.abs(q.a*17+q.y0*31))&63,M.light);}
      interact.push({label:q.label||'janela',open:false,anim:0,wp:()=>W(ou,ov),apply(a){for(const l of leaves)l.hg.rotation.y=l.sd*1.9*a;}});
     }
    }

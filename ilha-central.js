@@ -974,151 +974,15 @@ function install(){
  // torres redondas, estandartes e um GRANDE PORTÃO de entrada ao sul.
  {
   const O=window.arcanoObstacles;
-  const stoneTex=(()=>{
-   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
-   g.fillStyle='#5c6068';g.fillRect(0,0,256,256);
-   for(let r=0;r<8;r++){let x=-rnd()*40;const y=r*32;
-    while(x<256){const w=34+rnd()*40,l=52+rnd()*14;g.fillStyle=`hsl(222,${6+rnd()*7}%,${l}%)`;
-     g.beginPath();if(g.roundRect)g.roundRect(x+2,y+2,w-4,28,4);else g.rect(x+2,y+2,w-4,28);g.fill();
-     g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x+4,y+4,w-8,5);x+=w;}}
-   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
-  })();
-  const wallMat=new T.MeshStandardMaterial({color:'#e6e8ee',map:stoneTex,roughness:1});
-  const darkMat=new T.MeshStandardMaterial({color:'#2a2a33',roughness:1});
-  const roofMat=new T.MeshStandardMaterial({color:'#3b7a8a',roughness:1});
-  const woodMat=new T.MeshStandardMaterial({color:'#6b4630',roughness:1});
-  const lampMat=new T.MeshStandardMaterial({color:'#ffe2a0',emissive:new T.Color('#ffc766'),emissiveIntensity:.6});
-  const bannerTex=(()=>{
-   const c=document.createElement('canvas');c.width=128;c.height=320;const g=c.getContext('2d');
-   g.fillStyle='#a8322d';g.fillRect(0,0,128,320);
-   g.fillStyle='#e8c56a';g.fillRect(0,0,128,14);g.fillRect(10,0,6,300);g.fillRect(112,0,6,300);
-   g.beginPath();g.arc(64,120,30,0,6.3);g.fill();g.fillStyle='#a8322d';g.beginPath();g.arc(64,120,20,0,6.3);g.fill();
-   g.fillStyle='#e8c56a';g.beginPath();g.moveTo(64,96);g.lineTo(76,128);g.lineTo(64,150);g.lineTo(52,128);g.closePath();g.fill();
-   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
-  })();
-  const bannerMat=new T.MeshStandardMaterial({map:bannerTex,side:T.DoubleSide,roughness:1});
-  {const AT=window.arcanoTex;if(AT){const put=(m,t,sc)=>{m.map=t.map;m.bumpMap=t.bump;m.bumpScale=sc;m.color.set('#ffffff');m.needsUpdate=true;};
-   put(wallMat,AT.stone({hue:222,sat:7,l0:56,l1:72,seed:211,rows:8,cracks:.1,moss:.12}),.8);
-   put(roofMat,AT.shingles({hue:188,sat:30,l0:30,l1:46,seed:212}),.9);
-   put(woodMat,AT.wood({hue:24,light:34,seed:213}),.7);
-   put(stone,AT.stone({hue:38,sat:12,l0:60,l1:76,seed:214,rows:5,cracks:.12}),.8);}}
-  const boxUV=(geo,w,h,d,tile)=>{const uv=geo.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;uv.setXY(i,uv.getX(i)*F[f][0]/tile,uv.getY(i)*F[f][1]/tile);}return geo;};
-  const WALL_H=11,BASE=4,THK=3.2,GATE_A=Math.PI/2,GATE_HALF=9.5/CITY_R;
-  const ang=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-  const towerAngles=[];for(let i=0;i<10;i++)towerAngles.push(GATE_A+Math.PI/10+i*(2*Math.PI-Math.PI/5)/9);
-  // Paredão em segmentos.
-  const segLen=4,count=Math.floor(2*Math.PI*CITY_R/segLen),H=WALL_H+BASE;
-  // Site v71: passagens (túneis) pela muralha no fim das estradas das seis vilas (vilas-mundo.js). Saem os trechos com
-  // centro a menos de 5 m do eixo do túnel; a Cidade Aurora (cidade-aurora.js) fecha a fresta com a parede do túnel.
-  const TUNEIS=[['moinho',192.3],['lenhadores',225],['mediterranea',245.5],['nordica',270],['oriental',315],['cogumelos',352.9]].map(([id,g])=>({id,a:g*Math.PI/180,del:[]}));
-  const naFresta=a=>TUNEIS.find(t=>ang(a,t.a)*CITY_R<5);
-  const wallGeo=boxUV(new T.BoxGeometry(segLen*1.04,H,THK),segLen,H,THK,3.2);
-  const walls=new T.InstancedMesh(wallGeo,wallMat,count);walls.name='Muralha de Aurora';
-  const merlonGeo=boxUV(new T.BoxGeometry(1.3,1.7,.9),1.3,1.7,.9,3.2);
-  const merlons=new T.InstancedMesh(merlonGeo,wallMat,count*2);merlons.name='Ameias da muralha';
-  const parapet=new T.InstancedMesh(boxUV(new T.BoxGeometry(segLen*1.04,1,.6),segLen,1,.6,3.2),wallMat,count);
-  const M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),P=new T.Vector3(),S=new T.Vector3(1,1,1);
-  let wi=0,mi=0,pi=0;
-  for(let i=0;i<count;i++){
-   const a=(i+.5)/count*Math.PI*2;
-   if(ang(a,GATE_A)<GATE_HALF+.02)continue;
-   {const t=naFresta(a);if(t){t.del.push(a);continue;}}
-   const rot=-a+Math.PI/2,x=C.x+Math.cos(a)*CITY_R,z=C.z+Math.sin(a)*CITY_R;
-   M4.compose(P.set(x,CITY_Y-BASE+H/2,z),Q.setFromEuler(E.set(0,rot,0)),S);walls.setMatrixAt(wi++,M4);
-   for(const k of [-.25,.25]){
-    const aa=a+k*segLen/CITY_R,ro=CITY_R+THK/2-.45;
-    M4.compose(P.set(C.x+Math.cos(aa)*ro,CITY_Y+WALL_H+.85,C.z+Math.sin(aa)*ro),Q,S);merlons.setMatrixAt(mi++,M4);
-   }
-   const ri=CITY_R-THK/2+.3;
-   M4.compose(P.set(C.x+Math.cos(a)*ri,CITY_Y+WALL_H+.5,C.z+Math.sin(a)*ri),Q,S);parapet.setMatrixAt(pi++,M4);
-   if(O)O.addBox({x,z,hw:segLen*.52,hd:THK/2,rot});
-  }
-  walls.count=wi;merlons.count=mi;parapet.count=pi;
-  // bordas de cada fresta: do fim do trecho que ficou de um lado ao começo do outro (trechos de segLen*1,04 centrados em a)
-  window.arcanoMuralhaTuneis=TUNEIS.map(t=>{const lo=Math.min(...t.del),hi=Math.max(...t.del),meia=segLen*1.04/2/CITY_R,passo=2*Math.PI/count;
-   return {id:t.id,a:t.a,a0:lo-passo+meia,a1:hi+passo-meia,r:CITY_R,thk:THK,altura:H,base:BASE,wallH:WALL_H,mat:wallMat};});
-  for(const im of [walls,merlons,parapet]){im.castShadow=true;im.receiveShadow=true;im.instanceMatrix.needsUpdate=true;if(im.computeBoundingSphere)im.computeBoundingSphere();else im.frustumCulled=false;scene.add(im);}
-  // Torre redonda com coroa de ameias (e telhado opcional).
-  const towerMerlon=boxUV(new T.BoxGeometry(1.2,1.6,.9),1.2,1.6,.9,3.2);
-  function tower(x,z,r,h,roof){
-   const g=new T.Group();g.position.set(x,CITY_Y-BASE,z);
-   const body=new T.Mesh(new T.CylinderGeometry(r,r*1.1,h+BASE,24),wallMat);body.position.y=(h+BASE)/2;
-   const bu=body.geometry.attributes.uv;for(let i=0;i<bu.count;i++)bu.setXY(i,bu.getX(i)*2*Math.PI*r/3.2,bu.getY(i)*(h+BASE)/3.2);
-   const crown=new T.Mesh(new T.CylinderGeometry(r+.8,r+.3,1.4,24),wallMat);crown.position.y=h+BASE+.2;
-   g.add(body,crown);
-   const nm=Math.round(r*2.6);
-   for(let k=0;k<nm;k++){const a=k/nm*Math.PI*2;const mm=new T.Mesh(towerMerlon,wallMat);mm.position.set(Math.cos(a)*(r+.4),h+BASE+1.7,Math.sin(a)*(r+.4));mm.rotation.y=-a+Math.PI/2;g.add(mm);}
-   for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4;const sl=new T.Mesh(new T.BoxGeometry(.35,1.6,.3),darkMat);sl.position.set(Math.cos(a)*(r+.02),BASE+h*.6,Math.sin(a)*(r+.02));sl.rotation.y=-a+Math.PI/2;g.add(sl);}
-   if(roof){const cg=new T.ConeGeometry(r+1.2,r*1.5,24),cu=cg.attributes.uv,per=2*Math.PI*(r+1.2),sl=Math.hypot(r*1.5,r+1.2);for(let i=0;i<cu.count;i++)cu.setXY(i,cu.getX(i)*Math.round(per/2.6),cu.getY(i)*sl/2.6);const cone=new T.Mesh(cg,roofMat);cone.position.y=h+BASE+1+r*.75;g.add(cone);}
-   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-   g.name='Torre da muralha';scene.add(g);
-   if(O)O.addCircle(x,z,r+.3);
-   return g;
-  }
-  for(const a of towerAngles)tower(C.x+Math.cos(a)*CITY_R,C.z+Math.sin(a)*CITY_R,5,WALL_H+3,false);
-  // Estandartes vermelhos pendurados na face externa de algumas torres.
-  towerAngles.forEach((a,i)=>{
-   if(i%2)return;
-   const ro=CITY_R+5.2,b=new T.Mesh(new T.PlaneGeometry(2.4,6),bannerMat);
-   b.position.set(C.x+Math.cos(a)*ro,CITY_Y+WALL_H-2,C.z+Math.sin(a)*ro);b.rotation.y=Math.atan2(Math.cos(a),Math.sin(a));scene.add(b);
-  });
-  // ---------- Grande portão (sul) ----------
-  {
-   const gx=C.x+Math.cos(GATE_A)*CITY_R,gz=C.z+Math.sin(GATE_A)*CITY_R,rotY=Math.atan2(Math.cos(GATE_A),Math.sin(GATE_A));
-   const G=new T.Group();G.position.set(gx,CITY_Y,gz);G.rotation.y=rotY;G.name='Grande portão de Aurora';scene.add(G);
-   const GW=19,GH=WALL_H+4,GD=9,AW=7.5,AH=7.5;
-   const shape=new T.Shape();
-   shape.moveTo(-GW/2,-BASE);shape.lineTo(GW/2,-BASE);shape.lineTo(GW/2,GH);shape.lineTo(-GW/2,GH);shape.lineTo(-GW/2,-BASE);
-   // vão do arco desce abaixo do chão (antes o piso do vão ficava no mesmo plano do terreno e piscava)
-   const hole=new T.Path();hole.moveTo(-AW/2,-1.2);hole.lineTo(AW/2,-1.2);hole.lineTo(AW/2,AH);hole.absarc(0,AH,AW/2,0,Math.PI,false);hole.lineTo(-AW/2,-1.2);
-   shape.holes.push(hole);
-   const gg=new T.ExtrudeGeometry(shape,{depth:GD,bevelEnabled:false});gg.translate(0,0,-GD/2);
-   const gu=gg.attributes.uv;for(let i=0;i<gu.count;i++)gu.setXY(i,gu.getX(i)/3.2,gu.getY(i)/3.2);
-   const body=new T.Mesh(gg,wallMat);body.castShadow=true;body.receiveShadow=true;G.add(body);
-   // Pedras do arco (aduelas) e ameias do topo.
-   for(let k=0;k<=12;k++){
-    const t=Math.PI*k/12,v=new T.Mesh(boxUV(new T.BoxGeometry(1.1,1.2,GD+.3),1.1,1.2,GD,3.2),wallMat);
-    v.position.set(Math.cos(t)*(AW/2+.4),AH+Math.sin(t)*(AW/2+.4),0);v.rotation.z=t-Math.PI/2;G.add(v);
-   }
-   for(let k=0;k<8;k++)for(const zz of [GD/2-.45,-GD/2+.45]){const mm=new T.Mesh(merlonGeo,wallMat);mm.position.set(-GW/2+1.2+k*(GW-2.4)/7,GH+.85,zz);G.add(mm);}
-   // Portas de madeira abertas para dentro.
-   for(const side of [-1,1]){
-    // site v109: folhas 12 cm acima do piso (antes entravam nele), encostadas na parede do vão, de tábuas com ferragens, cravos e argola
-    const hinge=new T.Group();hinge.position.set(side*(AW/2-.06),.22,-GD/2+.6);G.add(hinge);const OX=window.arcanoObjetos,mw=OX.mat('nogueira'),mf=OX.mat('ferro'),LW=AW/2-.08,LH=AH+1.35,fo=new T.Group(),
-     bx=(w,h,d,m,x,y,z,rz)=>{const q=new T.Mesh(boxUV(new T.BoxGeometry(w,h,d),w,h,d,1.3),m);q.position.set(-side*x,y,z);if(rz)q.rotation.z=rz;fo.add(q);return q;};
-    for(let k=0;k<8;k++)bx(LW/8-.018,LH,.16,mw,(k+.5)*LW/8,LH/2,0);bx(LW-.04,LH-.04,.1,mf,LW/2,LH/2,0);
-    for(const y of [.24,LH*.5,LH-.24])bx(LW,.34,.26,mw,LW/2,y,0);for(const x of [.16,LW-.16])bx(.3,LH,.24,mw,x,LH/2,0);
-    for(const y of [1.25,LH*.5+1.1,LH-1.2]){bx(LW*.82,.17,.31,mf,LW*.41,y,0);bx(.24,.24,.3,mf,LW*.82,y,0,Math.PI/4);for(let k=0;k<6;k++)for(const s of [-1,1]){const c=new T.Mesh(new T.SphereGeometry(.05,6,4),mf);c.position.set(-side*(.3+k*LW*.13),y,s*.155);fo.add(c);}
-     const go=new T.Mesh(new T.CylinderGeometry(.11,.11,.4,10),mf);go.position.set(-side*.0,y,0);fo.add(go);}
-    for(const s of [-1,1]){const a=new T.Mesh(new T.TorusGeometry(.17,.028,6,18),mf);a.position.set(-side*(LW-.45),LH*.5-1.0,s*.17);fo.add(a);bx(.2,.2,.32,mf,LW-.45,LH*.5-.82,0);}
-    window.arcanoObjetos.fundeMats?window.arcanoObjetos.fundeMats(fo,hinge):hinge.add(fo);
-    hinge.rotation.y=side*1.5;
-   }
-   // Grade levadiça erguida (aparece no alto do arco).
-   for(let k=0;k<7;k++){const bar=new T.Mesh(new T.BoxGeometry(.16,3.4,.16),darkMat);bar.position.set(-AW/2+.5+k*(AW-1)/6,AH+AW/2-.9,GD/2-1.2);G.add(bar);const tip=new T.Mesh(new T.ConeGeometry(.11,.32,6),darkMat);tip.rotation.x=Math.PI;tip.position.set(-AW/2+.5+k*(AW-1)/6,AH+AW/2-2.76,GD/2-1.2);G.add(tip);}
-   for(const yy of [AH+AW/2-2.3,AH+AW/2-1.3]){const cb=new T.Mesh(new T.BoxGeometry(AW-.4,.14,.2),darkMat);cb.position.set(0,yy,GD/2-1.2);G.add(cb);}
-   // Estandartes grandes e lanternas na fachada.
-   for(const side of [-1,1]){
-    const b=new T.Mesh(new T.PlaneGeometry(2.8,7.5),bannerMat);b.position.set(side*(AW/2+2.6),GH-5,GD/2+.1);G.add(b);
-    {const rodB=new T.Mesh(new T.CylinderGeometry(.06,.06,3.3,8),darkMat);rodB.rotation.z=Math.PI/2;rodB.position.set(side*(AW/2+2.6),GH-1.2,GD/2+.14);G.add(rodB);for(const e of [-1,1]){const br=new T.Mesh(new T.BoxGeometry(.08,.08,.18),darkMat);br.position.set(side*(AW/2+2.6)+e*1.3,GH-1.2,GD/2+.07);G.add(br);}}
-    // site v109: lanterna sextavada pendurada num braço de ferro
-    {const LX=side*(AW/2+1.1),OX=window.arcanoObjetos,arm=new T.Mesh(new T.BoxGeometry(.07,.07,.72),darkMat);arm.position.set(LX,5.0,GD/2+.36);G.add(arm);const mf=new T.Mesh(OX.tubo([[LX,4.55,GD/2+.04],[LX,4.68,GD/2+.3],[LX,4.98,GD/2+.42]],.022,5),darkMat);G.add(mf);
-     OX.poeLanterna(G,LX,4.97-.6*1.25,GD/2+.62,1.25);
-     const pl=new T.Mesh(new T.BoxGeometry(.32,.42,.05),darkMat);pl.position.set(side*(AW/2+1.1),4.95,GD/2+.025);G.add(pl);}
-   }
-   // Torres do portão, mais altas e com telhado.
-   for(const side of [-1,1]){
-    const lx=side*(GW/2+3.8),wx=gx+lx*Math.cos(rotY),wz=gz-lx*Math.sin(rotY);
-    tower(wx,wz,6,WALL_H+9,true);
-   }
-   // Colisão: blocos laterais do portão (a passagem sob o arco fica livre).
-   if(O)for(const side of [-1,1]){
-    const lx=side*(AW/2+(GW-AW)/4),wx=gx+lx*Math.cos(rotY),wz=gz-lx*Math.sin(rotY);
-    O.addBox({x:wx,z:wz,hw:(GW-AW)/4,hd:GD/2,rot:rotY});
-   }
-   lampMat.userData.noite=[.6,1.8];   // marca para a exportação do Godot (luz da noite = base + noite×k)
-   setInterval(()=>{const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;lampMat.emissiveIntensity=.6+night*1.8;},1000);
-  }
+  {const AT=window.arcanoTex;if(AT){const t=AT.stone({hue:38,sat:12,l0:60,l1:76,seed:214,rows:5,cracks:.12});stone.map=t.map;stone.bumpMap=t.bump;stone.bumpScale=.8;stone.color.set('#ffffff');stone.needsUpdate=true;}}
+  const WALL_H=11,BASE=4,THK=3.2;
+  for(let r=0;r<8;r++){let x=-rnd()*40;while(x<256){const w=34+rnd()*40;rnd();rnd();x+=w;}}   // gasta o mesmo tanto de sorteios da textura antiga: a floresta plantada depois continua no mesmo lugar
+  // Site v110: muralha de faces retas, torres quadradas e casa do portão em muralha-cidade.js (antes: 200 trechos iguais em
+  // círculo e torres redondas). Site v71: passagens (túneis) no fim das estradas das seis vilas (vilas-mundo.js); a Cidade
+  // Aurora (cidade-aurora.js) fecha cada vão de 10,4 m com a parede do túnel.
+  const TUNEIS=[['moinho',192.3],['lenhadores',225],['mediterranea',245.5],['nordica',270],['oriental',315],['cogumelos',352.9]].map(([id,g])=>({id,a:g*Math.PI/180}));
+  const MU=window.arcanoMuralha.constroi({scene,C,CITY_Y,O,tuneis:TUNEIS}),mv=Math.asin(5.2/CITY_R);
+  window.arcanoMuralhaTuneis=TUNEIS.map(t=>({id:t.id,a:t.a,a0:t.a-mv,a1:t.a+mv,r:CITY_R,thk:THK,altura:WALL_H+BASE,base:BASE,wallH:WALL_H,mat:MU.mat,tile:MU.tile,semAmeias:true}));
  }
  // Piso de pedra em toda a área da cidade (onde as casas serão construídas).
  {
@@ -1134,16 +998,18 @@ function install(){
   let pbump=null;
   if(window.arcanoTex){const ct=window.arcanoTex.cobble({hue:34,sat:24,l0:54,l1:74,seed:77,n:8,style:'setts'});tex=ct.map;pbump=ct.bump;}
   tex.repeat.set(CITY_R/1.5,CITY_R/1.5);tex.anisotropy=4;if(pbump){pbump.repeat.copy(tex.repeat);}
-  const ring=new T.RingGeometry(CASTLE_R+27,CITY_R-1.2,128,6);ring.rotateX(-Math.PI/2);
+  const ring=new T.RingGeometry(CASTLE_R+27,CITY_R-1.2,240,6);{const q=ring.attributes.position;for(let i=0;i<q.count;i++){const X=q.getX(i),Y=q.getY(i),d=Math.hypot(X,Y),a=Math.atan2(-Y,X);if(d>100){const k=(d-100)/(CITY_R-1.2-100),n=100+(window.arcanoMuralha.raio(a)-1.4-100)*k;q.setXY(i,X/d*n,Y/d*n);}}}   // v110: a borda acompanha as faces retas da muralha
+  ring.rotateX(-Math.PI/2);
   const ruv=ring.attributes.uv,rp=ring.attributes.position;
   for(let i=0;i<rp.count;i++)ruv.setXY(i,rp.getX(i)/(2*CITY_R)+.5,rp.getZ(i)/(2*CITY_R)+.5);
   const pave=new T.Mesh(ring,new T.MeshStandardMaterial({map:tex,bumpMap:pbump,bumpScale:.7,roughness:1,color:'#d3bea0',polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));   // site v75: tom mais quente e escuro (a cidade estava esbranquiçada); no Godot: mundo.gd _cidade_prepara
   pave.position.set(C.x,CITY_Y+.09,C.z); // 9 cm acima do terreno (antes 4: as duas superfícies brigavam)
-  if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((px,pz)=>{const d=Math.hypot(px-C.x,pz-C.z);return d>CASTLE_R+27&&d<CITY_R-1.2?CITY_Y+.09:null;});
+  if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((px,pz)=>{const d=Math.hypot(px-C.x,pz-C.z);return d>CASTLE_R+27&&(d<CITY_R-1.4||(d<CITY_R+10&&d<window.arcanoMuralha.raio(Math.atan2(pz-C.z,px-C.x))-1.4))?CITY_Y+.09:null;});
+  (window.arcanoNoGrass=window.arcanoNoGrass||[]).push((x,z)=>{const d=Math.hypot(x-C.x,z-C.z);return d>CITY_R-6&&d<CITY_R+16&&d<window.arcanoMuralha.raio(Math.atan2(z-C.z,x-C.x))+3.4;});
   pave.receiveShadow=true;pave.name='Piso da cidade Aurora (área a construir)';
   scene.add(pave);
   // Meio-fio de pedra nas duas bordas do piso (sem fresta entre piso e chão).
-  for(const r of [CASTLE_R+27,CITY_R-1.2]){
+  for(const r of [CASTLE_R+27]){
    const cg=new T.CylinderGeometry(r,r,1.1,160,1,true),cuv=cg.attributes.uv;for(let i=0;i<cuv.count;i++)cuv.setXY(i,cuv.getX(i)*Math.round(2*Math.PI*r/2.4),cuv.getY(i)*1.1/2.4);
    const cm2=new T.MeshStandardMaterial({color:'#ffffff',roughness:1,side:T.DoubleSide});{const AT=window.arcanoTex;if(AT){const t=AT.stone({hue:30,sat:8,l0:52,l1:66,seed:215,rows:2,cracks:.2});cm2.map=t.map;cm2.bumpMap=t.bump;cm2.bumpScale=.7;}else cm2.color.set('#9b958b');}
    const curb=new T.Mesh(cg,cm2);
@@ -1501,6 +1367,11 @@ function install(){
    if(spots.some(s=>Math.hypot(s.x-x,s.z-z)<3))continue;
    spots.push({x,y:window.arcanoIslandHeight(x,z),z,rot:rnd()*Math.PI*2,s:.85+rnd()*.4,t:escolhe(x,z)});
   }
+  // v110: nenhuma árvore encostada na muralha, e o pé entra na encosta: a base fica na altura do ponto mais baixo em volta das
+  // raízes (antes só o centro tocava o chão e as raízes do lado de baixo ficavam no ar)
+  for(let i=spots.length-1;i>=0;i--){const s=spots[i],d=Math.hypot(s.x-C.x,s.z-C.z);if(d<CITY_R+19&&d<window.arcanoMuralha.raio(Math.atan2(s.z-C.z,s.x-C.x))+9){spots.splice(i,1);continue;}
+   if((window.arcanoRuinas||[]).some(q=>Math.hypot(q.x-s.x,q.z-s.z)<q.r)){spots.splice(i,1);continue;}
+   const y0=s.y;let mn=y0,mx=y0;for(let k=0;k<8;k++){const a=k*Math.PI/4,h=window.arcanoIslandHeight(s.x+Math.cos(a)*1.25*s.s,s.z+Math.sin(a)*1.25*s.s);mn=Math.min(mn,h);mx=Math.max(mx,h);}if(mx-mn>2.1){spots.splice(i,1);continue;}s.y=Math.max(mn-.06,y0-1.15);}
   if(window.arcanoObstacles)for(const s of spots)window.arcanoObstacles.addCircle(s.x,s.z,.42*s.s+.05); // tronco
   // ---------- Nível de detalhe ----------
   // Perto do personagem: os modelos originais. Longe: árvore leve no mesmo

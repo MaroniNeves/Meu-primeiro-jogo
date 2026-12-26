@@ -571,10 +571,8 @@ function build(api,H){
    const sz=1.1+R()*1.8;rock(E,R,lx,s.domeY(lx,lz)-sz*.55,lz,sz,1.25,.75,1,R()<.5?'#8d96a0':'#958f84',null,.7);}
   for(let i=0;i<(mobile?10:22);i++){const a=R()*TAU,lx=Math.sin(a)*MC.rx*1.0,lz=MC.z+Math.cos(a)*(Math.cos(a)>0?MC.rzF:MC.rzB)*1.0;
    if(Math.abs(lx)<5.5&&lz>PZ-4)continue;const sz=.6+R()*1.1,ty=yL(lx,lz);rock(E,R,lx,ty+sz*.2,lz,sz,1.15,.75,1,'#8a929b',null,.5);if(O){const w=s.toW(lx,lz);O.addCircle(w.x,w.z,sz,{ymin:s.g+ty-3,ymax:s.g+ty+8});}}   // v90: só na superfície (embaixo passa a escadaria)
-  {const ax=TW/2+.95,yc=TH*.62,ry=TH*.6+.4;for(let a=-.15;a<=PI+.15;a+=.24){const r=.55+R()*.25;rock(E,R,Math.cos(a)*ax,yc+Math.sin(a)*ry,PZ+.35+R()*.15,r,1,.9,.8,'#8f97a1',null,.45);}
-   for(const sx of [-1,1])for(let y=.3;y<yc;y+=.75){const r=.6+R()*.25;rock(E,R,sx*(ax+R()*.15),y,PZ+.35+R()*.2,r,.9,1,.85,'#8a929b',null,.3);}
-   for(const sx of [-1,1]){rock(E,R,sx*(ax+1.2),.3,PZ+.9,1.1+R()*.3,1,.8,1,'#858e98',null,.5);rock(E,R,sx*(ax+.6),.15,PZ+1.4,.55,1,.7,1,'#8a929b',null,.4);
-    if(O){for(const [qx,qz,qr] of [[sx*(ax+1.2),PZ+.9,1.1],[sx*(ax+.6),PZ+1.4,.5],[sx*ax,PZ+.45,.6]]){const w=s.toW(qx,qz);O.addCircle(w.x,w.z,qr);}}}}
+  // v110: a boca virou a entrada das ruínas antigas: colunas de capitel dourado, vergas, muros caídos e piso de lajes (ruinas.js)
+  window.arcanoObjetos.ruinas.portico(ext,s,{PZ,TW,TH,O,yL});
   {const C=new T.Group();ext.add(C);const blk=(x0,x1,y0,y1,z0,z1)=>{const gg=new T.BoxGeometry(x1-x0,y1-y0,z1-z0,4,6,2),p=gg.attributes.position;
     for(let i=0;i<p.count;i++){const X=p.getX(i)+(x0+x1)/2,Y=p.getY(i)+(y0+y1)/2,Z=p.getZ(i)+(z0+z1)/2,inner=Math.abs(Math.abs(X)-TW/2-.05)<.12||Math.abs(Y-TH-.05)<.12;
      p.setXYZ(i,X+(inner?0:.18*N3(X,Y,Z,3)),Y+(inner?0:.12*N3(Y,Z,X,5)),Z+(Z>PZ?.2*N3(X*1.3,Y*1.3,1,7):0));}
@@ -582,9 +580,7 @@ function build(api,H){
     gg.setAttribute('color',new T.BufferAttribute(cl,3));const m=new T.Mesh(gg,domeMat);m.castShadow=true;m.receiveShadow=true;C.add(m);};
    blk(-5,-TW/2-.05,-.4,TH+.05,PZ-1.4,PZ+.5);blk(TW/2+.05,5,-.4,TH+.05,PZ-1.4,PZ+.5);blk(-5,5,TH+.05,6,PZ-1.4,PZ+.5);}
   const WD='#7b4a2a',WD2='#6a3f23';
-  for(const sx of [-1,1]){log(E,[sx*(TW/2+.05),-.2,PZ+.05],[sx*(TW/2+.05),TH+.15,PZ+.05],.22,WD,8);log(E,[sx*(TW/2+.05),TH-.8,PZ+.05],[sx*(TW/2-.75),TH+.12,PZ+.05],.09,WD2);}
-  log(E,[-(TW/2+.7),TH+.32,PZ+.05],[TW/2+.7,TH+.38,PZ+.05],.26,WD,8);log(E,[-(TW/2+.3),TH+.75,PZ-.1],[TW/2+.35,TH+.72,PZ-.1],.18,WD2,7);
-  const LX=TW/2+1.6,LZ=PZ+1.5,ly=yL(LX,LZ);
+  const LX=TW/2+3.9,LZ=PZ+6.6,ly=yL(LX,LZ);
   log(E,[LX,ly-.2,LZ],[LX,ly+2.75,LZ],.1,WD);log(E,[LX,ly+2.6,LZ],[LX-.62,ly+2.62,LZ],.05,'#2a2422',5);log(E,[LX,ly+2.15,LZ],[LX-.38,ly+2.6,LZ],.03,'#2a2422',4);
   const exLamp=lantern(E,EG,LX-.58,ly+2.55,LZ,1.15);
   rails(E,PZ+.4,PZ+9,z=>yL(0,z),.6);

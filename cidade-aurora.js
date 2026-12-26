@@ -64,7 +64,7 @@ const GRANDE=new Set(['templo','academia','guilda','banco','observatorio','terma
 const LOJA=new Set(['taverna','armas','ferreiro','pocoes','livraria','alfaiataria','joalheria','padaria','encantamentos','cartografo','cha']);
 
 /* ---------- Construtor: geometria fundida por material, cor por vértice ---------- */
-const TILE={reboco:2.6,pedra:3.0,madeira:1.6,liso:1,rua:2.6,praca:3,guia:1.5,toldo:1,piso:1.8,areia:3,marmore:3.2,rustica:2.2,tijolo:1.4,folhas:1};
+const TILE={muralha:4.8,abobada:4.8,reboco:2.6,pedra:3.0,madeira:1.6,liso:1,rua:2.6,praca:3,guia:1.5,toldo:1,piso:1.8,areia:3,marmore:3.2,rustica:2.2,tijolo:1.4,folhas:1};
 // v108: veneziana pintada em tons de cinza (a cor vem do prédio): moldura, travessas e réguas com luz e sombra, e o relevo
 let M_VENEZ=null;function matVenez(){if(M_VENEZ)return M_VENEZ;const W=128,H=320,c=document.createElement('canvas'),b=document.createElement('canvas');c.width=b.width=W;c.height=b.height=H;const g=c.getContext('2d'),q=b.getContext('2d');
  let sd=77;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};g.fillStyle='#d6d6d6';g.fillRect(0,0,W,H);q.fillStyle='#a0a0a0';q.fillRect(0,0,W,H);
@@ -1399,8 +1399,8 @@ function constroi(api,VM,AM,AT,O,I){
   {const sh=new T.Shape(),L0=xl-.25,L1=xr+.25;sh.moveTo(L0,-t.base);sh.lineTo(L1,-t.base);sh.lineTo(L1,t.wallH);sh.lineTo(L0,t.wallH);sh.lineTo(L0,-t.base);
    const h=new T.Path();h.moveTo(-AW/2,-1);h.lineTo(AW/2,-1);h.lineTo(AW/2,AH);h.absarc(0,AH,AW/2,0,PI,false);h.lineTo(-AW/2,-1);sh.holes.push(h);
    const g=new T.ExtrudeGeometry(sh,{depth:th+.04,bevelEnabled:false,curveSegments:14});g.translate(0,0,-th/2-.02);BT.add('muralha',g,0,0,0,0);
-   for(let k=0;k*2<L1-L0-1;k++)BT.box('muralha',1.3,1.7,.9,L0+.8+k*2,t.wallH+.85,th/2-.45,0);
-   BT.box('muralha',L1-L0,1,.6,(L0+L1)/2,t.wallH+.5,-th/2+.3,0);
+   if(!t.semAmeias)for(let k=0;k*2<L1-L0-1;k++)BT.box('muralha',1.3,1.7,.9,L0+.8+k*2,t.wallH+.85,th/2-.45,0);
+   if(!t.semAmeias)BT.box('muralha',L1-L0,1,.6,(L0+L1)/2,t.wallH+.5,-th/2+.3,0);
    for(const zz of [-th/2-.05,th/2+.05])for(let k=0;k<=10;k++){const a=PI*k/10;BT.box('muralha',.9,.75,.3,Math.cos(a)*(AW/2+.35),AH+Math.sin(a)*(AW/2+.35),zz,0,{rz:a-PI/2});}}
   // portal do lado da cidade: pilares, abóbada curta, placa e lanternas
   const zi=-th/2,zo=th/2,LEXT=11;

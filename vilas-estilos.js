@@ -44,7 +44,7 @@ function winAt(bg,M,x,y,z,ry,w,h,o){
  for(const s of [-1,1])box(wg,.1,h,.16,fm,s*(w/2+.06),-h/2,.03,0,1);
  box(wg,w,.05,.1,fm,0,-.02,.05,0,1);box(wg,.05,h,.1,fm,0,-h/2,.05,0,1);
  if(o.shut)for(const s of [-1,1])box(wg,w*.5,h,.05,o.shut,s*(w/2+w*.31),-h/2,.02,0,1);
- if(o.flowers){box(wg,w+.2,.2,.3,M.wood,0,-h/2-.34,.2,0,1);const cl=[M.pink,M.hay,M.capPurple];for(let i=0;i<4;i++)sph(wg,.1,cl[i%3],-w*.36+i*w*.24,-h/2-.14,.22,1,1,1,6);}
+ if(o.flowers){const OX=window.arcanoObjetos;OX.floreira(OX.sub(wg,0,-h/2-.27,.2,0,.92),w+.2,Math.floor(x*7+z*13+y*3)&63,M.wood);}
 }
 function lie(g,r,len,m,x,yc,z,axis){const c=cyl(g,r,r,len,m,0,0,0,7,1);if(axis==='x')c.rotation.z=PI/2;else c.rotation.x=PI/2;c.position.set(x,yc,z);return c;}
 function chimney(bg,M,x,y,z,h,m){box(bg,.8,h,.8,m||M.stone,x,y,z,0,1.5);box(bg,1.0,.16,1.0,M.stoneDark,x,y+h,z,0,1.5);}

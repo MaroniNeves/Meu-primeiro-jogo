@@ -208,7 +208,7 @@ function lareira(g,y,xw,z,nx,top){const p=new T.Group();p.position.set(xw,y,z);p
  box(p,W+.24,.08,Dp+.18,M.escuroH,0,H,Dp/2+.04); // consolo
  // lenha e brasa
  for(const [ox,oz,a] of [[-.12,.32,.3],[.12,.3,-.25],[0,.38,1.5]])rodizio(p,[ox-Math.cos(a)*.2,.1,oz-Math.sin(a)*.12],[ox+Math.cos(a)*.2,.1,oz+Math.sin(a)*.12],M.escuro,.05);
- sph(p,.16,M.brasa,0,.08,.33,1.4,.35,.8,8);for(const [ox,h] of [[-.06,.22],[.07,.28],[0,.34]]){const c=new T.Mesh(new T.ConeGeometry(.06,h,6),M.chama);c.position.set(ox,.14+h/2,.33);p.add(c);}
+ sph(p,.16,M.brasa,0,.08,.33,1.4,.35,.8,8);window.arcanoObjetos.chama(p,0,.1,.33,.4);
  for(const sx of [-1,1])box(p,.03,.12,.25,M.ferro,sx*.2,0,.33,0,null);
  // chaminé até o forro
  const hc=Math.max(.3,top-y-H-.08);box(p,W-.2,hc,Dp-.12,M.pedra,0,H+.08,(Dp-.12)/2,0,1.2);

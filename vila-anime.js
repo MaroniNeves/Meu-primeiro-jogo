@@ -73,7 +73,8 @@ function windowAt(g,x,y,z,ry,shutter=true){const c=Math.cos(ry),s=Math.sin(ry);
  for(const sd of [-1,1])box(g,.14,1.38,.22,M.timber,x+c*sd*.52,y,z-s*sd*.52,ry);                                       // batentes
  box(g,.9,.05,.08,M.timber,x,y,z,ry);box(g,.05,1.1,.08,M.timber,x,y,z,ry);                                              // cruzeta
  if(shutter)for(const sd of [-1,1])box(g,.36,1.15,.06,M.timber,x+c*sd*.79,y,z-s*sd*.79,ry);}
-function flowerBox(g,x,y,z,ry){box(g,1,.25,.3,M.wood,x,y,z,ry);for(let i=0;i<4;i++){const c=Math.cos(ry),s=Math.sin(ry),o=-.35+i*.23;const f=new T.Mesh(new T.IcosahedronGeometry(.13,0),M.flower[(i+Math.floor(x))&3]);f.position.set(x+c*o,y+.2,z-s*o);g.add(f);}}
+const OX=()=>window.arcanoObjetos;let nFl=0;
+function flowerBox(g,x,y,z,ry){OX().floreira(OX().sub(g,x,y,z,ry),1.05,++nFl);}   // v110: folhas e flores de pétalas
 function door(g,w,z,frame=M.timber,leaf=M.wood,y0=0,open=false){
  if(open){const pv=new T.Group();pv.position.set(-.62,y0,z-WT-.05);g.add(pv);
   // folha solta (abre com E): tábuas, travessas e mão-francesa por dentro, dobradiças e argola por fora
@@ -222,7 +223,7 @@ function mergeInto(group,parent,name){
  for(const [m,list] of buckets){let n=0;for(const g of list)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let off=0;
   for(const g of list){P.set(g.attributes.position.array,off*3);if(g.attributes.normal)N.set(g.attributes.normal.array,off*3);U.set(g.attributes.uv.array.subarray(0,g.attributes.position.count*2),off*2);off+=g.attributes.position.count;g.dispose();}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();
-  const mesh=new T.Mesh(geo,m);mesh.name=name;mesh.castShadow=m!==M.glass&&m!==M.lamp&&m!==M.lantern;mesh.receiveShadow=true;parent.add(mesh);}
+  const mesh=new T.Mesh(geo,m);mesh.name=name;mesh.castShadow=m!==M.glass&&m!==M.lamp&&m!==M.lantern&&!/vidro|chama/.test(m.name||'');mesh.receiveShadow=true;parent.add(mesh);}
 }
 
 function build(api,V){
@@ -248,7 +249,7 @@ function build(api,V){
    box(g,p.w-.24,.33-bot,1.52,M.stone,0,(.33+bot)/2,p.d/2+1.36);
    box(g,1.8,.27-bot,.55,M.stone,0,(.27+bot)/2,p.d/2+2.48);
   }else box(g,1.8,.2,.6,M.stone,0,.1,p.d/2+.9);
-  {const pot=new T.Mesh(new T.CylinderGeometry(.3,.22,.5,10),M.redWood);pot.position.set(p.w/2+.2,.43,p.d/2+.7);g.add(pot);const b=new T.Mesh(new T.IcosahedronGeometry(.42,1),M.leaf);b.position.set(p.w/2+.2,.95,p.d/2+.7);g.add(b);}
+  OX().vasoPorta(OX().sub(g,p.w/2+.2,.19,p.d/2+.7,0,1.05),i%3,i+1);
   g.position.set(p.x,p.y,p.z);g.rotation.y=p.rot;all.add(g);
   if(sala){const a=new T.Object3D();a.position.set(p.x,p.y+.18,p.z);a.rotation.y=p.rot;a.name='Sala da casa';anchors.push(a);
    a.userData.rooms=[{x:0,z:0,hw:sala.W/2-WT-.15,hd:sala.D/2-WT-.15,y:sala.y,top:sala.top}];a.userData.floor={W:sala.W,D:sala.D,y:sala.y,step:{x0:-.8,x1:.8,z0:sala.D/2-.35,z1:sala.D/2+(p.style==='chale'?.15:1.2),y:sala.y*.55}};
@@ -293,7 +294,7 @@ function build(api,V){
   for(const sd of [-1,1]){const c=Math.cos(ry),s=Math.sin(ry);
    for(let k=0;k<n;k+=2){const t=(k+.5)/n,top=st.a.y+rise*(k+1)/n,x=st.a.x+dx*t+c*sd*(st.w/2+.15),z=st.a.z+dz*t-s*sd*(st.w/2+.15);box(g,.3,.7,L/n*2+.05,M.stone,x,top+.2,z,ry);}}
   // Lanternas no pé da escada.
-  for(const sd of [-1,1]){const c=Math.cos(ry),s=Math.sin(ry),x=st.a.x+c*sd*(st.w/2+.4),z=st.a.z-s*sd*(st.w/2+.4),y=H(x,z);box(g,.3,1.2,.3,M.stone,x,y+.6,z);box(g,.4,.4,.4,M.lamp,x,y+1.4,z);box(g,.5,.1,.5,M.iron,x,y+1.65,z);if(O)O.addCircle(x,z,.25,{ymin:y-2,ymax:y+3});}
+  for(const sd of [-1,1]){const c=Math.cos(ry),s=Math.sin(ry),x=st.a.x+c*sd*(st.w/2+.4),z=st.a.z-s*sd*(st.w/2+.4),y=H(x,z);box(g,.3,1.2,.3,M.stone,x,y+.6,z);box(g,.42,.08,.42,M.stone,x,y+1.24,z);OX().poeLanterna(g,x,y+1.28+.335*.95,z,.95,M.iron,M.gold);if(O)O.addCircle(x,z,.25,{ymin:y-2,ymax:y+3});}
   // Mureta dos dois lados: quem está na escada não cai e quem está fora não atravessa.
   if(O){const lo=Math.min(st.a.y,st.b.y),hi=Math.max(st.a.y,st.b.y),c=Math.cos(ry),s=Math.sin(ry),mx=(st.a.x+st.b.x)/2,mz=(st.a.z+st.b.z)/2;
    for(const sd of [-1,1])O.addBox({x:mx+c*sd*(st.w/2+.15),z:mz-s*sd*(st.w/2+.15),hw:.15,hd:L/2,rot:ry,ymin:lo-3,ymax:hi+2});}
@@ -307,25 +308,38 @@ function build(api,V){
   const sd=(i%2)?1:-1,x=a.x+tz/tl*sd*3.1,z=a.z-tx/tl*sd*3.1;
   if(V.pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+.8))continue;
   const y=H(x,z),g=new T.Group();
-  cyl(g,.09,.12,3.2,M.iron,x,y,z,8);box(g,.9,.07,.07,M.iron,x+tz/tl*-sd*.4,y+3.2,z-tx/tl*-sd*.4,Math.atan2(tz,-tx));
-  const lx=x+tz/tl*-sd*.8,lz=z-tx/tl*-sd*.8;box(g,.34,.42,.34,M.lamp,lx,y+2.9,lz);box(g,.44,.08,.44,M.iron,lx,y+3.15,lz);
+  {const X=OX(),ux=tz/tl*-sd,uz=-tx/tl*-sd,k=(d,h)=>[x+ux*d,y+h,z+uz*d],P=(q,m)=>{const o=new T.Mesh(q,m);g.add(o);return o;};P(X.torno([[.2,-.4],[.2,.06],[.14,.12],[.1,.3],[.14,.34],[.14,.42],[.075,.5],[.062,1.7],[.09,1.74],[.09,1.84],[.06,1.88],[.052,3.1],[.09,3.16],[.06,3.24],[.1,3.32],[.03,3.44],[0,3.5]],10),M.iron).position.set(x,y,z);
+   P(X.tubo([k(.05,3.05),k(.5,3.1),k(.86,3.08),k(.93,3.16),k(.86,3.22),k(.8,3.17)],[.03,.028,.024,.02,.016,.012],6),M.iron);P(X.tubo([k(.05,2.45),k(.2,2.62),k(.36,2.92),k(.52,2.95),k(.56,2.82),k(.46,2.76),k(.42,2.84)],.017,5),M.iron);}
+  const lx=x+tz/tl*-sd*.8,lz=z-tx/tl*-sd*.8;OX().poeLanterna(g,lx,y+3.06-.6*.86,lz,.86,M.iron,M.gold,Math.atan2(tz,-tx));
   all.add(g);if(O)O.addCircle(x,z,.2);
  }
  // ----- Mirante no alto -----
  {const p=V.peakPad,g=new T.Group();
-  cyl(g,5.2,5.6,.5,M.stone,0,-.3,0,24);
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cyl(g,.2,.2,3.3,M.redWood,Math.cos(a)*3.6,.2,Math.sin(a)*3.6,10);if(O)O.addCircle(p.x+Math.cos(a)*3.6,p.z+Math.sin(a)*3.6,.25);}
-  const ring=new T.Mesh(new T.CylinderGeometry(3.8,3.8,.35,8,1,true),M.redWood);ring.position.y=3.6;ring.material.side=T.DoubleSide;g.add(ring);
-  const r1=new T.Mesh(new T.ConeGeometry(5.4,1.4,8,1,true),M.roofs[2]);r1.position.y=4.4;g.add(r1);
-  const r2=new T.Mesh(new T.ConeGeometry(2.6,2,8),M.roofs[2]);r2.position.y=5.9;g.add(r2);box(g,.25,.8,.25,M.gold,0,7.1,0);
-  for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;const t=new T.Mesh(new T.ConeGeometry(.14,.8,5),M.gold);t.position.set(Math.cos(a)*5.3,3.8,Math.sin(a)*5.3);t.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9);g.add(t);}
+  // v110: base em degraus com piso de lajes, pavilhão de telhado curvo, terraço de pedras, penedos e flores em volta (ruinas.js)
+  const RU=OX().ruinas,OB2=RU.Obra(),Rm=(()=>{let q=77;return()=>(q=(q*16807)%2147483647)/2147483647;})();
+  cyl(g,5.35,5.8,.72,M.stone,0,-.62,0,8);{const pv=new T.Group();pv.position.y=.1;g.add(pv);OX().pavilhao(pv,{pedra:RU.matPedra(),vermelho:M.redWood,madeira:M.wood,telha:M.roofs[2]});}
+  if(O)for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;O.addCircle(p.x+Math.cos(a)*3.5,p.z+Math.sin(a)*3.5,.32);}if(O)O.addCircle(p.x,p.z,.75);
   // Parapeito com abertura do lado da escada.
   const st=V.stairs[V.stairs.length-1],open=Math.atan2(st.a.z-p.z,st.a.x-p.x);
-  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-open),Math.cos(a-open)))<.35)continue;box(g,1.3,.9,.3,M.stone,Math.cos(a)*5.2,.45,Math.sin(a)*5.2,-a+Math.PI/2);}
-  box(g,2,.45,.6,M.wood,0,.3,-1.5);box(g,2,.45,.6,M.wood,0,.3,1.5);
-  const l=new T.Mesh(new T.SphereGeometry(.4,10,8),M.lantern);l.position.y=3.1;g.add(l);
+  // balaustrada baixa: pilaretes, corrimão e balaústres torneados
+  {const n=20,Z=i=>i/n*Math.PI*2,fora=a=>Math.abs(Math.atan2(Math.sin(a-open),Math.cos(a-open)))<.3,st2=RU.matPedra();for(let i=0;i<n;i++){const a=Z(i),b=Z(i+1);if(!fora(a)){box(g,.34,.98,.34,M.stone,Math.cos(a)*5.05,.5,Math.sin(a)*5.05,-a);box(g,.46,.12,.46,M.stone,Math.cos(a)*5.05,1.03,Math.sin(a)*5.05,-a);}
+    if(fora(a)||fora(b))continue;const m=(a+b)/2,L=5.05*(b-a);box(g,L,.13,.3,M.stone,Math.cos(m)*5.02,.9,Math.sin(m)*5.02,-m+Math.PI/2);box(g,L,.16,.3,M.stone,Math.cos(m)*5.02,.17,Math.sin(m)*5.02,-m+Math.PI/2);for(let k=1;k<5;k++){const q=a+(b-a)*k/5,o=new T.Mesh(OX().torno([[.05,0],[.075,.06],[.095,.18],[.06,.34],[.045,.42],[.07,.5],[.05,.58]],8),st2);o.position.set(Math.cos(q)*5.02,.25,Math.sin(q)*5.02);g.add(o);}}}
+  {const alt=(x,z)=>H(x,z),ab=a=>Math.abs(Math.atan2(Math.sin(a-open),Math.cos(a-open)));
+   RU.lajes(OB2,p.x,p.z,5.2,1.25,11,(x,z)=>Math.hypot(x-p.x,z-p.z)<5.0?1:0,()=>p.y+.02,{h:.08});
+   RU.lajes(OB2,p.x,p.z,10,1.55,12,(x,z)=>{const d=Math.hypot(x-p.x,z-p.z);return d<5.7||Math.abs(H(x,z)-p.y)>.55?0:d<8?.95:d<10?.5:0;},alt);
+   // penedos e moitas descendo a encosta: quebram a cúpula lisa de grama
+   const NATU=OX().NAT;for(let i=0;i<46;i++){const a=i*2.39996+Rm()*.3,d=8.2+Math.pow(i/46,.8)*20,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(ab(a)<.42&&d<24)continue;if(V.pads.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+2.5)||V.spiral.some(q=>Math.hypot(q.x-x,q.z-z)<4.6))continue;
+    const y=H(x,z);let mn=y;for(let k=0;k<6;k++)mn=Math.min(mn,H(x+Math.cos(k)*1.2,z+Math.sin(k)*1.2));
+    if(i%3){const rr=.6+Rm()*Rm()*2.1;OB2.em(x,mn+rr*.22,z,Rm()*6,()=>OB2.add(NATU.matNat(),NATU.geoPedra(rr,i*7+3,{d:rr>1?2:1,sy:.95+Rm()*.5,musgo:.6})));if(rr>.9)for(let k=0;k<2;k++){const b=Rm()*6.3,s2=rr*.4;OB2.em(x+Math.cos(b)*rr*1.05,H(x+Math.cos(b)*rr*1.05,z+Math.sin(b)*rr*1.05)+s2*.2,z+Math.sin(b)*rr*1.05,Rm()*6,()=>OB2.add(NATU.matNat(),NATU.geoPedra(s2,i*7+k+50,{d:1,musgo:.5})));}if(O&&rr>.7)O.addCircle(x,z,rr*.85,{ymin:y-3,ymax:y+rr*1.4});}
+    else RU.moita(OB2,x,mn,z,.75+Rm()*.6,i*11,['amarela','rosa','branca',null][i/3%4|0]);}
+   for(const [a,h,q] of [[open+2.2,3.4,false],[open-2.3,1.2,true],[open+2.75,.9,true]]){const x=p.x+Math.cos(a)*7.3,z=p.z+Math.sin(a)*7.3;RU.coluna(OB2,x,H(x,z)-.1,z,h,{quebrada:q,s:a*10|0,r:.45});if(O)O.addCircle(x,z,.7);}
+   {const a=open+Math.PI*.55,x=p.x+Math.cos(a)*6.9,z=p.z+Math.sin(a)*6.9,tg=new T.Group();tg.position.set(x,p.y+.1,z);tg.rotation.y=Math.PI/2-a;OX().telescopio(tg,{alt:.25});OB2.grupo(tg);if(O)O.addCircle(x,z,.4);}
+   for(const s of [-1,1])for(const q of [.42]){const a=open+s*q,x=p.x+Math.cos(a)*6.5,z=p.z+Math.sin(a)*6.5,vg=new T.Group();vg.position.set(x,p.y+.1,z);OX().vasoPorta(vg,s>0?1:0,s+4);OB2.grupo(vg);if(O)O.addCircle(x,z,.35);}
+   OB2.fim(scene,'Mirante do monte');
+   (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{const d=Math.hypot(x-p.x,z-p.z);return d<5.4?p.y+.14:d<8?H(x,z)+.1:null;});
+   (window.arcanoNoGrass=window.arcanoNoGrass||[]).push((x,z)=>{const d=Math.hypot(x-p.x,z-p.z);return d<8.2;});}
   g.position.set(p.x,p.y,p.z);all.add(g);
-  if(O){for(let i=0;i<24;i++){const a=i/24*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-open),Math.cos(a-open)))<.35)continue;O.addBox({x:p.x+Math.cos(a)*5.2,z:p.z+Math.sin(a)*5.2,hw:.65,hd:.2,rot:-a+Math.PI/2+Math.PI/2*0,ymin:p.y-1,ymax:p.y+4});}}
+  if(O){for(let i=0;i<24;i++){const a=i/24*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-open),Math.cos(a-open)))<.35)continue;O.addBox({x:p.x+Math.cos(a)*5.05,z:p.z+Math.sin(a)*5.05,hw:.65,hd:.2,rot:-a+Math.PI/2+Math.PI/2*0,ymin:p.y-1,ymax:p.y+4});}}
  }
  const root=new T.Group();root.name='Vila da Montanha';scene.add(root);
  mergeInto(all,root,'Vila da Montanha · casas');for(const a of anchors)root.add(a);
