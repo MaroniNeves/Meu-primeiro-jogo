@@ -1323,15 +1323,15 @@ function install(){
    const PAL=[[.09,.14,.66],[.08,.04,.5],[.58,.08,.55],[.03,.28,.36],[.07,.05,.26],[.1,.06,.8],[.6,.04,.4]];
    const PX=[],GRID=new Map(),GC=16,NF=8,rs=(()=>{let a=91731;return()=>{a=(a*16807)%2147483647;return a/2147483647;};})();
    for(const line of lines){
-    const pts=line.pts,hw=line.w*.72;
+    const pts=line.pts,hw=line.w>2?3.3:2.5;   // v108: a terra vai além da faixa calçada; antes as pedras paravam no meio
     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<1e-3)continue;const tx=(b.x-a.x)/len,tz=(b.z-a.z)/len;
      for(let d=0;d<len;d+=.46){const cx=a.x+tx*d,cz=a.z+tz*d;
       if(bridge&&bridge.center&&Math.abs(cx-bridge.center.x)<bridge.span/2+1&&Math.abs(cz-bridge.center.z)<3)continue;
       if(((streamInfo(cx,cz)||{d:99}).d<STREAM_W+1.2))continue;
-      for(let off=-hw;off<=hw;off+=.42){if(rs()<.42)continue;                                  // bem menos pedras, espalhadas
-       const edge=Math.abs(off)/hw;if(edge>.75&&rs()<edge)continue;
+      for(let off=-hw;off<=hw;off+=.42){const edge=Math.abs(off)/hw,ma=.5+.5*Math.sin(cx*.83+off*1.3+Math.sin(cz*.61)*2)*Math.sin(cz*.71-off*.9);   // manchas: aqui mais, ali menos; as rodas jogam um pouco mais para os lados
+       if(rs()>(.12+.42*ma)*(.8+.45*edge)||(edge>.9&&rs()<.5))continue;
        const x=cx-tz*(off+(rs()-.5)*.4)+tx*(rs()-.5)*.45,z=cz+tx*(off+(rs()-.5)*.4)+tz*(rs()-.5)*.45;
-       const sh=Math.floor(rs()*SHAPES.length),u=rs(),size=u<.7?.05+rs()*.035:u<.94?.085+rs()*.03:.11+rs()*.03;   // quase todas pequenas
+       const sh=Math.floor(rs()*SHAPES.length),u=rs(),size=u<.66?.04+rs()*.035:u<.92?.075+rs()*.035:.11+rs()*.045;   // quase todas pequenas
        const k=Math.floor(x/GC)*65536+Math.floor(z/GC);let l=GRID.get(k);if(!l)GRID.set(k,l=[]);l.push(PX.length/NF);
        PX.push(x,groundAt(x,z)+.008,z,size,rs()*6.283,sh,Math.floor(rs()*PAL.length),rs());}}}
    }
@@ -1425,7 +1425,11 @@ function install(){
  function buildForest(){
   const anchors=(api.forestInstances||[]).filter(a=>(a.type==='tree'||a.type==='pine')&&a.obj&&a.obj.scale.x>.01);
   // Espera a floresta original terminar de carregar (mais modelos = mais variedade).
-  if(anchors.length<20||anchors.length!==buildForest.last){buildForest.last=anchors.length;setTimeout(buildForest,2500);return;}
+  // v108: antes bastavam 2,5 s sem modelo novo para plantar; com internet lenta só um tinha chegado e a mata inteira saía igual.
+  // Agora espera a lista toda (ou 45 s), e as árvores feitas no próprio jogo (sem download) entram sempre na mistura.
+  const fm=window.arcanoFloraModelos;buildForest.t0=buildForest.t0||performance.now();
+  const calma=anchors.length===buildForest.last,velho=performance.now()-buildForest.t0>45000;buildForest.last=anchors.length;
+  if(!velho&&(fm?!fm.fim:!(anchors.length>=20&&calma))){setTimeout(buildForest,1500);return;}
   const byModel=new Map();
   // Evita copiar uma árvore que está translúcida na frente da câmera (material temporário).
   const faded=a=>{let f=false;a.obj.traverse(o=>{if(o.isMesh){const l=Array.isArray(o.material)?o.material:[o.material];if(l.some(m=>m&&m.transparent&&m.depthWrite===false))f=true;}});return f;};
@@ -1445,6 +1449,15 @@ function install(){
    a.obj.rotation.x=rx;a.obj.rotation.z=rz;a.obj.updateMatrixWorld(true);
    if(parts.length&&!lying)templates.push({name:a.modelName,pine:a.type==='pine',parts,h:ts.y,w:Math.max(ts.x,ts.z)});
   }
+  const ORGMAP={BirchTree_1:'betula',CommonTree_1:'carvalho',CommonTree_3:'bordo'},AT0=window.arcanoTrees&&window.arcanoTrees.instPool?window.arcanoTrees.varia:null;
+  if(AT0){for(let i=templates.length-1;i>=0;i--)if(ORGMAP[templates[i].name])templates.splice(i,1);
+   for(const ty in AT0){ORGMAP['jogo:'+ty]=ty;const h=AT0[ty][0]*1.15;templates.push({name:'jogo:'+ty,pine:false,parts:[],h,w:h*.8,peso:{carvalho:1.25,frondosa:1.05,redonda:.9,dourada:.93,outono:.93}[ty]||1});}}
+  if(!templates.length){setTimeout(buildForest,2500);return;}
+  // sorteio com memória: a espécie nova é a que está mais longe das árvores iguais já plantadas em volta
+  const perto=new Map(),CEL=9,escolhe=(x,z)=>{const ci=Math.floor(x/CEL),cj=Math.floor(z/CEL),D=templates.map(()=>400);
+    for(let i=ci-2;i<=ci+2;i++)for(let j=cj-2;j<=cj+2;j++){const l=perto.get(i*4096+j);if(l)for(const q of l){const d=(q.x-x)**2+(q.z-z)**2;if(d<D[q.t])D[q.t]=d;}}
+    let b=0,bn=-1;for(let t=0;t<templates.length;t++){const n=Math.sqrt(D[t])*(.55+rnd()*.9)*(templates[t].peso||1);if(n>bn){bn=n;b=t;}}
+    const k=ci*4096+cj;let l=perto.get(k);if(!l)perto.set(k,l=[]);l.push({x,z,t:b});return b;};
   // Floresta DENSA em todo o anel entre a cidade e a borda: grade com sorteio
   // (uma árvore a cada ~5,5 m), só pequenas clareiras, longe de estradas,
   // água, vila e porto.
@@ -1472,7 +1485,7 @@ function install(){
    if(dens<-.62||rnd()<.06)continue;
    const y=window.arcanoIslandHeight(x,z),yx=window.arcanoIslandHeight(x+2,z),yz=window.arcanoIslandHeight(x,z+2);
    if(Math.hypot(yx-y,yz-y)>1.25)continue;
-   spots.push({x,y,z,rot:rnd()*Math.PI*2,s:.8+rnd()*.5,t:Math.floor(rnd()*templates.length)});
+   spots.push({x,y,z,rot:rnd()*Math.PI*2,s:.74+rnd()*.62,t:escolhe(x,z)});
   }
   // Árvores em volta da nascente (modelos originais).
   for(let k=0;k<26;k++){
@@ -1480,7 +1493,7 @@ function install(){
    const si=streamInfo(x,z);if(si&&si.d<STREAM_W+3)continue;
    if(villageNear(x,z,3)||roadDist(x,z)<5)continue;
    if(spots.some(s=>Math.hypot(s.x-x,s.z-z)<3))continue;
-   spots.push({x,y:window.arcanoIslandHeight(x,z),z,rot:rnd()*Math.PI*2,s:.85+rnd()*.4,t:Math.floor(rnd()*templates.length)});
+   spots.push({x,y:window.arcanoIslandHeight(x,z),z,rot:rnd()*Math.PI*2,s:.85+rnd()*.4,t:escolhe(x,z)});
   }
   if(window.arcanoObstacles)for(const s of spots)window.arcanoObstacles.addCircle(s.x,s.z,.42*s.s+.05); // tronco
   // ---------- Nível de detalhe ----------
@@ -1489,7 +1502,6 @@ function install(){
   // Níveis de detalhe: SEMPRE a mesma árvore. Perto: modelo completo; longe: versão simplificada do próprio modelo
   // (mesma silhueta, cores e materiais). As trocas acontecem longe do personagem, quase imperceptíveis.
   const NEAR=mobile?55:115;                       // modelos originais completos
-  const ORGMAP={BirchTree_1:'betula',CommonTree_1:'carvalho',CommonTree_3:'bordo'};
   const ORGR=mobile?26:50,ORGR2=mobile?80:170;    // orgânicas: completa / meia distância / longe
   const group=new T.Group();group.name='Floresta da Ilha Central';
   const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),P=new T.Vector3(),S=new T.Vector3();
@@ -1524,9 +1536,9 @@ function install(){
   // v107: longe, a árvore vira uma imagem dela mesma (arvores-longe.js). Os modelos entram uma vez; as listas, a cada refeita.
   const LG=window.arcanoLonge;let lgOk=false;
   function prontoLonge(){if(!LG||!LG.ligado)return false;if(!lgOk&&window.arcanoTrees&&window.arcanoTrees.make){lgOk=true;
-    const VAR={carvalho:[7,9.5,12,8.5],bordo:[5,6.5,8.5,5.8],betula:[5.5,7,9,6.5]},mods=[];
+    const VAR=window.arcanoTrees.varia,mods=[];
     templates.forEach((tpl,t)=>{if(!isOrg(t))mods.push({k:'t'+t,partes:tpl.parts.map(p=>({geometry:p.geometry,material:p.material,rel:p.rel})),h:tpl.h,w:tpl.w});});
-    for(const ty in VAR)for(let v=0;v<4;v++){const g=window.arcanoTrees.make(ty,{h:VAR[ty][v],seed:1000+v*37+ty.length*11,density:.4,lod:1,shadows:false});g.updateMatrixWorld(true);const partes=[];g.traverse(m=>{if(m.isMesh)partes.push({geometry:m.geometry,material:m.material,rel:m.matrixWorld.clone()});});mods.push({k:ty+v,partes});}
+    for(const ty in VAR)for(let v=0;v<VAR[ty].length;v++){const g=window.arcanoTrees.make(ty,{h:VAR[ty][v],seed:1000+v*37+ty.length*11,density:.4,lod:1,shadows:false});g.updateMatrixWorld(true);const partes=[];g.traverse(m=>{if(m.isMesh)partes.push({geometry:m.geometry,material:m.material,rel:m.matrixWorld.clone()});});mods.push({k:ty+v,partes});}
     LG.prepara(api,mods,()=>{lastX=1e9;});}
    return LG.pronto;}
   function rebuild(px,pz){
@@ -1539,8 +1551,8 @@ function install(){
     orgFar=window.arcanoTrees.instPool(scene,{lod:2,cap:mobile?500:900,name:'Árvores orgânicas (longe, mesma árvore)'});}
    if(orgPool){const near=[],mid=[],far=[];
     for(const s of spots){const nm=ORGMAP[templates[s.t].name];if(!nm)continue;const d=Math.hypot(s.x-px,s.z-pz);
-     const q={x:s.x,y:s.y,z:s.z,rot:s.rot,type:nm,k:Math.floor(Math.abs(Math.sin(s.x*12.9+s.z*78.2))*4),sc:.9+(s.s-.8)*.5,d};
-     if(d>=ORGR2&&vaiImagem(nm+(q.k%4),s,d,s.rot,q.sc))continue;
+     const q={x:s.x,y:s.y,z:s.z,rot:s.rot,type:nm,k:Math.floor(Math.abs(Math.sin(s.x*12.9+s.z*78.2))*997)%window.arcanoTrees.varia[nm].length,sc:.84+(s.s-.74)*.62,d};
+     if(d>=ORGR2&&vaiImagem(nm+q.k,s,d,s.rot,q.sc))continue;
      (d<ORGR?near:d<ORGR2?mid:far).push(q);}
     near.sort((a,b)=>a.d-b.d);mid.push(...near.splice(orgPool.cap));
     orgPool.update(near);orgMid.update(mid);orgFar.update(far);}

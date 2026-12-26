@@ -361,28 +361,31 @@ window.arcanoVillageTree=function(g,x,y,z,s,dark){
   const v=vilaVars[k]||(vilaVars[k]=window.arcanoTrees.make(type,{h:type==='betula'?6.5:7,seed:500+vi*53+type.length,density:.14,shadows:false}));
   const o=v.clone();o.position.set(x,y-.05,z);o.rotation.y=vilaN*2.4;o.scale.setScalar(s*(type==='betula'?.85:.78));g.add(o);return true;}catch(e){return false;}
 };
+// v108: espécies da floresta e as alturas de cada variante (mais espécies, menos cópias da mesma)
+const VARIA={carvalho:[7,9.5,12],bordo:[5.2,7.5],betula:[5.5,8],frondosa:[10,13],redonda:[5.8],dourada:[8.2],outono:[6.6]};
 window.arcanoTrees={
+ varia:VARIA,
  types:Object.keys(TYPES),
  make(type,o){o=o||{};const f=TYPES[type];if(!f)return null;CUR.density=o.density||1;CUR.shadows=o.shadows!==false;CUR.lod=o.lod||0;const R=mkRng(o.seed||(type.length*131+7));const g=f(o.h||({cerejeira:5,carvalho:8,pinheiro:10,betula:7,salgueiro:7,bordo:6.5,acacia:7,dourada:8,roxa:6,cipreste:9,bambu:9,frondosa:11,redonda:5,outono:6,bambuzal:8,betulas:8})[type],R);g.name='Árvore '+type;CUR.density=1;CUR.shadows=true;CUR.lod=0;return g;},
  // Floresta instanciada: a MESMA árvore (mesmas variantes do pool) em nível de detalhe menor, milhares numa chamada por peça.
  instPool(scene,o){
-  o=o||{};const cap=o.cap||300,VAR={carvalho:[7,9.5,12,8.5],bordo:[5,6.5,8.5,5.8],betula:[5.5,7,9,6.5]},sets={},group=new T.Group();group.name=o.name||'Árvores orgânicas (instanciadas)';scene.add(group);
+  o=o||{};const cap=o.cap||300,VAR=VARIA,sets={},group=new T.Group();group.name=o.name||'Árvores orgânicas (instanciadas)';scene.add(group);
   const getSet=(type,vi)=>{const k=type+vi;if(sets[k])return sets[k];
    const g=window.arcanoTrees.make(type,{h:VAR[type][vi],seed:1000+vi*37+type.length*11,density:.4,lod:o.lod||1,shadows:false});g.updateMatrixWorld(true);const parts=[];
    g.traverse(m=>{if(!m.isMesh)return;const im=new T.InstancedMesh(m.geometry,m.material,cap);im.count=0;im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;im.userData.rel=m.matrixWorld.clone();group.add(im);parts.push(im);});
    return sets[k]={parts,n:0};};
   const M=new T.Matrix4(),M2=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),P=new T.Vector3(),S=new T.Vector3();
-  return {cap,group,prepare(){for(const ty in VAR)for(let v=0;v<4;v++)getSet(ty,v);},update(list){for(const k in sets)sets[k].n=0;
-   for(const q of list){const st=getSet(q.type,q.k%4);if(st.n>=cap)continue;const i=st.n++;M.compose(P.set(q.x,q.y-.05,q.z),Q.setFromEuler(E.set(0,q.rot,0)),S.setScalar(q.sc));
+  return {cap,group,prepare(){for(const ty in VAR)for(let v=0;v<VAR[ty].length;v++)getSet(ty,v);},update(list){for(const k in sets)sets[k].n=0;
+   for(const q of list){const st=getSet(q.type,q.k%VAR[q.type].length);if(st.n>=cap)continue;const i=st.n++;M.compose(P.set(q.x,q.y-.05,q.z),Q.setFromEuler(E.set(0,q.rot,0)),S.setScalar(q.sc));
     for(const im of st.parts)im.setMatrixAt(i,M2.copy(M).multiply(im.userData.rel));}
    for(const k in sets)for(const im of sets[k].parts){im.count=sets[k].n;im.instanceMatrix.needsUpdate=true;}}};
  },
  pool(scene,lite,o){
-  o=o||{};const cap=o.cap||(lite?7:16),dens=o.density||(lite?.22:.4),VAR={carvalho:[7,9.5,12,8.5],bordo:[5,6.5,8.5,5.8],betula:[5.5,7,9,6.5]},vars={},items=[],group=new T.Group();group.name=o.name||'Árvores orgânicas (perto)';scene.add(group);
+  o=o||{};const cap=o.cap||(lite?7:16),dens=o.density||(lite?.22:.4),VAR=VARIA,vars={},items=[],group=new T.Group();group.name=o.name||'Árvores orgânicas (perto)';scene.add(group);
   const variant=(type,vi)=>{const k=type+vi;return vars[k]||(vars[k]=window.arcanoTrees.make(type,{h:VAR[type][vi],seed:1000+vi*37+type.length*11,density:dens,shadows:false}));};
   return {cap,update(list){
    for(const it of items)it.obj.visible=false;const used={};
-   for(const s of list){const vi=s.k%4,key=s.type+vi;used[key]=(used[key]||0);let it=items.filter(q=>q.key===key)[used[key]];used[key]++;
+   for(const s of list){const vi=s.k%VAR[s.type].length,key=s.type+vi;used[key]=(used[key]||0);let it=items.filter(q=>q.key===key)[used[key]];used[key]++;
     if(!it){it={key,obj:variant(s.type,vi).clone()};items.push(it);group.add(it.obj);}
     it.obj.visible=true;it.obj.position.set(s.x,s.y-.05,s.z);it.obj.rotation.y=s.rot;it.obj.scale.setScalar(s.sc);}
   }};

@@ -28,6 +28,10 @@ const leafMat=new T.MeshStandardMaterial({map:leafTex,alphaTest:.5,side:T.Double
 const coreMat=new T.MeshStandardMaterial({color:'#2a5a2e',roughness:1,name:'bush core'});
 const twigMat=new T.MeshStandardMaterial({color:'#5a3c24',roughness:1,name:'bush twig'});
 
+// miolo com folhagem pintada (sem manchas lisas entre as folhas)
+let MIOLO=null;function miolo(){if(MIOLO)return MIOLO;const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.fillStyle='#1f5230';g.fillRect(0,0,S,S);
+ for(let i=0;i<520;i++){const x=rnd()*S,y=rnd()*S,r=11+rnd()*13,a=rnd()*6.283,l=20+i/520*22+rnd()*7;for(const ox of [-S,0,S])for(const oy of [-S,0,S]){const X=x+ox,Y=y+oy;if(X<-26||Y<-26||X>S+26||Y>S+26)continue;g.save();g.translate(X,Y);g.rotate(a);g.fillStyle=`hsl(${112+rnd()*18},48%,${l}%)`;g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(r*.7,0,0,r);g.quadraticCurveTo(-r*.7,0,0,-r);g.fill();g.strokeStyle='rgba(8,40,20,.5)';g.lineWidth=1.4;g.stroke();g.beginPath();g.moveTo(0,-r);g.lineTo(0,r);g.stroke();g.restore();}}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return MIOLO=new T.MeshStandardMaterial({color:'#ffffff',map:t,roughness:1,name:'bush core'});}
 function hsl2rgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1));};return [f(0),f(8),f(4)];}
 
 // Galhos: hastes que sobem do chão e se abrem; juntadas numa malha só.
@@ -57,25 +61,25 @@ function make(o){
  if(o.seed)seed=o.seed>>>0;
  const g=new T.Group();g.name='Arbusto';
  // núcleo: caixa arredondada (esfera achatada + caixa) que fecha o miolo
- const core=new T.Mesh(new T.BoxGeometry(w*.72,h*.7,d*.72),coreMat);core.position.y=h*.42;core.castShadow=true;g.add(core);
- const tw=new T.Mesh(branchGeometry(w,h,d,nb),twigMat);g.add(tw);
+ // v108: o arbusto é um conjunto de tufos redondos encostados (antes era uma caixa: as faces lisas apareciam entre as folhas)
+ const LB=[],lz=d>=w,comp=Math.max(w,d),larg=Math.min(w,d),nl=Math.max(1,Math.round(comp/(larg*.62)));
+ for(let i=0;i<nl;i++){const t=nl===1?0:(i/(nl-1)-.5)*(comp-larg*.94),k=.9+rnd()*.2,o2=(rnd()-.5)*larg*.12,ry=h*.5*(.94+rnd()*.14);LB.push([lz?o2:t,ry*.96,lz?t:o2,larg*.5*k,ry,larg*.5*(.92+rnd()*.2)]);
+  if(nl>1||larg>.8){const u=t+(rnd()-.5)*larg*.5,v=(rnd()-.5)*larg*.34,r=larg*(.24+rnd()*.1);LB.push([lz?v:u,h*(.66+rnd()*.12),lz?u:v,r,r*.95,r]);}}
+ const dentro=(x,y,z,k,f)=>{for(let j=0;j<LB.length;j++){if(j===k)continue;const q=LB[j],a=(x-q[0])/q[3],b=(y-q[1])/q[4],c=(z-q[2])/q[5];if(a*a+b*b+c*c<f)return true;}return false;};
+ {const P=[],Nn=[],U=[],ic=new T.IcosahedronGeometry(1,2),q=ic.attributes.position,e=new T.Vector3();for(const L of LB)for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),b=1+.05*Math.sin(x*7+L[0]*9)+.05*Math.sin(z*8+y*6+L[2]*5);P.push(L[0]+x*L[3]*.84*b,Math.max(.01,L[1]+y*L[4]*.86*b),L[2]+z*L[5]*.84*b);e.set(x/L[3],y/L[4],z/L[5]).normalize();Nn.push(e.x,e.y,e.z);const X=P[P.length-3],Y=P[P.length-2],Z=P[P.length-1];Math.abs(e.x)>Math.max(Math.abs(e.y),Math.abs(e.z))?U.push(Z*1.6,Y*1.6):Math.abs(e.y)>Math.abs(e.z)?U.push(X*1.6,Z*1.6):U.push(X*1.6,Y*1.6);}
+  const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(P,3));cg.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));cg.setAttribute('uv',new T.Float32BufferAttribute(U,2));const core=new T.Mesh(cg,miolo());core.castShadow=true;core.receiveShadow=true;core.name='Arbusto miolo';g.add(core);}
+ {const tw=new T.Mesh(branchGeometry(w*.55,h*.5,d*.8,Math.min(6,nb)),twigMat);g.add(tw);}
  // folhas
  const area={px:d*h,pz:w*h,top:w*d},tot=2*area.px+2*area.pz+area.top,lite=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<700,n=Math.max(40,Math.round(tot*dens*(o.mult||1)*(lite?.62:1)));
  const P=new Float32Array(n*12),U=new Float32Array(n*8),C=new Float32Array(n*12),I=new Uint32Array(n*6);
+ let areaT=0;for(const L of LB){L[6]=L[3]*L[4]+L[4]*L[5]+L[3]*L[5];areaT+=L[6];}
  const nrm=new T.Vector3(),t1=new T.Vector3(),t2=new T.Vector3(),pt=new T.Vector3(),tmp=new T.Vector3();
  for(let i=0;i<n;i++){
-  // escolhe uma face (pesos pela área) e um ponto nela; o miolo recebe folhas pelo "afundamento" para dentro
-  const r=rnd()*tot;let fx=0,fy=0,fz=0;
-  if(r<area.px){fx=1;pt.set(w/2,rnd()*h,(rnd()-.5)*d);}else if(r<2*area.px){fx=-1;pt.set(-w/2,rnd()*h,(rnd()-.5)*d);}
-  else if(r<2*area.px+area.pz){fz=1;pt.set((rnd()-.5)*w,rnd()*h,d/2);}else if(r<2*area.px+2*area.pz){fz=-1;pt.set((rnd()-.5)*w,rnd()*h,-d/2);}
-  else{fy=1;pt.set((rnd()-.5)*w,h,(rnd()-.5)*d);}
-  const sink=Math.pow(rnd(),2.2)*Math.min(.34,Math.min(w,d)*.45);
-  pt.x-=fx*sink;pt.y-=fy*sink;pt.z-=fz*sink;
-  // arredonda as quinas: folhas perto das arestas se inclinam para fora e recuam
-  nrm.set(fx,fy,fz);
-  nrm.x+=(rnd()-.5)*.8;nrm.y+=(rnd()-.4)*.8;nrm.z+=(rnd()-.5)*.8;nrm.normalize();
-  if(rd>0){const ex=Math.max(0,Math.abs(pt.x)-(w/2-.28)),ez=Math.max(0,Math.abs(pt.z)-(d/2-.28)),ey=Math.max(0,pt.y-(h-.28));pt.x-=Math.sign(pt.x)*ex*rd;pt.z-=Math.sign(pt.z)*ez*rd;pt.y-=ey*rd;}
-  if(pt.y<.06)pt.y=.06+rnd()*.2;
+  // ponto na casca de um tufo (que não esteja dentro de outro); algumas folhas mais para dentro
+  let ok=false,L=null,sink=0;for(let tr=0;tr<9&&!ok;tr++){let r=rnd()*areaT,k=0;while(k<LB.length-1&&r>LB[k][6]){r-=LB[k][6];k++;}L=LB[k];const u=rnd()*1.86-.86,a=rnd()*6.283,s2=Math.sqrt(Math.max(0,1-u*u));sink=Math.pow(rnd(),2)*.2;const e=1.0-sink+(rnd()<.08?.08:0);
+   nrm.set(Math.cos(a)*s2,u,Math.sin(a)*s2);pt.set(L[0]+nrm.x*L[3]*e,L[1]+nrm.y*L[4]*e,L[2]+nrm.z*L[5]*e);ok=pt.y>.03&&!dentro(pt.x,pt.y,pt.z,k,.8);}
+  sink*=.4;nrm.set(nrm.x/L[3],nrm.y/L[4],nrm.z/L[5]).normalize();nrm.x+=(rnd()-.5)*.75;nrm.y+=(rnd()-.35)*.75;nrm.z+=(rnd()-.5)*.75;nrm.normalize();
+  if(pt.y<.05)pt.y=.05+rnd()*.15;
   // folha: eixo comprido t2 (para cima, caindo um pouco), largura t1
   t1.set(rnd()-.5,rnd()-.5,rnd()-.5).cross(nrm).normalize();t2.copy(nrm).cross(t1).normalize();
   if(t2.y<0)t2.negate();tmp.copy(t2).multiplyScalar(-.25*rnd());

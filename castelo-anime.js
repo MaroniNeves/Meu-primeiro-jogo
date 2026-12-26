@@ -698,6 +698,7 @@ const BX=16,BZ0=-16,BZ1=8,FH=6.5,NF=4,TOP=FH*NF;   // 32 × 24 m, 4 andares, 26 
 const ST={x:11,z:2,r:3.1,door:Math.PI};          // torre da escada em espiral
 const Fy=k=>k*FH;
 
+const PI=Math.PI;
 function build(api,site){
  const scene=api.scene,O=window.arcanoObstacles;
  const root=new T.Group();root.position.set(site.x,site.y,site.z);scene.add(root);
@@ -721,7 +722,7 @@ function build(api,site){
  {const s=new T.Shape();s.moveTo(-5,0);s.lineTo(5,0);s.lineTo(5,9);s.lineTo(-5,9);s.lineTo(-5,0);const hole=new T.Path();hole.moveTo(-2.3,0);hole.lineTo(2.3,0);hole.lineTo(2.3,4.4);hole.absarc(0,4.4,2.3,0,Math.PI,false);hole.lineTo(-2.3,0);s.holes.push(hole);
   const geo=new T.ExtrudeGeometry(s,{depth:2.6,bevelEnabled:false});geo.translate(0,0,-1.3);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/4,uv.getY(i)/4);
   const arch=new T.Mesh(geo,M.wall);arch.position.set(0,0,RW);ext.add(arch);box(ext,10.4,.5,3,M.trim,0,9.2,RW);
-  for(const sx of [-1,1]){EXTCLOTH.push([1.3,3.4,'red',sx*3.6,7.1,RW+1.42]);box(ext,1.6,.14,.2,M.gold,sx*3.6,7.12,RW+1.4);for(const e of [-1,1]){const kn=new T.Mesh(new T.SphereGeometry(.1,8,6),M.gold);kn.position.set(sx*3.6+e*.82,7.15,RW+1.4);ext.add(kn);}}}
+  for(const sx of [-1,1]){EXTCLOTH.push([1.3,3.4,'red',sx*3.6,7.1,RW+1.62]);box(ext,1.6,.12,.12,M.gold,sx*3.6,7.13,RW+1.58);for(const e of [-1,1])box(ext,.08,.1,.34,M.gold,sx*3.6+e*.7,7.13,RW+1.43);for(const e of [-1,1]){const kn=new T.Mesh(new T.SphereGeometry(.1,8,6),M.gold);kn.position.set(sx*3.6+e*.86,7.13,RW+1.58);ext.add(kn);}}}
  // Torres de canto do prédio (mais altas que ele).
  {const cg=new T.Group();for(const [x,z] of [[-BX,BZ1],[BX,BZ1],[-BX,BZ0],[BX,BZ0]]){const ux=Math.sign(x),uz=z===BZ1?1:-1;squareTower(cg,x,z,6,TOP+8,ux,uz,TOP+.8);
    obsBox(x+ux*1.35,z,1.8,3.15);obsBox(x-ux*1.8,z+uz*1.35,1.35,1.8);}
@@ -749,9 +750,19 @@ function build(api,site){
  // Pórtico com colunas na entrada.
  box(ext,10,.5,4,M.trim,0,.25,BZ1+2);for(const sx of [-1,1])for(const dx of [1.8,4.2])cyl(ext,.45,.55,7.5,M.trim,sx*dx,.5,BZ1+3.3,12);
  box(ext,10.6,.9,4.4,M.trim,0,8.4,BZ1+2.2);prismZ(ext,4.6,11,3.2,M.slate,0,8.85,BZ1+2.2);
- for(const sx of [-1,1]){EXTCLOTH.push([1.8,7,'red',sx*3,8.1,BZ1+.64]);box(ext,2.1,.16,.22,M.gold,sx*3,8.12,BZ1+.6);}
+ for(const sx of [-1,1]){EXTCLOTH.push([1.7,6.6,'red',sx*3.3,7.74,BZ1+1.12]);box(ext,2.0,.12,.12,M.gold,sx*3.3,7.78,BZ1+1.08);for(const e of [-1,1]){box(ext,.1,.14,.66,M.gold,sx*3.3+e*.9,7.78,BZ1+.78);const kn=new T.Mesh(new T.SphereGeometry(.1,8,6),M.gold);kn.position.set(sx*3.3+e*1.05,7.78,BZ1+1.08);ext.add(kn);}}
  if(O)for(const sx of [-1,1])for(const dx of [1.8,4.2]){const w=W(sx*dx,BZ1+3.3);O.addCircle(w.x,w.z,.55);}
  mergeInto(ext,root,'Castelo de Aurora · exterior');
+ {const OB=window.arcanoObjetos;if(OB){const pt=new T.Group(),md=OB.mat('nogueira'),y=Fy(0)+.4,W=2.2,RT=3.4,zi=BZ1-.5;   // vão: 4,4 m, nascença do arco em 3,8 m
+  const arco=(r0,r1,d,m,z)=>{const s=new T.Shape();s.moveTo(-r1,0);s.lineTo(-r1,RT);for(let i=0;i<=20;i++){const a=PI*(1-i/20);s.lineTo(Math.cos(a)*r1,RT+Math.sin(a)*r1);}s.lineTo(r1,0);s.lineTo(r0,0);for(let i=0;i<=20;i++){const a=PI*i/20;s.lineTo(Math.cos(a)*r0,RT+Math.sin(a)*r0);}s.lineTo(-r0,0);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),q=new T.Mesh(g,m);q.position.set(0,y,z);pt.add(q);};
+  arco(W-.13,W+.02,1.02,md,BZ1-.51);arco(W-.15,W+.24,.09,md,zi-.09);arco(W+.05,W+.08,.02,M.gold,zi-.11);
+  const L=W-.16;for(const e of [-1,1]){const f=new T.Group();f.position.set(e*(W-.15),y+.03,zi-.12);f.rotation.y=e*1.72;pt.add(f);const sh=new T.Shape(),H1=RT-.03;sh.moveTo(0,0);for(const [x,yy] of [[0,H1]])sh.lineTo(x,yy);for(let i=0;i<=12;i++){const a=i/12*PI/2;sh.lineTo(-e*(L-Math.cos(a)*L),H1+Math.sin(a)*L);}sh.lineTo(-e*L,0);sh.closePath();
+    const g=new T.ExtrudeGeometry(sh,{depth:.11,bevelEnabled:false}),q=new T.Mesh(g,md);q.position.z=-.055;f.add(q);
+    for(const s of [-1,1]){for(const [yy,hh] of [[.25,1.25],[1.75,1.5]]){box(f,L-.36,hh,.03,OB.mat('marchetaria'),-e*L/2,yy+hh/2,s*.065,0,1.6);for(const u of [-1,1]){box(f,L-.34,.03,.05,M.gold,-e*L/2,yy+hh/2+u*hh/2,s*.07);box(f,.03,hh+.03,.05,M.gold,-e*L/2+u*(L-.36)/2,yy+hh/2,s*.07);}}
+     for(const yy of [.13,1.62,3.38]){box(f,L-.1,.1,.02,M.iron,-e*L/2,yy,s*.064);for(let i=0;i<5;i++){const b=new T.Mesh(new T.SphereGeometry(.035,7,5),M.gold);b.position.set(-e*(.2+i*(L-.4)/4),yy,s*.075);f.add(b);}}
+     const an=new T.Mesh(new T.TorusGeometry(.12,.02,6,18),M.gold);an.position.set(-e*(L-.2),1.55,s*.1);f.add(an);}
+    obsBox(e*(W-.02),zi-.12-L*.5,.1,L*.5,0);}
+  mergeInto(pt,root,'Castelo de Aurora · portões');}}
  {const CLm=window.arcanoCloth;if(CLm)for(const b of EXTCLOTH){const m=CLm.banner(b[0],b[1],{kind:b[2]});m.position.set(b[3],b[4],b[5]);root.add(m);}}
 
  // Telhado do prédio (some ao entrar).
@@ -840,7 +851,13 @@ function build(api,site){
   // --- paredes internas INTEIRAS (até o teto), com portas ---
   const doorFrame=(cx,cz,w,alongZ)=>{const P=a=>alongZ?[cx,cz+a]:[cx+a,cz];
    for(const e of [-1,1]){const [px,pz]=P(e*(w/2-.11));if(alongZ)box(tmp,.54,3.05,.22,M.trim,px,y0+.4+1.525,pz);else box(tmp,.22,3.05,.54,M.trim,px,y0+.4+1.525,pz);obsBox(px,pz,alongZ?.27:.11,alongZ?.11:.27,k);}
-   if(alongZ)box(tmp,.54,.3,w,M.trim,cx,y0+3.3,cz);else box(tmp,w,.3,.54,M.trim,cx,y0+3.3,cz);};
+   if(alongZ)box(tmp,.54,.3,w,M.trim,cx,y0+3.3,cz);else box(tmp,w,.3,.54,M.trim,cx,y0+3.3,cz);
+   // v108: caixonete de madeira com frisos dourados, rodapé e cornija, dos dois lados da parede e no vão
+   const OB=window.arcanoObjetos;if(!OB)return;const md=OB.mat('nogueira'),y=y0+.4,put=(a,h,yb,n0,d,wd,m)=>{for(const n of [-1,1]){const o=n*(n0+d/2);if(alongZ)box(tmp,d,h,wd,m,cx+o,yb+h/2,cz+a,0,1.4);else box(tmp,wd,h,d,m,cx+a,yb+h/2,cz+o,0,1.4);}};
+   for(const e of [-1,1]){const a=e*(w/2-.045);put(a,2.76,y,.25,.1,.4,md);put(a,.26,y,.25,.13,.43,md);put(a-e*.165,2.5,y+.26,.35,.018,.022,M.gold);put(a+e*.165,2.98,y+.26,.35,.018,.022,M.gold);put(a,.5,y+2.75,.25,.115,.41,md);put(a,.2,y+2.9,.365,.014,.2,M.gold);
+    const [px,pz]=P(e*(w/2-.24));if(alongZ)box(tmp,.5,2.76,.04,md,px,y+1.38,pz,0,1.4);else box(tmp,.04,2.76,.5,md,px,y+1.38,pz,0,1.4);}
+   put(0,.5,y+2.735,.25,.1,w-.49,md);put(0,.02,y+2.74,.35,.018,w-.49,M.gold);put(0,.02,y+3.13,.35,.018,w-.49,M.gold);put(0,.09,y+3.24,.25,.18,w+.42,md);put(0,.03,y+3.33,.25,.21,w+.5,M.gold);
+   if(alongZ)box(tmp,.5,.04,w-.48,md,cx,y+2.735,cz,0,1.4);else box(tmp,w-.48,.04,.5,md,cx,y+2.735,cz,0,1.4);};
   const wallX=(x,za,zb,doors)=>{let cur=za;for(const [a,b] of doors){if(a>cur){box(tmp,.5,H,a-cur,M.inner,x,y0+H/2,(cur+a)/2);obsBox(x,(cur+a)/2,.25,(a-cur)/2,k);}box(tmp,.5,H-3.45,b-a,M.inner,x,y0+3.45+(H-3.45)/2,(a+b)/2);doorFrame(x,(a+b)/2,b-a,true);cur=b;}if(zb>cur){box(tmp,.5,H,zb-cur,M.inner,x,y0+H/2,(cur+zb)/2);obsBox(x,(cur+zb)/2,.25,(zb-cur)/2,k);}};
   const wallZ=(z,xa,xb,doors)=>{let cur=xa;for(const [a,b] of doors){if(a>cur){box(tmp,a-cur,H,.5,M.inner,(cur+a)/2,y0+H/2,z);obsBox((cur+a)/2,z,(a-cur)/2,.25,k);}box(tmp,b-a,H-3.45,.5,M.inner,(a+b)/2,y0+3.45+(H-3.45)/2,z);doorFrame((a+b)/2,z,b-a,false);cur=b;}if(xb>cur){box(tmp,xb-cur,H,.5,M.inner,(cur+xb)/2,y0+H/2,z);obsBox((cur+xb)/2,z,(xb-cur)/2,.25,k);}};
   wallX(-6,BZ0+.5,BZ1-.5,k===0?[[-12,-8.5],[0,3.5]]:[[-11,-9],[1.2,3.2]]);
@@ -854,7 +871,7 @@ function build(api,site){
     if(O){const w=W(x,z);O.addBox({x:w.x,z:w.z,hw:len/2,hd:.2,rot:-a+Math.PI/2,ymin:site.y+y0-.6,ymax:site.y+y1-.6});}}
    cyl(tmp,.5,.5,H,M.trim,ST.x,y0,ST.z,10);
    if(k<NF-1){const n=18;for(let i=0;i<n;i++){const t=(i+.5)/n,a=ST.door+t*Math.PI*2,y=y0+t*FH;
-     box(tmp,ST.r-.6,.3,1.05,M.wood,ST.x+Math.cos(a)*(.5+(ST.r-.6)/2),y+.25,ST.z+Math.sin(a)*(.5+(ST.r-.6)/2),-a,2);}}}
+     box(tmp,ST.r-.6,.3,1.05,window.arcanoObjetos?window.arcanoObjetos.mat('nogueira'):M.wood,ST.x+Math.cos(a)*(.5+(ST.r-.6)/2),y+.25,ST.z+Math.sin(a)*(.5+(ST.r-.6)/2),-a,2);}}}
   // faces de parede de cada sala (para o lambri e a cornija): tiram-se portas e os encontros com as outras paredes
   const paredes=[],corta=(sp,c0,c1)=>{const out=[];for(const [a,b] of sp){if(c1<=a||c0>=b){out.push([a,b]);continue;}if(c0>a)out.push([a,c0]);if(c1<b)out.push([c1,b]);}return out;};
   const faces=(eixo,c,n,a0,a1,doors,cuts)=>{let sp=[[a0,a1]];for(const [a,b] of doors.concat(cuts||[]))sp=corta(sp,a,b);for(const [x0,x1] of sp)if(x1-x0>.2)paredes.push({eixo,c,n,a0:x0,a1:x1});};
@@ -1132,7 +1149,7 @@ function buildGarden(api,site){
  const hedgeM=mat({color:'#3f7a3a'});
  for(const sx of [-1,1])for(const [z0,z1] of [[12.6,18.4],[21.6,27.4]]){
   const AB=window.arcanoBush;
-  if(AB){const bush=AB.make({w:.95,h:1.1,d:z1-z0,leaf:.15,density:190,hue:108,seed:4000+(sx>0?7:0)+z0});bush.position.set(site.x+sx*2.9,Y+.07,site.z+(z0+z1)/2);scene.add(bush);}
+  if(AB){const bush=AB.make({w:1.05,h:1.12,d:z1-z0,leaf:.15,density:235,hue:108,seed:4000+(sx>0?7:0)+z0});bush.position.set(site.x+sx*2.9,Y+.07,site.z+(z0+z1)/2);scene.add(bush);}
   else box(g,.8,1,z1-z0,hedgeM,sx*2.9,Y+.5,(z0+z1)/2);
   solidW(sx*2.9,(z0+z1)/2,.4,(z1-z0)/2);}
  // Canteiros de flores com borda de pedra.
@@ -1140,7 +1157,14 @@ function buildGarden(api,site){
  for(const b of BEDS){
   for(const sx of [-1,1]){box(g,b.hw*2+.4,.35,.2,M.trim,b.x,Y+.17,b.z+sx*(b.hd+.1));box(g,.2,.35,b.hd*2,M.trim,b.x+sx*(b.hw+.1),Y+.17,b.z);}
   box(g,b.hw*2,.25,b.hd*2,mat({color:'#5a3f2a'}),b.x,Y+.12,b.z);
-  for(let i=0;i<46;i++){const f=new T.Mesh(new T.IcosahedronGeometry(.14+rnd()*.06,0),flowerM[i%5]);f.position.set(b.x+(rnd()*2-1)*(b.hw-.2),Y+.42+rnd()*.15,b.z+(rnd()*2-1)*(b.hd-.2));g.add(f);
+  const OBJ=window.arcanoObjetos;
+  if(OBJ){const F=OBJ.F,fo=OBJ.Folhas(),V3v=(x,y,z)=>new T.Vector3(x,y,z),cs=[[F.rosa,F.branca],[F.amarela,F.vermelha],[F.roxa,F.branca],[F.azul,F.amarela]][BEDS.indexOf(b)%4],nx=11,nz=6;
+   for(let i=0;i<nx*nz;i++){const x=b.x-b.hw+.22+(i%nx+.5*(Math.floor(i/nx)%2)+rnd()*.35)*(b.hw*2-.5)/nx,z=b.z-b.hd+.24+(Math.floor(i/nx)+rnd()*.4)*(b.hd*2-.45)/nz,h=.3+rnd()*.2,y=Y+.24,c=cs[(Math.floor(i/nx)%3===1)?1:0],up=V3v((rnd()-.5)*.5,1,(rnd()-.5)*.5).normalize();
+    fo.add(V3v(x,y,z),V3v(.02,1,0),h,.02,F.clara,0,rnd()*3,1);for(let k=0;k<4;k++){const a=k*1.6+rnd();fo.add(V3v(x,y,z),V3v(Math.cos(a)*.8,1,Math.sin(a)*.8),.2+rnd()*.1,.075,k%2?F.ficus:F.clara,.9);}
+    const ct=V3v(x,y+h,z);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;fo.add(ct,up.clone().multiplyScalar(.55).add(V3v(Math.cos(a),0,Math.sin(a))),.1,.085,c,-.2,0,2);}
+    const m=new T.Mesh(new T.SphereGeometry(.022,6,4),M.gold);m.position.copy(ct).addScaledVector(up,.012);g.add(m);}
+   fo.malha(g);}
+  else for(let i=0;i<46;i++){const f=new T.Mesh(new T.IcosahedronGeometry(.14+rnd()*.06,0),flowerM[i%5]);f.position.set(b.x+(rnd()*2-1)*(b.hw-.2),Y+.42+rnd()*.15,b.z+(rnd()*2-1)*(b.hd-.2));g.add(f);
    const st=new T.Mesh(new T.IcosahedronGeometry(.16,0),hedgeM);st.position.set(f.position.x,Y+.28,f.position.z);g.add(st);}
   solidW(b.x,b.z,b.hw+.2,b.hd+.2);
  }
@@ -1162,16 +1186,16 @@ function buildGarden(api,site){
   const kinds=new Map();scene.traverse(o=>{if(o.isInstancedMesh&&o.name&&o.name.startsWith('Tapete de grama')&&!o.name.includes('Ilha')&&!kinds.has(o.geometry.uuid))kinds.set(o.geometry.uuid,o);});
   if(!kinds.size){setTimeout(grass,1500);return;}
   const types=[...kinds.values()],lists=types.map(()=>[]);
-  for(let i=0;i<5200;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*RIN,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!lawn(x,z))continue;lists[i%types.length].push([x,z,rnd()]);}
+  for(let i=0;i<9000;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*RIN,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!lawn(x,z))continue;lists[i%types.length].push([x,z,rnd()]);}
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3();
   lists.forEach((l,t)=>{if(!l.length)return;const im=new T.InstancedMesh(types[t].geometry,types[t].material,l.length);im.name='Tapete de grama Jardim do castelo';
-   l.forEach(([x,z,r],i)=>{m4.compose(p.set(site.x+x,Y+.02,site.z+z),q.setFromEuler(e.set(0,r*6.28,0)),s.setScalar(.8+r*.35));im.setMatrixAt(i,m4);});
+   l.forEach(([x,z,r],i)=>{m4.compose(p.set(site.x+x,Y+.02,site.z+z),q.setFromEuler(e.set(0,r*6.28,0)),s.set(.62+r*.2,.27+r*.12,.62+r*.2));im.setMatrixAt(i,m4);});
    im.instanceMatrix.needsUpdate=true;im.receiveShadow=true;im.computeBoundingSphere&&im.computeBoundingSphere();scene.add(im);});
  })();
  // Árvores: cópias dos modelos originais da floresta (em pé).
  (function trees(){
   const anchors=(api.forestInstances||[]).filter(a=>(a.type==='tree'||a.type==='pine')&&a.obj&&a.obj.scale.x>.01);
-  if(anchors.length<8){setTimeout(trees,2500);return;}
+  const fm=window.arcanoFloraModelos;if(anchors.length<8||(fm&&!fm.fim&&(trees.n=(trees.n||0)+1)<40)){setTimeout(trees,2500);return;}   // espera todas as espécies
   const spots=[[-13.5,25],[13.5,25],[-12,14.5],[12,14.5],[-21,8.8],[21,8.8],[-20.5,-10.5],[20.5,-10.5],[-10,-23.5],[10,-23.5]];
   const models=[];for(const a of anchors)if(a.type==='tree'&&!models.some(m=>m.modelName===a.modelName))models.push(a);
   spots.forEach(([x,z],i)=>{const a=models[i%models.length]||anchors[0];

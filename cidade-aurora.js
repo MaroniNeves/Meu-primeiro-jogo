@@ -65,6 +65,15 @@ const LOJA=new Set(['taverna','armas','ferreiro','pocoes','livraria','alfaiatari
 
 /* ---------- Construtor: geometria fundida por material, cor por vértice ---------- */
 const TILE={reboco:2.6,pedra:3.0,madeira:1.6,liso:1,rua:2.6,praca:3,guia:1.5,toldo:1,piso:1.8,areia:3,marmore:3.2,rustica:2.2,tijolo:1.4,folhas:1};
+// v108: veneziana pintada em tons de cinza (a cor vem do prédio): moldura, travessas e réguas com luz e sombra, e o relevo
+let M_VENEZ=null;function matVenez(){if(M_VENEZ)return M_VENEZ;const W=128,H=320,c=document.createElement('canvas'),b=document.createElement('canvas');c.width=b.width=W;c.height=b.height=H;const g=c.getContext('2d'),q=b.getContext('2d');
+ let sd=77;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};g.fillStyle='#d6d6d6';g.fillRect(0,0,W,H);q.fillStyle='#a0a0a0';q.fillRect(0,0,W,H);
+ const veio=(x,y,w,h,v)=>{for(let i=0;i<w*h/90;i++){g.fillStyle=R()<.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.10)';const a=x+R()*w,o=y+R()*h;v?g.fillRect(a,o,1,8+R()*26):g.fillRect(a,o,8+R()*26,1);}};veio(0,0,W,H,true);
+ const topo=.19*H;   // acima disto fica o arco (tábua lisa com moldura)
+ const painel=(y0,y1)=>{const x0=17,x1=W-17,n=Math.round((y1-y0)/13),p=(y1-y0)/n;g.fillStyle='#4e4e4e';g.fillRect(x0-2,y0-2,x1-x0+4,y1-y0+4);q.fillStyle='#202020';q.fillRect(x0-2,y0-2,x1-x0+4,y1-y0+4);for(let i=0;i<n;i++){const y=y0+i*p,k=g.createLinearGradient(0,y,0,y+p);k.addColorStop(0,'#8a8a8a');k.addColorStop(.3,'#f4f4f4');k.addColorStop(.72,'#c4c4c4');k.addColorStop(.86,'#5c5c5c');k.addColorStop(1,'#3c3c3c');g.fillStyle=k;g.fillRect(x0,y,x1-x0,p);const z=q.createLinearGradient(0,y,0,y+p);z.addColorStop(0,'#707070');z.addColorStop(.75,'#f0f0f0');z.addColorStop(.8,'#303030');z.addColorStop(1,'#303030');q.fillStyle=z;q.fillRect(x0,y,x1-x0,p);}veio(x0,y0,x1-x0,y1-y0,false);
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.moveTo(x0-3,y1+3);g.lineTo(x1+3,y1+3);g.lineTo(x1+3,y0-3);g.stroke();g.strokeStyle='rgba(0,0,0,.45)';g.beginPath();g.moveTo(x0-3,y1+3);g.lineTo(x0-3,y0-3);g.lineTo(x1+3,y0-3);g.stroke();};
+ painel(topo+12,topo+(H-topo)*.5-9);painel(topo+(H-topo)*.5+9,H-16);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,3,H);g.fillRect(W-3,0,3,H);g.fillRect(0,topo+(H-topo)*.5-1,W,1.5);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(3,0,2,H);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return M_VENEZ=new T.MeshStandardMaterial({color:'#ffffff',map:t,bumpMap:new T.CanvasTexture(b),bumpScale:.5,vertexColors:true,roughness:.85,name:'Veneziana pintada'});}
 function Builder(){
  const buckets=new Map(),stack=[{m:new T.Matrix4(),uv:new T.Matrix4()}];
  const V=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),S=new T.Vector3(),A=new T.Vector3(),Nn=new T.Vector3(),Nu=new T.Vector3(),U3=new T.Vector3(),N3=new T.Matrix3(),Nuv=new T.Matrix3(),M4=new T.Matrix4();
@@ -114,14 +123,16 @@ function Builder(){
  return B;
 }
 // funde um grupo de malhas soltas (móveis do moveis-anime.js) por material
-function fundeGrupo(src,nome){src.updateMatrixWorld(true);const inv=new T.Matrix4().copy(src.matrixWorld).invert(),bk=new Map();
- src.traverse(o=>{if(!o.isMesh||o.userData.keep)return;const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.length>1)return;let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
-  g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));if(!g.attributes.normal)g.computeVertexNormals();
+function fundeGrupo(src,nome){src.updateMatrixWorld(true);const inv=new T.Matrix4().copy(src.matrixWorld).invert(),bk=new Map(),M4=new T.Matrix4();
+ // v108: com índice (os vértices repetidos das peças curvas não são gravados de novo): mesma malha em menos da metade da memória
+ src.traverse(o=>{if(!o.isMesh||o.userData.keep)return;const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.length>1)return;const g=o.geometry.clone();
+  g.applyMatrix4(M4.multiplyMatrices(inv,o.matrixWorld));const c=g.attributes.position.count;if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(c*2),2));if(!g.attributes.normal)g.computeVertexNormals();
   const m=ms[0];if(!bk.has(m))bk.set(m,[]);bk.get(m).push(g);});
  const out=new T.Group();out.name=nome;
- for(const [m,list] of bk){let n=0;for(const g of list)n+=g.attributes.position.count;const Pp=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),Cc=m.vertexColors?new Float32Array(n*3).fill(1):null;let off=0;
-  for(const g of list){const c=g.attributes.position.count;Pp.set(g.attributes.position.array,off*3);N.set(g.attributes.normal.array,off*3);U.set(g.attributes.uv.array.subarray(0,c*2),off*2);if(Cc&&g.attributes.color)Cc.set(g.attributes.color.array.subarray(0,c*3),off*3);off+=c;g.dispose();}
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(Pp,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));if(Cc)geo.setAttribute('color',new T.BufferAttribute(Cc,3));
+ for(const [m,list] of bk){let n=0,ni=0;for(const g of list){n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}const Pp=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),Cc=m.vertexColors?new Float32Array(n*3).fill(1):null,I=n>65535?new Uint32Array(ni):new Uint16Array(ni);let off=0,oi=0;
+  for(const g of list){const c=g.attributes.position.count;Pp.set(g.attributes.position.array,off*3);N.set(g.attributes.normal.array,off*3);U.set(g.attributes.uv.array.subarray(0,c*2),off*2);if(Cc&&g.attributes.color)Cc.set(g.attributes.color.array.subarray(0,c*3),off*3);
+   if(g.index){const ix=g.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+off;oi+=ix.length;}else{for(let i=0;i<c;i++)I[oi+i]=off+i;oi+=c;}off+=c;g.dispose();}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(Pp,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));if(Cc)geo.setAttribute('color',new T.BufferAttribute(Cc,3));geo.setIndex(new T.BufferAttribute(I,1));
   geo.computeBoundingSphere();const me=new T.Mesh(geo,m);me.name=nome;me.castShadow=false;me.receiveShadow=true;out.add(me);}
  return out;}
 
@@ -151,7 +162,7 @@ function constroi(api,VM,AM,AT,O,I){
  const OB=window.__obst,obst0={c:OB?OB.C.length:0,b:OB?OB.B.length:0},chaoExtra=[];   // exportação para o Godot (?raf=1 grava os obstáculos)
  const raiz=new T.Group();raiz.name='Cidade Aurora';scene.add(raiz);
  const CM=materiais(M,AT);
- const MATS=Object.assign({},CM,{vidro:M.glass,ferro:M.iron,ouro:M.gold,lanterna:M.lantern,agua:M.water,folha:M.leaf,folhaEsc:M.leafDark,rosa:M.pink,feno:M.hay,vermelho:M.red,azul:M.blue,verde:M.green,creme:M.cream,casca:M.bark,tecido:M.cloth,grama:M.turf,degrau:CM.pedra,runa:M.rune});
+ const MATS=Object.assign({},CM,{vidro:M.glass,ferro:M.iron,ouro:M.gold,lanterna:M.lantern,agua:M.water,folha:M.leaf,folhaEsc:M.leafDark,rosa:M.pink,feno:M.hay,vermelho:M.red,azul:M.blue,verde:M.green,creme:M.cream,casca:M.bark,tecido:M.cloth,grama:M.turf,degrau:CM.pedra,runa:M.rune,venez:matVenez()});
  const cor=h=>new T.Color(h);
  const DADOS={predios:[],ruas:[],pracas:PRACAS.map(p=>({x:P(p.r,p.a*DEG).x,z:P(p.r,p.a*DEG).z,R:p.R,nome:p.nome})),tuneis:[],portais:[],lugares:[]};
 
@@ -342,13 +353,21 @@ function constroi(api,VM,AM,AT,O,I){
     Bd.add(mk,arcoGeo(jw/2+.1,e+.05),0,H,.0,0,{cor:cP,manter:true});Bx.add('vidro',luneta(jw/2+.1),0,H,.035,0,{manter:true});Bd.box('madeira',.05,(jw/2+.1)*.6,.06,0,H+(jw/2+.1)*.3,.05,0,{cor:fm});
     Bd.box(mk,.2,.34,.28,0,H+(jw/2+.1)*.62+e*.7,.1,0,{cor:cP});Bd.box(mk,jw+.66,.13,.34,0,-jh/2-.12,.12,0,{cor:cP});
     for(const s of [-1,1])Bd.box(mk,.14,.2,.2,s*jw*.36,-jh/2-.27,.08,0,{cor:cP});}
-   if(o.venez&&!(pal.arcos&&(jw>1.3||o.sacada)))for(const s of [-1,1])Bx.box('madeira',jw*.5,jh,.05,s*(jw/2+jw*.27+(pal.arcos?.26:.06)),0,.03,0,{cor:o.venez});
+   // v108: veneziana do tamanho exato de meia janela (com o mesmo arco), presa por dobradiças na moldura; abre até onde houver
+   // espaço (antes era uma tábua reta solta na parede, que passava por cima da porta e da janela vizinha)
+   if(o.venez&&!(pal.arcos&&(jw>1.3||o.sacada))){const e=pal.arcos?(pal.enx?.1:.15):0,r=jw/2+.1,vw=(pal.arcos?r:jw/2)-.012,dob=jw/2+.1+e+.012,zf=pal.enx?.15:.1,H=jh/2+.06;
+    for(const s of [-1,1]){const esp=o.esp?o.esp[s<0?0:1]:9,k=(esp-dob)/vw,th=k>=1.02?.13:Math.min(1.5,Math.acos(Math.max(.02,Math.min(.99,k)))),c2=o.venez;
+     Bx.push(s*dob,0,zf,-s*th);Bd.push(s*dob,0,zf,-s*th);Bx.add('venez',venezGeo(vw,jh,pal.arcos?r:0,H,s),0,0,0,0,{cor:o.venez,manter:true,keepUV:true});
+     for(const yy of [-jh*.36,jh*.36])Bd.box('ferro',vw*.62,.035,.075,s*vw*.31,yy,0,0);
+     Bx.pop();Bd.pop();}}
    if(o.flor){Bd.box('madeira',jw+.24,.2,.3,0,-jh/2-.26,.2,0,{cor:pal.madeira});for(let i=0;i<4;i++){const xf=-jw*.36+i*jw*.24;Bd.add('folhas',FOLHA,xf+.06,-jh/2-.13,.25,0,{sx:.07,sy:.09,sz:.07,rx:.9,rz:i%2?.7:-.7,cor:VERDES[i%VERDES.length],manter:true});flor(Bd,xf,-jh/2-.04,.22,.095,FLOR[(i+Math.floor(Math.abs(x)*3))%FLOR.length],RFL);}}
    if(o.sacada){const L=o.sacadaL||jw+.6,xc=o.sacadaX||0;Bx.box('pedra',L+.12,.12,.72,xc,-jh/2-.12,.38,0,{cor:pal.friso});gradeFerro(Bd,xc-L/2,xc+L/2,.72,-jh/2-.06,.86,.66);maosFrancesas(Bd,[xc-L/2+.22,xc+L/2-.22],-jh/2-.18);}   // site v76: ferro trabalhado
    Bx.pop();Bd.pop();};
+  // espaço livre de cada lado da janela (até a porta, a janela vizinha ou a quina), para a veneziana não invadir
+  const espaco=(fi,h)=>[-1,1].map(g=>{const L=(fi<2?w:d)/2;let m=L-.16-g*h.u;for(const q of furos){if(q===h||q.f!==fi||Math.sign(q.u-h.u)!==g)continue;m=Math.min(m,Math.abs(q.u-h.u)-(q.porta?q.w/2+.26:0)*1-(q.porta?0:Math.abs(q.u-h.u)/2+.02));}return m;});
   // térreo: janelas nos vãos
   for(const h of furos){if(h.porta)continue;const fi=h.f,yc=F0+(h.y0+h.y1)/2;const [x,z,ry]=fi===0?[h.u,d/2-WT/2,0]:fi===1?[-h.u,-d/2+WT/2,PI]:fi===2?[w/2-WT/2,-h.u,PI/2]:[-w/2+WT/2,h.u,-PI/2];
-   janela(x+(fi===2?WT/2:fi===3?-WT/2:0),yc,z+(fi===0?WT/2:fi===1?-WT/2:0),ry,h.w,h.y1-h.y0,{furo:true,venez:h.vit?null:pal.venez,flor:!h.vit&&l.tipo==='simples'&&fi===0});}
+   janela(x+(fi===2?WT/2:fi===3?-WT/2:0),yc,z+(fi===0?WT/2:fi===1?-WT/2:0),ry,h.w,h.y1-h.y0,{furo:true,venez:h.vit?null:pal.venez,flor:!h.vit&&l.tipo==='simples'&&fi===0,esp:espaco(fi,h)});}
   // andares de cima: janelas na face do bloco
   const Rf=mkRng(l.seed+777),florido=['simples','elegante','mansao','pousada','taverna','padaria','cha','hotel','guilda'].includes(l.tipo);
   // site v76: varanda corrida (mansão, hotel, hospedaria) e sacadas também em tavernas, guilda, padaria, casa de chá... e algumas casas
@@ -357,14 +376,17 @@ function constroi(api,VM,AM,AT,O,I){
    const nF=Math.max(1,Math.floor(Wu/2.6)),nL=Math.max(1,Math.floor(Du/3.3));
    const kS=Math.floor(Rs()*nF);
    for(let k=0;k<nF;k++){const u=-Wu/2+(k+.5)*Wu/nF,sac=corrida&&a===1?(k===0?{sacadaL:Wu-.9,sacadaX:-u}:null):(((pal.sacadas&&(a===1||l.tipo==='hotel')&&k%2===(nF>2?1:0))||(extra&&a===1&&k===kS))&&!(l.tipo==='mansao'&&a===1&&Math.abs(u)<2.7))?{}:null;
-    janela(u,yc,Du/2,0,.95,jh,Object.assign({hood:pal.molduras,venez:pal.venez,flor:florido&&(a===1||Rf()<.3)&&Rf()<(l.tipo==='simples'?1:.7),sacada:!!sac},sac||{}));janela(-u,yc,-Du/2,PI,.95,jh,{venez:pal.venez});}
-   for(let k=0;k<nL;k++){const u=-Du/2+(k+.5)*Du/nL;janela(Wu/2,yc,-u,PI/2,.9,jh,{venez:pal.venez});janela(-Wu/2,yc,u,-PI/2,.9,jh,{venez:pal.venez});}}
+    janela(u,yc,Du/2,0,.95,jh,Object.assign({hood:pal.molduras,venez:pal.venez,esp:[Wu/nF/2-.02,Wu/nF/2-.02],flor:florido&&(a===1||Rf()<.3)&&Rf()<(l.tipo==='simples'?1:.7),sacada:!!sac},sac||{}));janela(-u,yc,-Du/2,PI,.95,jh,{venez:pal.venez,esp:[Wu/nF/2-.02,Wu/nF/2-.02]});}
+   for(let k=0;k<nL;k++){const u=-Du/2+(k+.5)*Du/nL;const el=[Du/nL/2-.02,Du/nL/2-.02];janela(Wu/2,yc,-u,PI/2,.9,jh,{venez:pal.venez,esp:el});janela(-Wu/2,yc,u,-PI/2,.9,jh,{venez:pal.venez,esp:el});}}
   // enxaimel nos andares de cima (frechal, montantes, travessas e escoras ligados)
   if(pal.enx&&nA>1)enxaimel(Bx,Wu,Du,hT+.14,topo,pal);
   if(pal.enx)for(const sx of [-1,1])for(const sz of [-1,1])Bx.box('madeira',.2,hT-F0-.02,.2,sx*(w/2+.01),F0+(hT-F0)/2,sz*(d/2+.01),0,{cor:pal.madeira});   // site v77: esteios nas quinas do térreo (mesma estrutura do enxaimel de cima)
   // porta: batentes, verga, degrau (a folha é separada e abre)
   {const fz=d/2;for(const s of [-1,1])Bx.box('pedra',.22,ph+.1,.34,px+s*(pw/2+.11),F0+(ph+.1)/2,fz-.08,0,{cor:pal.friso});
    Bx.box('pedra',pw+.66,.26,.36,px,F0+ph+.13,fz-.07,0,{cor:pal.friso});
+   // v108: caixonete de madeira no vão (a folha da porta encosta nele por dentro: some a fresta), com friso, soleira e guarnição interna
+   {const cm=pal.madeira,cf=cm.clone().multiplyScalar(1.22),zc=fz-WT/2+.012,dz=WT-.075;for(const s of [-1,1]){Bx.box('madeira',.1,ph,dz,px+s*(pw/2-.05),F0+ph/2,zc,0,{cor:cm});Bd.box('madeira',.03,ph-.05,.03,px+s*(pw/2-.072),F0+ph/2,fz-.012,0,{cor:cf});Bx.box('madeira',.15,ph+.12,.05,px+s*(pw/2+.072),F0+(ph+.12)/2,fz-WT-.05,0,{cor:cm});}
+    Bx.box('madeira',pw,.11,dz,px,F0+ph-.055,zc,0,{cor:cm});Bd.box('madeira',pw-.16,.03,.03,px,F0+ph-.105,fz-.012,0,{cor:cf});Bx.box('madeira',pw+.3,.15,.05,px,F0+ph+.075,fz-WT-.05,0,{cor:cm});Bx.box('madeira',pw-.02,.035,WT+.04,px,F0+.01,fz-WT/2,0,{cor:cm});}
    Bx.box('pedra',pw+.8,.16,.7,px,.08,fz+.36,0,{cor:pal.base});
    for(const s of [-1,1]){Bx.box('ferro',.06,.06,.36,px+s*(pw/2+.55),F0+ph+.05,fz+.18);Bx.box('lanterna',.22,.3,.22,px+s*(pw/2+.55),F0+ph-.18,fz+.36);Bx.box('ferro',.28,.05,.28,px+s*(pw/2+.55),F0+ph-.01,fz+.36);}}
   // telhado
@@ -439,6 +461,8 @@ function constroi(api,VM,AM,AT,O,I){
  const ARC=new Map(),LUN=new Map();
  function arcoGeo(r,e){const k=r.toFixed(2);let g=ARC.get(k);if(!g){const f=.62,s=new T.Shape(),N=10;for(let i=0;i<=N;i++){const a=PI*i/N;s[i?'lineTo':'moveTo'](Math.cos(a)*(r+e),Math.sin(a)*(r*f+e));}for(let i=N;i>=0;i--){const a=PI*i/N;s.lineTo(Math.cos(a)*r,Math.sin(a)*r*f);}
   g=new T.ExtrudeGeometry(s,{depth:.2,bevelEnabled:false});g.translate(0,0,-.02);ARC.set(k,g);}return g;}
+ // meia veneziana: dobradiça em x=0, estende para o lado s; topo acompanha o arco da janela (r=0: topo reto)
+ const VEN=new Map();function venezGeo(w,h,r,H,s){const k=[w,h,r,s].map(v=>v.toFixed(3)).join();let g=VEN.get(k);if(!g){const sh=new T.Shape();sh.moveTo(0,-h/2);if(r){const N=6;sh.lineTo(0,H-.05);for(let i=1;i<=N;i++){const x=w*i/N;sh.lineTo(s*x,H-.02+.62*Math.sqrt(Math.max(0,r*r-(r-x)*(r-x))));}}else{sh.lineTo(0,h/2);sh.lineTo(s*w,h/2);}sh.lineTo(s*w,-h/2);sh.closePath();g=new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:false});g.translate(0,0,-.0225);{const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,.02+.96*Math.abs(p.getX(i))/w,.01+.8*(p.getY(i)+h/2)/h);}VEN.set(k,g);}return g;}
  function luneta(r){const k=r.toFixed(2);let g=LUN.get(k);if(!g){const s=new T.Shape(),N=10;for(let i=0;i<=N;i++){const a=PI*i/N;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r*.62);}g=new T.ShapeGeometry(s);LUN.set(k,g);}return g;}
  // embasamento de blocos irregulares e cimalha com mísulas
  function pedraria(l,Bx,Bd,o){const {w,d,Wu,Du,topo,F0,pal,furos}=o,Rq=mkRng(l.seed+8080),FR=[0,PI,PI/2,-PI/2];
@@ -803,11 +827,11 @@ function constroi(api,VM,AM,AT,O,I){
  function archote(g,x,yy,z){mesh(g,new T.BoxGeometry(.07,.07,.3),AMM.ferro,x,yy,z+.15);const t=mesh(g,new T.CylinderGeometry(.035,.028,.42,8),AMM.escuro,x,yy+.12,z+.3,0,.32);
   mesh(g,new T.CylinderGeometry(.06,.045,.08,8),AMM.ferro,x,yy+.32,z+.37,0,.32);mesh(g,new T.SphereGeometry(.07,8,6),AMM.chama,x,yy+.4,z+.4);mesh(g,new T.ConeGeometry(.05,.18,6),AMM.chama,x,yy+.5,z+.42);}
  function caneca(g,x,yT,z,R){const m=AMM.ceramica[Math.floor(R()*AMM.ceramica.length)];mesh(g,new T.CylinderGeometry(.05,.045,.11,10),m,x,yT+.055,z);mesh(g,new T.TorusGeometry(.03,.009,4,8),m,x+.055,yT+.06,z);}
- function prato(g,x,yT,z,R){mesh(g,new T.CylinderGeometry(.12,.1,.02,14),AMM.estanho,x,yT+.01,z);const t=R();
+ function prato(g,x,yT,z,R){const OJ=window.arcanoObjetos;if(OJ){OJ.comida.servido(g,x,yT,z,Math.floor(R()*8),.92);return;}mesh(g,new T.CylinderGeometry(.12,.1,.02,14),AMM.estanho,x,yT+.01,z);const t=R();
   if(t<.4){const p=mesh(g,new T.SphereGeometry(.06,8,6),AMM.pao,x,yT+.05,z);p.scale.set(1.5,.7,1);}
   else if(t<.7)mesh(g,new T.CylinderGeometry(.07,.07,.06,10,1,false,0,PI*1.4),MV.queijo,x,yT+.05,z);
   else for(let i=0;i<3;i++)mesh(g,new T.SphereGeometry(.035,8,6),AMM.maca,x+(i-1)*.05,yT+.045,z+(i%2)*.04);}
- function garrafa(g,x,yT,z,R){const m=MV.garrafas[Math.floor(R()*MV.garrafas.length)];mesh(g,new T.CylinderGeometry(.04,.045,.2,10),m,x,yT+.1,z);mesh(g,new T.CylinderGeometry(.013,.022,.08,8),m,x,yT+.24,z);}
+ function garrafa(g,x,yT,z,R){const OJ=window.arcanoObjetos;if(OJ){OJ.comida.vinho(g,x,yT,z,1);R();return;}const m=MV.garrafas[Math.floor(R()*MV.garrafas.length)];mesh(g,new T.CylinderGeometry(.04,.045,.2,10),m,x,yT+.1,z);mesh(g,new T.CylinderGeometry(.013,.022,.08,8),m,x,yT+.24,z);}
  function velaMesa(g,x,yT,z){mesh(g,new T.CylinderGeometry(.035,.035,.14,8),AMM.vela,x,yT+.07,z);mesh(g,new T.SphereGeometry(.03,6,5),AMM.chama,x,yT+.17,z);}
  function mesaPosta(g,x,yT,z,R,n,raio){const rr=raio||.28;for(let i=0;i<n;i++){const a=R()*TAU,d2=R()*rr,ox=x+Math.cos(a)*d2,oz=z+Math.sin(a)*d2,k=R();
    if(k<.36)caneca(g,ox,yT,oz,R);else if(k<.66)prato(g,ox,yT,oz,R);else if(k<.88)garrafa(g,ox,yT,oz,R);else velaMesa(g,ox,yT,oz);}}
@@ -930,7 +954,7 @@ function constroi(api,VM,AM,AT,O,I){
   if(l.tipo==='padaria'){sala('cozinha');const n0=g.children.length;
    // forno de pedra com brasa e pães no balcão
    const fx=-s*(ix-1.0),fz=-iz+1.0;mesh(g,new T.BoxGeometry(1.6,.9,1.4),AMM.pedra,fx,y+.45,fz);mesh(g,new T.SphereGeometry(.75,14,8,0,TAU,0,PI/2),AMM.pedra,fx,y+.9,fz);mesh(g,new T.BoxGeometry(.5,.32,.05),AMM.brasa,fx,y+1.05,fz+.71);
-   for(let k=0;k<6;k++){const p=mesh(g,new T.SphereGeometry(.13,10,6),AMM.pao,s*.6-.5+k*.2,y+1.12,iz-1.25);p.scale.set(1.5,.7,1);}
+   {const OJ=window.arcanoObjetos;if(OJ){OJ.comida.cestoPaes(g,s*.6-.5,y+1.05,iz-1.25,1.3);OJ.comida.torta(g,s*.6,y+1.05,iz-1.25,1.2);OJ.comida.bolo(g,s*.6+.45,y+1.05,iz-1.25,1.2);}else for(let k=0;k<6;k++){const p=mesh(g,new T.SphereGeometry(.13,10,6),AMM.pao,s*.6-.5+k*.2,y+1.12,iz-1.25);p.scale.set(1.5,.7,1);}}
    return fim(n0);}
   if(l.tipo==='encantamentos'){sala('estudo');const n0=g.children.length;
    // mesa de encantar com livro aceso, cristais e uma orbe flutuando
@@ -945,7 +969,7 @@ function constroi(api,VM,AM,AT,O,I){
    return fim(n0);}
   if(l.tipo==='cha'){const n0=g.children.length;
    // mesinhas redondas com bules, balcão com potes de chá e plantas
-   for(let k=0;k<Math.max(2,Math.floor(iw/2.8));k++){const mx=-ix+1.6+k*2.8,mz=iz-1.9;if(Math.abs(mx-px)<1.6)continue;AM.mesaRedonda(g,y,mx,mz,Rm);mesh(g,new T.SphereGeometry(.11,12,8),AMM.ceramica[k%AMM.ceramica.length],mx,y+.86,mz);for(let q=0;q<2;q++){const an=q*PI+.4;AM.cadeira(g,y,mx+Math.cos(an)*.78,mz+Math.sin(an)*.78,-an+PI/2);}}
+   for(let k=0;k<Math.max(2,Math.floor(iw/2.8));k++){const mx=-ix+1.6+k*2.8,mz=iz-1.9;if(Math.abs(mx-px)<1.6)continue;AM.mesaRedonda(g,y,mx,mz,Rm);{const OJ=window.arcanoObjetos;if(OJ){OJ.comida.bule(g,mx,y+.77,mz,1.1,[OJ.C.vasoAz,OJ.C.vasoVd,OJ.C.vasoCr][k%3]);OJ.comida.fatiaTorta(g,mx+.2,y+.77,mz+.18,.9);for(const e of [-1,1])OJ.comida.xicara(g,mx+e*.24,y+.77,mz-.1*e,1);}else mesh(g,new T.SphereGeometry(.11,12,8),AMM.ceramica[k%AMM.ceramica.length],mx,y+.86,mz);}for(let q=0;q<2;q++){const an=q*PI+.4;AM.cadeira(g,y,mx+Math.cos(an)*.78,mz+Math.sin(an)*.78,-an+PI/2,'ferro');}}
    AM.balcao(g,y,0,-iz+1.4,Math.min(3,iw*.4),0,Rm);for(let k=0;k<5;k++)mesh(g,new T.CylinderGeometry(.08,.08,.18,10),AMM.ceramica[k%AMM.ceramica.length],-.8+k*.4,y+1.14,-iz+1.4);
    AM.estanteFrascos(g,y,s*(ix-.3),-iz+1.6,-s*PI/2,Rm);for(const sd of [-1,1])AM.vaso(g,y,sd*(ix-.5),iz-.5);AM.lampiao(g,0,top-.12,0);return fim(n0);}
   sala(null);return true;}
@@ -1411,7 +1435,7 @@ function constroi(api,VM,AM,AT,O,I){
   B.push(x,y,z,ry);
   // fachada: painel com o vão em arco
   {const f=new T.Shape();f.moveTo(-LP,-.4);f.lineTo(LP,-.4);f.lineTo(LP,solto?S0+.6:HP);if(solto){for(let i=1;i<16;i++){const k=i/16*PI;f.lineTo(Math.cos(k)*LP,S0+.6+Math.sin(k)*(HP-S0-.6));}}f.lineTo(-LP,solto?S0+.6:HP);f.lineTo(-LP,-.4);
-   const h=new T.Path();h.moveTo(-W,-.3);h.lineTo(-W,S0);for(let i=15;i>=0;i--){const k=i/16*PI;h.lineTo(Math.cos(k)*W,S0+Math.sin(k)*W);}h.lineTo(W,-.3);h.lineTo(-W,-.3);f.holes.push(h);
+   const Wf=W+.045,h=new T.Path();h.moveTo(-Wf,-.3);h.lineTo(-Wf,S0);for(let i=15;i>=0;i--){const k=i/16*PI;h.lineTo(Math.cos(k)*Wf,S0+Math.sin(k)*Wf);}h.lineTo(Wf,-.3);h.lineTo(-Wf,-.3);f.holes.push(h);   // v108: o vão da fachada recua 4,5 cm atrás da parede do túnel (as duas ocupavam o mesmo plano e piscavam)
    B.add(solto?'pedra':'marmore',new T.ExtrudeGeometry(f,{depth:.5,bevelEnabled:false}),0,0,-.44,0,{cor:solto?cE:cor('#ffffff')});}
   // aduelas do arco, ombreiras e chave
   for(let i=0;i<13;i++){const k=(i+.5)/13*PI,r=W+.2;B.push(Math.cos(k)*r,S0+Math.sin(k)*r,.1,0);B.box('pedra',.44,PI*r/13-.035,i===6?.5:.34,0,0,0,0,{rz:k,cor:i===6?cC:i%2?cC:cE});B.pop();}
@@ -1433,7 +1457,7 @@ function constroi(api,VM,AM,AT,O,I){
   for(const q of [-1,1]){B.box('ferro',.05,.05,.3,q*(W-.16),1.95+A*.5,-1.8,PI/2);B.box('lanterna',.2,.3,.2,q*(W-.32),1.9+A*.5,-1.8,0);B.box('ferro',.26,.05,.26,q*(W-.32),2.08+A*.5,-1.8,0);
    B.box('pedra',.5,1.0,.5,q*(W+.62),.5,.62,0,{cor:cE});B.box('pedra',.62,.14,.62,q*(W+.62),1.05,.62,0,{cor:cC});B.add('runa',new T.OctahedronGeometry(.2,0),q*(W+.62),1.46,.62,0,{sy:1.5});}
   if(solto){   // casca de fora: laterais e telhado de pedra em arco
-   for(const q of [-1,1])B.box('pedra',.42,S0+1.0,F+.3,q*(LP-.21),(S0+1.0)/2-.4,-F/2-.15,0,{cor:cE});
+   for(const q of [-1,1])B.box('pedra',.4,S0+1.0,F+.2,q*(LP-.24),(S0+1.0)/2-.41,-F/2-.16,0,{cor:cE});
    const g=new T.CylinderGeometry(1,1,F+.3,20,1,true,-PI/2,PI);g.rotateX(-PI/2);g.scale(LP-.02,HP-S0-.62,1);B.add('guia',g,0,S0+.58,-F/2-.15,0,{cor:cP2});
    const f=new T.Shape();f.moveTo(-LP,-.4);f.lineTo(LP,-.4);f.lineTo(LP,S0+.6);for(let i=1;i<16;i++){const k=i/16*PI;f.lineTo(Math.cos(k)*LP,S0+.6+Math.sin(k)*(HP-S0-.6));}f.lineTo(-LP,S0+.6);f.lineTo(-LP,-.4);B.add('pedra',new T.ExtrudeGeometry(f,{depth:.18,bevelEnabled:false}),0,0,-F-.42,0,{cor:cE});}
   B.pop();

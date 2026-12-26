@@ -2595,6 +2595,7 @@ function setForestCollection(value){
  forestStatus('visual '+(forestCollection==='mixed'?'combinado':forestCollection));
 }
 async function loadPainterlyForest(){
+ const estado=window.arcanoFloraModelos={fim:false,prontos:0};
  if($('floraToggle'))$('floraToggle').checked=true;
  try{
   const Module=T;
@@ -2625,13 +2626,14 @@ async function loadPainterlyForest(){
     if(item.type!=='rock')registerWetForestMaterials(model);
     registerForestMaterial(item,model);
     placeForestModel(item,model);
-    ok++;floraLoaded=ok;
+    ok++;floraLoaded=ok;estado.prontos=ok;
     if(item.pack==='ultimate')ultimateModelsLoaded++;else megaModelsLoaded++;
     forestStatus('carregando '+ok+'/'+FOREST_MODELS.length);
    }catch(err){console.warn('[Arcano] Modelo indisponível:',item.name,err);}
    // Cede processamento ao navegador para a interface continuar acessível.
    if(ok%3===0)await new Promise(resolve=>requestAnimationFrame(resolve));
   }
+  estado.fim=true;
   if(ok===0)throw new Error('Nenhum modelo de vegetação foi carregado');
   setFloraVisible(floraWanted);
   setForestCollection(forestCollection);
@@ -2640,7 +2642,7 @@ async function loadPainterlyForest(){
   if(typeof reflectionAge!=='undefined')reflectionAge=999;
   forestStatus('floresta carregada ('+forestInstances.length+' objetos)');
  }catch(err){
-  console.warn('[Arcano] Usando a vegetação original:',err);
+  estado.fim=true;console.warn('[Arcano] Usando a vegetação original:',err);
   forestGroup.visible=false;grass.visible=false;meadowMesh.visible=false;
   grass.count=0;meadowMesh.count=0;ensureSproutFallback();sproutGroup.visible=true;
   floraWanted=false;forestStatus('fallback: vegetação clássica');
