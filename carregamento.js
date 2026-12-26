@@ -127,7 +127,8 @@ css.textContent=`
 #arcLoad .barra{height:4px;border:0;border-radius:2px;background:rgba(54,62,80,.2);box-shadow:none;overflow:visible}
 #arcLoad .cheio{background:#363e50;border-radius:2px;box-shadow:none}
 #arcLoad .cheio::after{content:'';position:absolute;right:-9px;top:-7px;width:18px;height:18px;background:#b5823a;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
-#arcLoad .dica{font-size:14.5px;color:#5b6375}#arcLoad .dica b{color:#8a5f22;font-weight:700}`;
+#arcLoad .dica{font-size:14.5px;color:#5b6375}#arcLoad .dica b{color:#8a5f22;font-weight:700}
+#arcLoad.falha .historia{display:none}#arcLoad.falha{justify-content:space-evenly}#arcFalha p{margin:2px 0 10px;font-size:17px;line-height:1.3;color:#363e50}#arcFalha button{min-height:46px;padding:0 28px;border:0;border-radius:23px;background:#363e50;color:#f6f0e2;font:700 18px 'Philosopher',Georgia,serif}#arcFalha small{display:block;margin-top:9px;font-size:13px;opacity:.8}`;
 document.head.appendChild(css);
 
 // ---------- montagem ----------
@@ -139,17 +140,17 @@ el.innerHTML=`<div class="estrelas"></div><div class="motas">${motas}</div>
 <div class="base"><div class="linha"><span class="etapa">Carregando…</span><span class="pct">0%</span></div><div class="barra"><div class="cheio"></div><div class="brilho"></div></div><div class="dica"></div></div>`;
 const mount=()=>{if(document.body)document.body.appendChild(el);else requestAnimationFrame(mount);};mount();
 const fill=el.querySelector('.cheio'),step=el.querySelector('.etapa'),pct=el.querySelector('.pct'),mural=el.querySelector('.mural'),texto=el.querySelector('.texto'),dica=el.querySelector('.dica');
-let cap=Math.floor(Math.random()*6),ndica=Math.floor(Math.random()*DICAS.length),imgs=[];
+let falhou=false;let cap=Math.floor(Math.random()*6),ndica=Math.floor(Math.random()*DICAS.length),imgs=[];
 function mostraCap(i){
  cap=(i+6)%6;let im=imgs[cap];
  if(!im){im=new Image();im.alt='';im.decoding='async';im.src='assets/menu/mural-'+(cap+1)+'.jpg';imgs[cap]=im;mural.appendChild(im);}
  const liga=()=>{for(const o of mural.querySelectorAll('img'))o.classList.toggle('on',o===im);};
  if(im.complete)liga();else im.onload=liga;
- texto.style.opacity=0;setTimeout(()=>{texto.innerHTML='<b>'+HIST[cap][0]+'</b>'+HIST[cap][1];texto.style.opacity=1;},350);
+ texto.style.opacity=0;setTimeout(()=>{if(falhou)return;texto.innerHTML='<b>'+HIST[cap][0]+'</b>'+HIST[cap][1];texto.style.opacity=1;},350);
  // já pede o próximo
  const p=(cap+1)%6;if(!imgs[p]){const n=new Image();n.alt='';n.decoding='async';n.src='assets/menu/mural-'+(p+1)+'.jpg';imgs[p]=n;mural.appendChild(n);}
 }
-function mostraDica(){ndica=(ndica+1)%DICAS.length;dica.style.opacity=0;setTimeout(()=>{dica.innerHTML='<b>Dica:</b> '+DICAS[ndica];dica.style.opacity=1;},300);}
+function mostraDica(){ndica=(ndica+1)%DICAS.length;dica.style.opacity=0;setTimeout(()=>{if(falhou)return;dica.innerHTML='<b>Dica:</b> '+DICAS[ndica];dica.style.opacity=1;},300);}
 mostraCap(cap);mostraDica();
 let relogio=null;
 const roda=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(el.style.display==='none')return;mostraCap(cap+1);mostraDica();},8000);};roda();
@@ -158,6 +159,31 @@ let ultimoP=0;
 const set=(p,msg)=>{ultimoP=p;fill.style.width=Math.round(p*100)+'%';pct.textContent=Math.round(p*100)+'%';if(msg)step.textContent=msg;};
 const wait=(cond,max)=>new Promise(res=>{const t0=performance.now(),f=()=>{let ok=false;try{ok=cond();}catch(e){}if(ok||performance.now()-t0>max)res(ok);else setTimeout(f,120);};f();});
 const frames=n=>new Promise(res=>{let k=0;const f=()=>{if(++k>=n)res();else requestAnimationFrame(f);};requestAnimationFrame(f);});
+/* v113: se o motor do jogo não subiu, descobre o motivo e tenta sozinho (até 2 vezes) antes de pedir ajuda.
+   Antes o menu abria mesmo assim e "Novo jogo" respondia só que o mundo não terminou de carregar. */
+const CH='arcano.tentativas',FA=()=>window.arcanoFalhas||{arquivos:[],motivo:'',fim:true},motor=()=>!!(window.arcanoWaterV1226&&window.arcanoWaterV1226.scene);
+const tent=v=>{try{if(v===undefined)return +sessionStorage.getItem(CH)||0;if(v)sessionStorage.setItem(CH,v);else sessionStorage.removeItem(CH);}catch(e){return 9;}return v;};
+async function recarrega(){const F=FA();   // baixa de novo, sem usar a cópia guardada, só o que falhou
+ await Promise.race([Promise.all(F.arquivos.map(u=>fetch(u,{cache:'reload'}).then(r=>r.blob()).catch(()=>{}))),new Promise(r=>setTimeout(r,20000))]);location.reload();}
+
+function telaFalha(){
+ falhou=true;el.classList.add('falha');const F=FA(),gpu=/webgl|context/i.test(F.motivo),rede=F.arquivos.length>0;show();clearInterval(relogio);
+ const t=gpu?'O navegador não liberou a parte gráfica (WebGL) para o jogo. Feche as outras abas e aplicativos abertos e tente de novo.':rede?'Alguns arquivos do jogo não chegaram pela internet. Confira a conexão e tente de novo.':'O mundo não conseguiu abrir neste aparelho agora. Tente de novo.';
+ const nome=u=>{try{return new URL(u).pathname.split('/').pop();}catch(e){return u;}},det=[F.motivo,F.arquivos.slice(0,3).map(nome).join(', ')].filter(Boolean).join(' · ')||'motor não iniciou';
+ step.textContent='Não deu para abrir o mundo';pct.textContent='';fill.style.width='0%';texto.style.opacity=0;
+ dica.style.opacity=1;dica.innerHTML='<div id="arcFalha"><p></p><button type="button">Tentar de novo</button><small></small></div>';
+ dica.querySelector('p').textContent=t;dica.querySelector('small').textContent='versão '+(window.arcanoVersao||'?')+' · '+det;
+ dica.querySelector('button').onclick=e=>{e.target.disabled=true;e.target.textContent='Abrindo de novo…';tent(0);recarrega();};
+}
+async function motorPronto(){   // true: pode seguir; false: recarregando ou mostrando o aviso
+ const t0=performance.now();let lento=false;
+ for(;;){const F=FA(),ruim=F.fim&&(!motor()||F.arquivos.length);
+  if(motor()&&F.fim&&!F.arquivos.length){tent(0);return true;}
+  if(ruim){const n=tent();if(n<2&&navigator.onLine!==false){tent(n+1);set(.04,'Algo falhou ao abrir. Tentando de novo…');await recarrega();return false;}
+   if(motor()){return true;}telaFalha();return false;}
+  if(!lento&&performance.now()-t0>25000){lento=true;set(.08,'A internet está lenta. Ainda baixando o jogo…');}
+  await new Promise(r=>setTimeout(r,120));}
+}
 const show=()=>{el.classList.remove('hide');el.style.display='flex';};
 const hide=()=>{el.classList.add('hide');setTimeout(()=>{if(el.classList.contains('hide'))el.style.display='none';},800);};
 function compile(){const api=window.arcanoWaterV1226;if(!api||!api.renderer)return;const cam=api.getMainCamera&&api.getMainCamera();if(!cam)return;
@@ -166,25 +192,25 @@ let pronto=false;
 // API usada pelo menu principal (Novo jogo, Continuar, Carregar)
 window.arcanoCarga={
  mostrar(sub){set(0,'Preparando…');if(sub)el.querySelector('.sub').textContent=sub;mostraCap(cap+1);mostraDica();roda();show();},
- progresso:set,esconder:hide,aguardar:wait,quadros:frames,compilar:compile,
+ progresso:set,falha:telaFalha,esconder:hide,aguardar:wait,quadros:frames,compilar:compile,
  get pronto(){return pronto;},get visivel(){return el.style.display!=='none'&&!el.classList.contains('hide');}
 };
+let prazo=0;
 function fimBoot(){
- pronto=true;
+ if(pronto)return;clearTimeout(prazo);pronto=true;
  // com o menu, quem tira esta tela é ele (a abertura aparece por baixo e a tela some devagar)
  if(comMenu&&window.arcanoMenuPrincipal)window.arcanoMenuPrincipal.mundoPronto();else hide();
  document.dispatchEvent(new Event('arcano:mundo-pronto'));
 }
 async function boot(){
  set(.04,'Reunindo as orbes (scripts)…');
- await wait(()=>window.arcanoWaterV1226&&window.arcanoWaterV1226.scene,30000);set(.2,'Erguendo a ilha acima das nuvens…');
+ if(!await motorPronto())return;prazo=setTimeout(()=>{if(!pronto)fimBoot();},70000);set(.2,'Erguendo a ilha acima das nuvens…');
  await wait(()=>window.arcanoIsland&&window.arcanoIsland.forest,35000);set(.45,'Plantando a floresta e as vilas…');
  await wait(()=>document.readyState==='complete',15000);await wait(()=>window.arcanoMinasObj,15000);set(.6,'Escavando as ruínas das minas…');
  if(window.arcanoMinasObj&&window.arcanoMinasObj.prewarm)await window.arcanoMinasObj.prewarm();
  set(.8,'Acendendo a magia (shaders)…');await frames(2);compile();await frames(3);compile();
  set(1,'Pronto!');await frames(4);fimBoot();}
-boot().catch(e=>{console.warn(e);fimBoot();});
-setTimeout(()=>{if(!pronto)fimBoot();},70000);
+boot().catch(e=>{console.warn(e);if(motor())fimBoot();else telaFalha();});
 // sem menu (testes): ao entrar no modo Jogar, a tela volta enquanto o personagem fica pronto (como antes)
 if(!comMenu){
  let wasPlay=false;

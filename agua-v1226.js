@@ -5,7 +5,7 @@
 'use strict';
 const T=window.THREE, $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const diag=$('diag'),stage=$('stage');
-function fail(error){if(diag)diag.textContent='Não foi possível iniciar a água 3D: '+(error&&error.message||error);console.error('[Arcano V12.26]',error);}
+function fail(error){if(window.arcanoFalhas)window.arcanoFalhas.motivo=error&&error.message||String(error);if(diag)diag.textContent='Não foi possível iniciar a água 3D: '+(error&&error.message||error);console.error('[Arcano V12.26]',error);}
 if(!T){fail('Three.js não carregou. Verifique a conexão.');return;}
 // V12.39: 2x largura e 2x profundidade = quatro vezes a superfície.
 // Densidade de células comparável ao mapa anterior, com LOD em aparelhos móveis.
@@ -272,7 +272,8 @@ function rockAt(x,z){return rocks.some(([rx,rz,r])=>((x-rx)**2+(z-rz)**2)<(r*.86
 const scene=new T.Scene();scene.background=new T.Color('#b6c6bc');scene.fog=new T.Fog('#b6c6bc',45,120);
 const camera=new T.PerspectiveCamera(46,1,.1,260);
 let renderer;
-try{renderer=new T.WebGLRenderer({canvas:stage,antialias:true,powerPreference:'high-performance'});
+try{try{renderer=new T.WebGLRenderer({canvas:stage,antialias:true,powerPreference:'high-performance'});}catch(e){renderer=new T.WebGLRenderer({canvas:stage,antialias:false});}   // v113: segunda tentativa, mais leve
+
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.26:1.65));renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;}catch(e){fail(e);return;}

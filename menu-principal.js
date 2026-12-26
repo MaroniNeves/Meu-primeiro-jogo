@@ -661,7 +661,7 @@ async function entrar(reg){
  if(estado==='carregando')return;
  const deJogo=estado==='pausa';
  const C=window.arcanoCarga,A=api(),t0=performance.now();
- if(!A){avisa('O mundo ainda não terminou de carregar.');return;}
+ if(!A){if(C&&C.falha)C.falha();else avisa('O mundo ainda não terminou de carregar.');return;}
  estado='carregando';ligaAudio();toca('comecar',.9);musica(1,1);
  if(C)C.mostrar(reg?'Retomando a aventura':'Uma nova aventura começa');
  await quadros(2);
