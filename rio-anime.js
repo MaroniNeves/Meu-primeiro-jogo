@@ -383,6 +383,15 @@ function install(){
    const ch=o.children;for(let i=0;i<ch.length;i++)vis(ch[i]);})(scene);
   return out;}
 
+ // v107: o reflexo só é desenhado quando alguma água que o usa está no campo de visão (antes: em todo quadro, até no meio da mata)
+ let aguas=null,aguaT=0;const aF=new T.Frustum(),aM=new T.Matrix4(),aB=new T.Box3();
+ function aguaNaTela(cam){
+  if(/[?&]semcorte=1/.test(location.search))return true;
+  if(!aguas||--aguaT<=0){aguaT=240;aguas=[];scene.traverse(o=>{if(o.isMesh&&[].concat(o.material).some(m=>m&&m.uniforms&&m.uniforms.uRefl===u.uRefl))aguas.push(o);});}
+  aF.setFromProjectionMatrix(aM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  for(const o of aguas){let q=o;while(q&&(q.visible||q===water))q=q.parent;if(q)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();aB.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(1.2);if(aF.intersectsBox(aB))return true;}
+  return false;}
+ window.arcanoAguaNaTela=aguaNaTela;
  function renderReflection(camera){
   const q=api.getGraphicsQuality?api.getGraphicsQuality():'balanced';
   if(q==='low'){u.uReflReady.value=0;return;}
@@ -456,7 +465,8 @@ function install(){
   // leves deixava o movimento do personagem irregular (pequenos saltos).
   {
    rendering=true;
-   try{renderReflection(camera);}finally{rendering=false;}
+   window.arcanoReflexoAtivo=aguaNaTela(camera);
+   if(window.arcanoReflexoAtivo){window.arcanoEspelhando=true;try{renderReflection(camera);}finally{rendering=window.arcanoEspelhando=false;}}rendering=false;
   }
   grab(r);
   // Pedras dentro d'água perto de quem joga: a correnteza faz espuma e ondas nelas.

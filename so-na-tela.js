@@ -1,0 +1,132 @@
+/* Só desenha o que aparece na tela (site v107).
+   O Three.js corta por OBJETO: uma floresta de 5 mil árvores é um objeto só e era desenhada inteira se uma folha aparecesse.
+   Aqui o corte é por INSTÂNCIA (cada árvore, tufo, pedra, flor):
+   - Cada malha instanciada grande vira "fonte" (os outros módulos continuam mexendo nela normalmente) e ganha uma "vista":
+     a mesma geometria e o mesmo material, com só as instâncias dentro do campo de visão, copiadas por blocos do chão.
+   - A lista só é refeita quando a câmera gira ~3,5° ou anda ~1 m (a margem cobre o meio do caminho: nada some na borda).
+   - No reflexo da água entram só as que o espelho alcança e que estão acima da água.
+   - O que daria menos de ~0,7 pixel na tela não é desenhado.
+   - Lugares escondidos atrás de paredes (vilas do outro lado da muralha, móveis dentro de casas fechadas): a placa de vídeo
+     responde se algum pixel da caixa do lugar aparece; se não aparece, ele não é desenhado (e a pergunta continua a cada quadro).
+   - Bichinhos em bando (moscas, vaga-lumes, peixes): o bando só é desenhado se algum deles está na tela com tamanho visível.
+   ?semcorte=1 desliga (para comparar). window.arcanoCorte traz os números. */
+(function(){
+'use strict';
+const T=window.THREE;if(!T||/[?&]semcorte=1/.test(location.search))return;
+const GIRO=.075,ANDA=1.1,SOMBRA=100;
+const recs=new Map(),olho=new WeakMap();let nT=0,nV=0,refeitas=0,ligado=true;
+const m4=new T.Matrix4(),cSph=new T.Sphere(),fr=new T.Frustum(),pv=new T.Matrix4(),ult={p:new T.Vector3(1e9,0,0),d:new T.Vector3(),fov:0,asp:0,y:0,esp:false,far:0,h:0},dir=new T.Vector3();
+const tri=g=>(g.index?g.index.count:g.attributes.position?g.attributes.position.count:0)/3;
+const temAtr=g=>{for(const k in g.attributes)if(g.attributes[k].isInstancedBufferAttribute)return true;return false;};
+const visivel=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return true;};
+
+function monta(rec){   // ordena as instâncias por bloco de chão e guarda a esfera de cada bloco
+ const s=rec.s,n=s.count,A=s.instanceMatrix.array,g=s.geometry;rec.v=s.instanceMatrix.version;rec.n=n;rec.cv=s.instanceColor?s.instanceColor.version:-1;rec.geo=g;rec.suja=true;
+ if(!g.boundingSphere)g.computeBoundingSphere();const bc=g.boundingSphere.center,br=g.boundingSphere.radius;s.updateWorldMatrix(true,false);const W=s.matrixWorld.elements,id=s.matrixWorld.equals(m4.identity());rec.id=id;
+ const cx=new Float32Array(n),cy=new Float32Array(n),cz=new Float32Array(n),cr=new Float32Array(n),K=new Map();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ for(let i=0;i<n;i++){const o=i*16,a=A[o],b=A[o+1],c=A[o+2],d=A[o+4],e=A[o+5],f=A[o+6],h=A[o+8],j=A[o+9],k=A[o+10];
+  let x=a*bc.x+d*bc.y+h*bc.z+A[o+12],y=b*bc.x+e*bc.y+j*bc.z+A[o+13],z=c*bc.x+f*bc.y+k*bc.z+A[o+14],r=br*Math.sqrt(Math.max(a*a+b*b+c*c,d*d+e*e+f*f,h*h+j*j+k*k));
+  if(!id){const X=x,Y=y,Z=z;x=W[0]*X+W[4]*Y+W[8]*Z+W[12];y=W[1]*X+W[5]*Y+W[9]*Z+W[13];z=W[2]*X+W[6]*Y+W[10]*Z+W[14];r*=Math.sqrt(Math.max(W[0]*W[0]+W[1]*W[1]+W[2]*W[2],W[4]*W[4]+W[5]*W[5]+W[6]*W[6],W[8]*W[8]+W[9]*W[9]+W[10]*W[10]));}
+  cx[i]=x;cy[i]=y;cz[i]=z;cr[i]=r;if(r>1e-5){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}}
+ const lado=Math.max(x1-x0,z1-z0,1),G=Math.min(22,Math.max(5.5,lado/8));
+ for(let i=0;i<n;i++){if(cr[i]<=1e-5)continue;const k=Math.floor(cx[i]/G)*100003+Math.floor(cz[i]/G);let l=K.get(k);if(!l)K.set(k,l=[]);l.push(i);}   // escala zero: some de vez
+ const M=rec.M=new Float32Array(n*16),C=rec.C=s.instanceColor?new Float32Array(n*3):null,CA=C&&s.instanceColor.array;rec.cel=new Float32Array(K.size*7);let p=0,q=0,rm=0;
+ for(const l of K.values()){let ax=1e9,bx=-1e9,ay=1e9,by=-1e9,az=1e9,bz=-1e9,mr=0;const a=p;for(const i of l){const r=cr[i];if(cx[i]<ax)ax=cx[i];if(cx[i]>bx)bx=cx[i];if(cy[i]<ay)ay=cy[i];if(cy[i]>by)by=cy[i];if(cz[i]<az)az=cz[i];if(cz[i]>bz)bz=cz[i];if(r>mr)mr=r;
+   M.set(A.subarray(i*16,i*16+16),p*16);if(C)C.set(CA.subarray(i*3,i*3+3),p*3);p++;}
+  const E=rec.cel;E[q++]=(ax+bx)/2;E[q++]=(ay+by)/2;E[q++]=(az+bz)/2;E[q++]=Math.hypot(bx-ax,by-ay,bz-az)/2+mr+.35;E[q++]=mr;E[q++]=a;E[q++]=p;if(mr>rm)rm=mr;}
+ rec.tot=p;
+ if(!rec.vista||rec.cap<p||rec.vista.geometry!==g||!!rec.vista.instanceColor!==!!C){if(rec.vista){grupo.remove(rec.vista);rec.vista.dispose();}
+  rec.cap=Math.max(16,Math.ceil(p*1.15));const v=rec.vista=new T.InstancedMesh(g,s.material,rec.cap);v.name='Na tela · '+(s.name||'instâncias');v.instanceMatrix.setUsage(T.DynamicDrawUsage);if(C){v.instanceColor=new T.InstancedBufferAttribute(new Float32Array(rec.cap*3),3);v.instanceColor.setUsage(T.DynamicDrawUsage);}
+  v.frustumCulled=false;v.matrixAutoUpdate=false;v.matrixWorldAutoUpdate=false;v.userData.vistaDe=s;v.userData.semCorte=true;v.userData.semContorno=true;v.raycast=()=>{};grupo.add(v);}
+ rec.vista.matrix.copy(s.matrixWorld);rec.vista.matrixWorld.copy(s.matrixWorld);}
+function larga(rec,vai){recs.delete(rec.s);if(rec.vista){grupo.remove(rec.vista);rec.vista.dispose();}delete rec.s.layers.test;if(vai)rec.s.userData.semCorte=true;}
+
+function escolhe(rec,cam,esp,yE,pxm){   // [0,nE) = espelho (e também tela) · [0,nA) = tudo da tela
+ const E=rec.cel,P=fr.planes,cp=cam.position,far=cam.far,sm=rec.s.castShadow,M=rec.M,C=rec.C,D=rec.vista.instanceMatrix.array,DC=C&&rec.vista.instanceColor.array;let n=0;
+ const passa=(x,y,z,r,d)=>{const f=r+ANDA+d*GIRO;for(let k=0;k<4;k++){const p=P[k];if(p.normal.x*x+p.normal.y*y+p.normal.z*z+p.constant<-f)return false;}return true;};
+ const copia=(a,b)=>{D.set(M.subarray(a*16,b*16),n*16);if(C)DC.set(C.subarray(a*3,b*3),n*3);n+=b-a;};const resto=[];
+ for(let q=0;q<E.length;q+=7){const x=E[q],y=E[q+1],z=E[q+2],r=E[q+3],a=E[q+5],b=E[q+6],d=Math.hypot(x-cp.x,y-cp.y,z-cp.z),dn=Math.max(0,d-r);
+  if(dn>far+2||2*E[q+4]*pxm<.7*dn){if(!(sm&&d<SOMBRA+r))continue;}
+  const tela=passa(x,y,z,r,d)||(sm&&d<SOMBRA+r),e=esp&&dn<50&&y+r>yE-.35&&passa(x,2*yE-y,z,r,d);
+  if(e)copia(a,b);else if(tela)resto.push(a,b);}
+ rec.nE=n;for(let i=0;i<resto.length;i+=2)copia(resto[i],resto[i+1]);rec.nA=n;
+ const im=rec.vista.instanceMatrix;im.updateRange.offset=0;im.updateRange.count=n*16;if(n)im.needsUpdate=true;if(C){const ic=rec.vista.instanceColor;ic.updateRange.offset=0;ic.updateRange.count=n*3;if(n)ic.needsUpdate=true;}}
+
+/* ---------- bandos (mudam a cada quadro: não vale copiar, só decidir se desenha) ---------- */
+const bandos=new Map();
+function vebandos(cam,pxm){const P=fr.planes,cp=cam.position,sph=cSph;for(const [o,b] of bandos){if(!o.parent){bandos.delete(o);continue;}let ve=false;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+  for(let i=0;i<o.count&&!ve;i++){o.getMatrixAt(i,m4);sph.copy(g.boundingSphere).applyMatrix4(m4).applyMatrix4(o.matrixWorld);const r=sph.radius;if(r<1e-5)continue;const c=sph.center,d=c.distanceTo(cp);if(d-r*3>cam.far||2*r*pxm<.7*Math.max(0,d-r))continue;let k=0;for(;k<4;k++)if(P[k].distanceToPoint(c)<-r*1.6-.3)break;ve=k===4;}
+  if(ve!==b.ve){b.ve=ve;if(ve)delete o.layers.test;else o.layers.test=()=>false;}}}
+
+/* ---------- lugares escondidos (pergunta de oclusão) ----------
+   A caixa é testada logo depois dos objetos opacos e antes dos transparentes: vidro e água não escondem nada. */
+const LUGAR=/castelo|Vilas e acampamentos|Torre da muralha|Árvore gigante|Grande portão|Porto dos Ventos|Casa anime|Vila da Montanha|Muralha|Mina|Cidade Aurora|Armadura/i,DENTRO=/· interior|^Interior do castelo|\|Interior do castelo/;
+let zonas=[],gl=null,caixas=null,nFilhos=-1,quadro=0;const cxGeo=T?new T.BoxGeometry(1,1,1):null,cxMat=T?new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true,side:T.DoubleSide,fog:false}):null;
+function mostraZona(z,v){if(z.ve===v)return;z.ve=v;for(const o of z.m){if(v)delete o.layers.test;else o.layers.test=()=>false;}}
+function montaZonas(){for(const z of zonas){mostraZona(z,true);if(z.q)gl.deleteQuery(z.q);}zonas=[];while(caixas.children.length)caixas.remove(caixas.children[0]);nFilhos=cena.children.length;
+ const K=new Map(),b=new T.Box3(),casa=window.arcanoAnimeHouse;let cb=null;if(casa){casa.updateWorldMatrix(true,true);}
+ for(const top of cena.children){if(top===grupo||top===caixas)continue;let nm=top.name||'';if(!nm)top.traverse(o=>{if(!nm&&/castelo/i.test(o.name||''))nm='castelo';});if(!LUGAR.test(nm))continue;top.updateMatrixWorld(true);
+  (function v(o,cam){const n=o.name?cam+'|'+o.name:cam;if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.frustumCulled&&o.geometry&&!o.layers.hasOwnProperty('test')){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox.isEmpty()){b.copy(g.boundingBox).applyMatrix4(o.matrixWorld);const w=b.max.x-b.min.x,d=b.max.z-b.min.z;
+     const den=DENTRO.test(n);if(Math.max(w,d)<70){const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,cy=(b.min.y+b.max.y)/2,G=den?14:34,k=(den?'d':'f')+nm+(den?n.split('|').slice(0,3).join():'')+Math.floor(cx/G)+','+Math.floor(cz/G)+(den?','+Math.floor(cy/7):'');let z=K.get(k);if(!z)K.set(k,z={m:[],b:new T.Box3(),den,ve:true,q:null,voa:false,zeros:0,n:nm});z.m.push(o);z.b.union(b);}}}
+   for(const c of o.children)v(c,n);})(top,'');}
+ for(const z of K.values()){if(z.m.length<(z.den?4:3))continue;z.id=zonas.length;const c=z.cx=new T.Mesh(cxGeo,cxMat);z.b.expandByScalar(z.den?.02:.4);z.b.getCenter(c.position);z.b.getSize(c.scale);z.r=c.scale.length()/2;c.updateMatrix();c.matrixAutoUpdate=false;c.matrixWorld.copy(c.matrix);c.matrixWorldAutoUpdate=false;c.frustumCulled=false;c.renderOrder=-1000;c.visible=false;c.name='Caixa de pergunta';c.userData.semContorno=true;c.raycast=()=>{};
+  c.onBeforeRender=()=>{if(z.pede&&!z.voa){if(!z.q)z.q=gl.createQuery();gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE,z.q);z.abriu=true;}};c.onAfterRender=()=>{if(z.abriu){gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);z.abriu=false;z.pede=false;z.voa=true;z.t=quadro;}};caixas.add(c);zonas.push(z);}}
+function vezonas(cam){quadro++;const cp=cam.position;for(const z of zonas){const c=z.cx;c.visible=false;
+  if((quadro+z.id)%8===0||z.tem===undefined){z.tem=0;for(const o of z.m)if((o.layers.mask&cam.layers.mask)&&visivel(o))z.tem++;}   // tudo já apagado pela distância: nada a perguntar
+  const d=z.b.distanceToPoint(cp);
+  if(z.voa&&gl.getQueryParameter(z.q,gl.QUERY_RESULT_AVAILABLE)){z.voa=false;if(gl.getQueryParameter(z.q,gl.QUERY_RESULT)){z.zeros=0;if(!z.ve&&quadro-z.some<5&&z.p&&z.p.distanceToSquared(cp)<.0004)z.furada=true;mostraZona(z,true);}else if(++z.zeros>=2&&z.ve){z.some=quadro;(z.p||(z.p=new T.Vector3())).copy(cp);mostraZona(z,false);}}
+  // perto demais (ou na faixa em que faz sombra no que se vê) ou fora da tela: sem pergunta, vale o corte comum
+  if(z.furada||z.tem<3||d<(z.den?1.2:100)||!fr.intersectsBox(z.b)){z.zeros=0;z.pede=false;mostraZona(z,true);continue;}
+  if(!z.voa&&(!z.ve||z.zeros||(quadro+z.id)%5===0)){z.pede=true;c.visible=true;}}}
+
+/* ---------- casa do vale: as peças fixas de cada parede, do andar de cima e do interior viram uma malha por material ----------
+   (portas, venezianas e o que é transparente ficam como estão; a imagem é a mesma) */
+function juntaCasa(){const casa=window.arcanoAnimeHouse;if(!casa||casa.userData.juntada)return;casa.userData.juntada=true;casa.updateMatrixWorld(true);let antes=0,depois=0;
+ const nada=T.Object3D.prototype.onBeforeRender,junta=g=>{const K=new Map(),inv=new T.Matrix4().copy(g.matrixWorld).invert();
+  (function v(o){for(const c of o.children){if(!c.isMesh||c.isInstancedMesh||c.isSkinnedMesh)continue;const m=c.material,a=c.geometry&&c.geometry.attributes;
+    if(!Array.isArray(m)&&!m.transparent&&c.visible&&c.onBeforeRender===nada&&!c.customDepthMaterial&&a&&a.position&&!Object.values(a).some(q=>q.isInterleavedBufferAttribute)&&c.geometry.drawRange.count===Infinity&&c.matrixWorld.determinant()>0){
+     const k=[m.uuid,c.castShadow,c.receiveShadow,c.layers.mask,c.renderOrder,c.frustumCulled,!!c.userData.animeOutline,Object.keys(a).sort().map(n=>n+a[n].itemSize+a[n].normalized+a[n].array.constructor.name).join()].join('|');let l=K.get(k);if(!l)K.set(k,l=[]);l.push(c);antes++;}
+    v(c);}})(g);
+  for(const l of K.values()){depois++;if(l.length<2)continue;const G=l.map(c=>{const q=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();return q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,c.matrixWorld));}),out=new T.BufferGeometry();
+   for(const n in G[0].attributes){const A=G.map(q=>q.attributes[n]),B=new A[0].array.constructor(A.reduce((x,q)=>x+q.array.length,0));let p=0;for(const q of A){B.set(q.array,p);p+=q.array.length;}out.setAttribute(n,new T.BufferAttribute(B,A[0].itemSize,A[0].normalized));}
+   const c=l[0],me=new T.Mesh(out,c.material);me.name=(c.name||g.name||'Casa')+' · juntas';me.castShadow=c.castShadow;me.receiveShadow=c.receiveShadow;me.layers.mask=c.layers.mask;me.renderOrder=c.renderOrder;me.frustumCulled=c.frustumCulled;Object.assign(me.userData,c.userData,{semContorno:true});l.fim=me;for(const q of G)q.dispose();}
+  // só depois de tudo lido: tira as antigas (os filhos que ficaram sobem para o grupo, no mesmo lugar) e põe as novas
+  for(const l of K.values()){if(!l.fim)continue;for(const c of l){const p=c.parent;for(const f of [...c.children])g.attach(f);if(p)p.remove(c);if(c.parent)c.parent.remove(c);}}
+  for(const l of K.values())if(l.fim)g.add(l.fim);};
+ for(const c of [...casa.children])if(!c.isMesh&&c.children.filter(q=>q.isMesh).length>8)junta(c);
+ console.info('[Casa] '+antes+' peças fixas em '+depois);nFilhos=-1;}
+
+let grupo=null,cena=null,api=null;
+function procura(){   // malhas novas; as que mudam o tempo todo (bichos) ficam de fora
+ cena.traverse(o=>{if(!o.isInstancedMesh||o.userData.semCorte||recs.has(o))return;const w=olho.get(o),v=o.instanceMatrix.version;if(!w){olho.set(o,{v,q:0});if(!/Tapete de grama/.test(o.name))return;}
+  else{const dv=v-w.v;w.v=v;if(dv>12){if(++w.q>1){o.userData.semCorte=true;if(o.count*tri(o.geometry)>4000&&o.geometry.attributes.position.count>300)bandos.set(o,{ve:true});}return;}}
+  if(o.count<8||temAtr(o.geometry)||o.count*tri(o.geometry)<5000||o.morphTexture)return;
+  const rec={s:o,vista:null,muda:0,t:performance.now()};
+  // blocos pequenos (a grama do vale, em setores de 10 m) já são cortados inteiros pelo Three.js
+  if(o.frustumCulled){let bs=o.boundingSphere||o.geometry.boundingSphere;if(bs&&bs.radius<9.5)return;}
+  recs.set(o,rec);monta(rec);o.layers.test=()=>false;});}
+function prepara(cam,h){
+ const R=window.arcanoAnimeRiver,esp=!!(window.arcanoAguaNaTela&&window.arcanoAguaNaTela(cam)),yE=R?R.material.uniforms.uMirrorY.value:0;cam.updateMatrixWorld();cam.getWorldDirection(dir);
+ const andou=ult.p.distanceToSquared(cam.position)>ANDA*ANDA*.8||dir.dot(ult.d)<Math.cos(GIRO*.8)||cam.fov!==ult.fov||cam.aspect!==ult.asp||cam.far!==ult.far||h!==ult.h||esp!==ult.esp||Math.abs(yE-ult.y)>.3;
+ if(andou){ult.p.copy(cam.position);ult.d.copy(dir);ult.fov=cam.fov;ult.asp=cam.aspect;ult.far=cam.far;ult.h=h;ult.esp=esp;ult.y=yE;refeitas++;}
+ fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const pxm=h/(2*Math.tan(cam.fov*Math.PI/360));
+ for(const rec of [...recs.values()]){const s=rec.s;if(!s.parent){larga(rec);continue;}
+  if(s.instanceMatrix.version!==rec.v||s.count!==rec.n||s.geometry!==rec.geo||(s.instanceColor?s.instanceColor.version:-1)!==rec.cv||(rec.vista&&!rec.vista.matrixWorld.equals(s.matrixWorld))){monta(rec);const a=performance.now();rec.muda=a-rec.t<260?rec.muda+1:0;rec.t=a;if(rec.muda>25){larga(rec,true);continue;}}
+  const v=rec.vista;if(v.material!==s.material)v.material=s.material;v.castShadow=s.castShadow;v.receiveShadow=s.receiveShadow;v.renderOrder=s.renderOrder;v.layers.mask=s.layers.mask;v.onBeforeRender=s.onBeforeRender;v.onAfterRender=s.onAfterRender;v.customDepthMaterial=s.customDepthMaterial;
+  if(andou||rec.suja){rec.suja=false;escolhe(rec,cam,esp,yE,pxm);}}
+ vebandos(cam,pxm);if(cena.children.length!==nFilhos&&(quadro%600===0||nFilhos<0))montaZonas();vezonas(cam);}
+function conta(qual){nT=nV=0;for(const rec of recs.values()){const v=rec.vista,n=qual==='espelho'?rec.nE:rec.nA;v.count=n;v.visible=n>0&&visivel(rec.s);nT+=rec.tot;nV+=n;}}
+function instala(){api=window.arcanoWaterV1226;if(!api||!api.renderer||!api.scene||!window.arcanoVilasProntas||!window.arcanoRenderCache){setTimeout(instala,600);return;}
+ cena=api.scene;grupo=new T.Group();grupo.name='Na tela (corte por instância)';cena.add(grupo);caixas=new T.Group();caixas.name='Perguntas de oclusão';cena.add(caixas);gl=api.renderer.getContext();
+ const r=api.renderer,ant=r.render;let fundo=0;const tam=new T.Vector2();
+ r.render=function(s,c){if(s!==cena||!ligado||window.arcanoAssando)return ant.apply(this,arguments);
+  const main=api.getMainCamera();
+  if(c===main){if(!fundo){r.getDrawingBufferSize(tam);prepara(c,tam.y);}conta('tela');fundo++;try{return ant.apply(this,arguments);}finally{fundo--;}}
+  if(window.arcanoEspelhando){conta('espelho');caixas.visible=false;try{return ant.apply(this,arguments);}finally{conta('tela');caixas.visible=true;}}
+  // outra câmera qualquer (fotos, luz pré-calculada): desenha as fontes inteiras, como sempre foi
+  for(const q of recs.values()){delete q.s.layers.test;q.vista.visible=false;}const esc=zonas.filter(z=>!z.ve);esc.forEach(z=>mostraZona(z,true));caixas.visible=false;for(const o of bandos.keys())delete o.layers.test;try{return ant.apply(this,arguments);}finally{caixas.visible=true;esc.forEach(z=>mostraZona(z,false));for(const [o,b] of bandos)if(!b.ve)o.layers.test=()=>false;for(const q of recs.values())q.s.layers.test=()=>false;conta('tela');}};
+ setTimeout(function casa(){if(window.arcanoCasaSolta)return;if(window.arcanoAnimeHouse&&!window.arcanoIntroAtiva)try{juntaCasa();}catch(e){console.warn('[Casa]',e);}else setTimeout(casa,1500);},6000);
+ procura();setInterval(()=>{if(!document.hidden&&ligado)procura();},1500);
+ window.arcanoCorte={juntaCasa,recs,bandos,get zonas(){return zonas;},get numeros(){return {malhas:recs.size,instancias:nT,naTela:nV,refeitas,lugares:zonas.length,escondidos:zonas.filter(z=>!z.ve).length,pecasEscondidas:zonas.reduce((s,z)=>s+(z.ve?0:z.m.length),0)};},liga(v){ligado=!!v;caixas.visible=ligado;if(!ligado){for(const z of zonas)mostraZona(z,true);for(const [o,b] of bandos){b.ve=true;delete o.layers.test;}}for(const q of recs.values()){if(ligado)q.s.layers.test=()=>false;else{delete q.s.layers.test;q.vista.visible=false;}q.suja=true;}}};}
+instala();
+})();

@@ -1521,8 +1521,17 @@ function install(){
    const im=new T.InstancedMesh(geo,part.material,Math.max(1,perT[t]));im.name='Floresta distante · '+tpl.name+' (mesmo modelo, simplificado)';
    im.count=0;im.castShadow=false;im.receiveShadow=false;im.frustumCulled=false;group.add(im);return im;}));
   let lastX=1e9,lastZ=1e9,orgPool=null,orgMid=null,orgFar=null;
+  // v107: longe, a árvore vira uma imagem dela mesma (arvores-longe.js). Os modelos entram uma vez; as listas, a cada refeita.
+  const LG=window.arcanoLonge;let lgOk=false;
+  function prontoLonge(){if(!LG||!LG.ligado)return false;if(!lgOk&&window.arcanoTrees&&window.arcanoTrees.make){lgOk=true;
+    const VAR={carvalho:[7,9.5,12,8.5],bordo:[5,6.5,8.5,5.8],betula:[5.5,7,9,6.5]},mods=[];
+    templates.forEach((tpl,t)=>{if(!isOrg(t))mods.push({k:'t'+t,partes:tpl.parts.map(p=>({geometry:p.geometry,material:p.material,rel:p.rel})),h:tpl.h,w:tpl.w});});
+    for(const ty in VAR)for(let v=0;v<4;v++){const g=window.arcanoTrees.make(ty,{h:VAR[ty][v],seed:1000+v*37+ty.length*11,density:.4,lod:1,shadows:false});g.updateMatrixWorld(true);const partes=[];g.traverse(m=>{if(m.isMesh)partes.push({geometry:m.geometry,material:m.material,rel:m.matrixWorld.clone()});});mods.push({k:ty+v,partes});}
+    LG.prepara(api,mods,()=>{lastX=1e9;});}
+   return LG.pronto;}
   function rebuild(px,pz){
-   lastX=px;lastZ=pz;
+   lastX=px;lastZ=pz;const usa=prontoLonge(),camY=api.getMainCamera?api.getMainCamera().position.y:0;if(usa)LG.comeca();
+   const vaiImagem=(k,s,d,rot,esc)=>usa&&d>LG.distancia(k,esc)&&(camY-s.y)/d<.34&&LG.poe(k,s.x,s.y,s.z,rot,esc);
    const nearCount=templates.map(()=>0),farCount=templates.map(()=>0);
    if(!orgPool&&window.arcanoTrees&&window.arcanoTrees.instPool){
     orgPool=window.arcanoTrees.pool(scene,mobile,{cap:mobile?10:36});
@@ -1531,6 +1540,7 @@ function install(){
    if(orgPool){const near=[],mid=[],far=[];
     for(const s of spots){const nm=ORGMAP[templates[s.t].name];if(!nm)continue;const d=Math.hypot(s.x-px,s.z-pz);
      const q={x:s.x,y:s.y,z:s.z,rot:s.rot,type:nm,k:Math.floor(Math.abs(Math.sin(s.x*12.9+s.z*78.2))*4),sc:.9+(s.s-.8)*.5,d};
+     if(d>=ORGR2&&vaiImagem(nm+(q.k%4),s,d,s.rot,q.sc))continue;
      (d<ORGR?near:d<ORGR2?mid:far).push(q);}
     near.sort((a,b)=>a.d-b.d);mid.push(...near.splice(orgPool.cap));
     orgPool.update(near);orgMid.update(mid);orgFar.update(far);}
@@ -1542,15 +1552,16 @@ function install(){
      for(const nm of nearMeshes[t]){M.compose(P.set(s.x,s.y-.08,s.z),Q.setFromEuler(E.set(0,s.rot,0)),S.setScalar(s.s)).multiply(nm.part.rel);nm.im.setMatrixAt(k,M);}
      continue;
     }
+    if(vaiImagem('t'+t,s,d,s.rot,s.s))continue;
     const k=farCount[t]++;M.compose(P.set(s.x,s.y-.08,s.z),Q.setFromEuler(E.set(0,s.rot,0)),S.setScalar(s.s));
     for(const im of farMeshes[t])im.setMatrixAt(k,M);
    }
    nearMeshes.forEach((parts,t)=>parts.forEach(nm=>{nm.im.count=nearCount[t];nm.im.instanceMatrix.needsUpdate=true;}));
-   farMeshes.forEach((parts,t)=>parts.forEach(im=>{im.count=farCount[t];im.instanceMatrix.needsUpdate=true;}));
+   farMeshes.forEach((parts,t)=>parts.forEach(im=>{im.count=farCount[t];im.instanceMatrix.needsUpdate=true;}));if(usa)LG.termina();
   }
   function where(){const p=api.getGrassPlayer&&api.getGrassPlayer();if(p)return p.position;const c=api.getMainCamera&&api.getMainCamera();return c?c.position:null;}
   {const w=where();rebuild(w?w.x:0,w?w.z:0);}
-  setInterval(()=>{const w=where();if(w&&Math.hypot(w.x-lastX,w.z-lastZ)>8)rebuild(w.x,w.z);},300);
+  let camA=1e9;setInterval(()=>{const w=where(),cy=api.getMainCamera?api.getMainCamera().position.y:0;if(w&&(Math.hypot(w.x-lastX,w.z-lastZ)>8||Math.abs(cy-camA)>6)){camA=cy;rebuild(w.x,w.z);}},300);
   scene.add(group);
   window.arcanoIsland.forest={group,count:spots.length,templates:templates.length,names:templates.map(t=>t.name),dims:templates.map(t=>({h:t.h,w:t.w,pine:!!t.pine})),spots};
  }
