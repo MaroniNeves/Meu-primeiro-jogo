@@ -15,7 +15,8 @@ const tx=(c,rep,cor)=>{const t=new T.CanvasTexture(c);if(cor!==false)t.colorSpac
 
 /* ---------- materiais ---------- */
 const MT={};
-function casca(){if(MT.casca)return MT.casca;const W=256,H=512,c=lona(W,H),b=lona(W,H),g=c.getContext('2d'),q=b.getContext('2d'),R=rng(77);
+function casca(){if(MT.casca)return MT.casca;if(window.arcanoCasca){const k=window.arcanoCasca.par(window.arcanoCasca.cores.chao,256,512);return MT.casca=new T.MeshStandardMaterial({name:'casca de tronco',map:tx(k.cor,true),bumpMap:tx(k.altura,true,false),bumpScale:1.1,roughness:1});}
+ const W=256,H=512,c=lona(W,H),b=lona(W,H),g=c.getContext('2d'),q=b.getContext('2d'),R=rng(77);
  g.fillStyle='#2c1a10';g.fillRect(0,0,W,H);q.fillStyle='#202020';q.fillRect(0,0,W,H);
  // placas compridas de casca, em colunas que serpenteiam; repete sem emenda nos dois sentidos
  const n=9,on=(i,y)=>i*W/n+Math.sin(y/H*TAU+i*1.9)*7+Math.sin(y/H*TAU*3+i)*3;

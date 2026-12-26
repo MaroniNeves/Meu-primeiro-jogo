@@ -17,13 +17,10 @@ function barkTex(kind){
  const k='b'+kind;if(cache[k])return cache[k];
  const R=mkRng(kind.length*977+kind.charCodeAt(0)),c=canvas(128,256),g=c.getContext('2d');
  const base={cherry:'#5b3a30',oak:'#4a3a2c',pine:'#5a3a28',birch:'#e6e2d8',willow:'#5c5648',maple:'#5a4636',acacia:'#4a4034',outono:'#bb8f62',bambuzal:'#8a9c3e'}[kind]||'#5a4030';
+ const CP=window.arcanoCasca;if(CP&&CP.cores[kind]){const t=tex(CP.par(CP.cores[kind],256,512,true).cor,true);   // v112: casca pintada, veios longos
+  if(kind==='birch'){const q=canvas(256,512),h=q.getContext('2d');h.drawImage(t.image,0,0);h.lineCap='round';for(let i=0;i<44;i++){const x=R()*256,y=R()*512,w=34+R()*90,e=6+R()*13,cv=(R()-.5)*8;for(const dx of [-256,0]){h.fillStyle='rgba(52,46,42,'+(.5+R()*.35)+')';h.beginPath();h.moveTo(x+dx,y);h.quadraticCurveTo(x+dx+w/2,y+cv-e,x+dx+w,y);h.quadraticCurveTo(x+dx+w/2,y+cv+e,x+dx,y);h.fill();}}t.image=q;}
+  cache[k]=t;return t;}
  g.fillStyle=base;g.fillRect(0,0,128,256);
- const dark=kind==='birch'?'60,56,50':'30,20,14',light=kind==='birch'?'255,255,250':kind==='outono'?'244,208,152':'130,100,80';
- const nF=kind==='birch'?10:kind==='cherry'?40:70;
- for(let i=0;i<nF;i++){const x=R()*128,w=1.5+R()*(kind==='oak'||kind==='pine'?9:5);g.fillStyle='rgba('+(R()<.55?dark:light)+','+(.15+R()*.3)+')';g.fillRect(x,0,w,256);}
- if(kind==='birch'){for(let i=0;i<40;i++){const x=R()*128,y=R()*256,w=14+R()*60;g.fillStyle='rgba(30,28,26,'+(.55+R()*.4)+')';g.fillRect(x,y,w,2+R()*4);} }
- if(kind==='cherry'){for(let i=0;i<150;i++){const x=R()*128,y=R()*256,w=6+R()*16;g.strokeStyle='rgba(190,170,160,'+(.25+R()*.3)+')';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+(R()-.5)*2);g.stroke();}}
- if(kind!=='birch')for(let i=0;i<22;i++){const x=R()*128,y=R()*256,gr=g.createRadialGradient(x,y,0,x,y,10);gr.addColorStop(0,'rgba(120,140,100,.3)');gr.addColorStop(1,'rgba(120,140,100,0)');g.fillStyle=gr;g.fillRect(x-10,y-10,20,20);}
  if(kind==='bambuzal'){ // colmo liso com nós: anel claro, sulco escuro e um pó azulado logo abaixo
   const q=g.createLinearGradient(0,0,128,0);q.addColorStop(0,'#5d7a2c');q.addColorStop(.4,'#a9bd4e');q.addColorStop(1,'#567228');g.fillStyle=q;g.fillRect(0,0,128,256);
   for(let i=0;i<50;i++){g.fillStyle='rgba(40,66,20,'+(.06+R()*.12)+')';g.fillRect(R()*128,0,1+R()*2,256);}
@@ -96,7 +93,7 @@ function leafTex(kind){
  const t=tex(c,false);cache[k]=t;return t;
 }
 const matCache={};
-function barkMat(kind){return matCache['b'+kind]||(matCache['b'+kind]=new T.MeshStandardMaterial({map:barkTex(kind),roughness:1,side:T.DoubleSide}));}
+function barkMat(kind){return matCache['b'+kind]||(matCache['b'+kind]=(m=>window.arcanoCasca&&!/birch|bambu/.test(kind)?window.arcanoCasca.musgo(m):m)(new T.MeshStandardMaterial({name:'casca '+kind,map:barkTex(kind),roughness:1,side:T.DoubleSide})));}
 function leafMat(kind){if(matCache['l'+kind])return matCache['l'+kind];const m=matCache['l'+kind]=new T.MeshStandardMaterial({map:leafTex(kind),alphaTest:.45,side:T.DoubleSide,vertexColors:true,roughness:1,name:'tree leaf '+kind});if(window.arcanoPaintLeaf)window.arcanoPaintLeaf(m);return m;}
 
 /* ---------- Construção ---------- */
@@ -105,10 +102,10 @@ function Builder(kind,R){
  function tube(pts,rad,flare,sd,sides){
   if((CUR.lod===2&&rad[0]<.07)||(CUR.lod===1&&rad[0]<.035))return;
   const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2]))),N=CUR.lod===2?Math.max(2,Math.round(curve.getLength()*.45)):CUR.lod===1?Math.max(4,Math.round(curve.getLength()*.9)):Math.max(10,Math.round(curve.getLength()*3.5)),S=CUR.lod===2?3:CUR.lod===1?5:(flare>0?Math.max(sides||10,16):(sides||10)),fr=curve.computeFrenetFrames(N,false),len=curve.getLength();
-  const P=[],U=[],I=[];
+  const P=[],U=[],I=[],voltas=Math.max(1,Math.round(rad[0]*1.8)),forte=flare>.45?.11:0;
   for(let i=0;i<=N;i++){const t=i/N,pos=curve.getPoint(t),f=t*(rad.length-1),k=Math.min(rad.length-2,Math.floor(f)),rr=(rad[k]+(rad[k+1]-rad[k])*(f-k))*(1+flare*Math.exp(-t*8)),nn=fr.normals[i],bb=fr.binormals[i];
-   for(let j=0;j<=S;j++){const an=j/S*TAU,lump=1+.09*Math.sin(an*3+t*8+sd)+.06*Math.sin(an*5-t*13+sd*2)+(flare>0?.2*Math.pow(.5+.5*Math.cos(an*5+sd),3)*Math.exp(-t*6):0),dx=nn.x*Math.cos(an)+bb.x*Math.sin(an),dy=nn.y*Math.cos(an)+bb.y*Math.sin(an),dz=nn.z*Math.cos(an)+bb.z*Math.sin(an);
-    P.push(pos.x+dx*rr*lump,pos.y+dy*rr*lump,pos.z+dz*rr*lump);U.push(j/S*Math.max(1,Math.round(rr*4)),t*len/1.1);}}
+   for(let j=0;j<=S;j++){const an=j/S*TAU,lump=1+forte*(Math.pow(.5+.5*Math.sin(an*4+t*7+sd),2)-.4)+.09*Math.sin(an*3+t*8+sd)+.06*Math.sin(an*5-t*13+sd*2)+(flare>0?.2*Math.pow(.5+.5*Math.cos(an*5+sd),3)*Math.exp(-t*6):0),dx=nn.x*Math.cos(an)+bb.x*Math.sin(an),dy=nn.y*Math.cos(an)+bb.y*Math.sin(an),dz=nn.z*Math.cos(an)+bb.z*Math.sin(an);
+    P.push(pos.x+dx*rr*lump,pos.y+dy*rr*lump,pos.z+dz*rr*lump);U.push(j/S*voltas+(flare>0?t*len*.17:0),t*len/(voltas>1?3.4:1.8));}}
   for(let i=0;i<N;i++)for(let j=0;j<S;j++){const q=i*(S+1)+j;I.push(q,q+S+1,q+1,q+1,q+S+1,q+S+2);}
   const base0=twigs.P.length/3;for(let i=0;i<P.length;i++)twigs.P.push(P[i]);for(let i=0;i<U.length;i++)twigs.U.push(U[i]);for(let i=0;i<I.length;i++)twigs.I.push(I[i]+base0);
  }

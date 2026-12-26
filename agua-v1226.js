@@ -1326,7 +1326,8 @@ async function arcanoLocalBarkTexture(item){
  if(!filename)return null;
  const flipY=item.pack==='ultimate',key=filename+'@'+flipY;
  if(!arcanoLocalBarkCache.has(key)){
-  const task=new T.TextureLoader().loadAsync(new URL('./assets/ultimate/'+filename,document.baseURI).href)
+  const CP=window.arcanoCasca,esp=/^Birch/.test(filename)?null:/^Pine/.test(filename)?'pine':/^Maple/.test(filename)?'maple':'oak';   // v112: casca pintada (a bétula continua branca, do arquivo)
+  const task=(CP&&esp?Promise.resolve(new T.CanvasTexture(CP.par(CP.cores[esp],256,512,true).cor)):new T.TextureLoader().loadAsync(new URL('./assets/ultimate/'+filename,document.baseURI).href))
    .then(texture=>{
     texture.name=filename;texture.colorSpace=T.SRGBColorSpace;texture.flipY=flipY;
     texture.wrapS=texture.wrapT=T.RepeatWrapping;

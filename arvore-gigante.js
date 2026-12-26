@@ -16,55 +16,19 @@ const angd=(a,b)=>{let d=a-b;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;return d;};
 const sstep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 function hsl2rgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1));};return [f(0),f(8),f(4)];}
 
-/* ---------- Casca de árvore pintada (cor + altura), sem emenda ---------- */
-function barkPair(sd,tone){
- // Casca de desenho animado: placas irregulares alongadas na vertical, contorno de tinta, volume em cada placa.
- let s=sd>>>0;const R=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
- const S=512,a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=b.width=b.height=S;
- const g=a.getContext('2d'),h=b.getContext('2d'),img=g.createImageData(S,S),hi=h.createImageData(S,S),d=img.data,hd=hi.data;
- const GX=7,GY=2,cw=S/GX,ch=S/GY,pts=[];const TP=2*Math.PI/S;
- const wx=(x,y)=>x+20*Math.sin(y*TP+1.3)+6*Math.sin(y*TP*3+x*TP+.4),wy=(x,y)=>y+9*Math.sin(x*TP*2+2.1);
- for(let j=0;j<GY;j++)for(let i=0;i<GX;i++)pts.push({x:(i+.15+R()*.7)*cw,y:(j+.15+R()*.7)*ch,t:R(),hu:R()});
- const P=(i,j)=>pts[((j%GY+GY)%GY)*GX+((i%GX+GX)%GX)];
- const AN=4.6; // placas mais altas que largas
- const LX=.55,LY=-.62; // luz vindo de cima-direita
- const base=tone?[27,48,44]:[24,46,38];
- for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-  const X=wx(x,y),Y=wy(x,y),ci=Math.floor(((X%S)+S)%S/cw),cj=Math.floor(((Y%S)+S)%S/ch),XX=((X%S)+S)%S,YY=((Y%S)+S)%S;let f1=1e9,f2=1e9,best=null,bx=0,by=0;
-  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=P(ci+di,cj+dj),qx=q.x+Math.floor((ci+di)/GX)*S-(ci+di<0?0:0),qy=q.y;
-   const ox=(ci+di)<0?-S:(ci+di)>=GX?S:0,oy=(cj+dj)<0?-S:(cj+dj)>=GY?S:0;
-   const dx=XX-(q.x+ox),dy=(YY-(q.y+oy))/AN,dd=Math.sqrt(dx*dx+dy*dy);if(dd<f1){f2=f1;f1=dd;best=q;bx=dx;by=dy;}else if(dd<f2)f2=dd;}
-  const e=f2-f1,rad=cw*.62,r=Math.min(1,f1/rad),nx=bx/rad,ny=by/rad;
-  // volume: centro e lado da luz mais claros, bordas escuras
-  const lit=Math.max(-1,Math.min(1,nx*1.3));let v=.8+.16*(1-Math.abs(nx))+.26*lit*(.35+.65*Math.min(1,Math.abs(nx)*1.4));
-  const bev=Math.min(1,e/9);v*=.62+.38*bev;
-  v+=.06*Math.sin(x*.07+y*.021+best.t*9)+.04*(best.t-.5);
-  const hue=base[0]+(best.hu-.5)*6,sat=base[1]+(best.hu-.5)*8;let L=base[2]*v;
-  const fade=.55+.45*Math.sin(YY*TP*4+best.t*12)*Math.sin(XX*TP*3+best.hu*9);let ink=0;if(e<2.2+1.2*fade)ink=Math.min(1,.5+fade);else if(e<4.5)ink=(4.5-e)/2.3*(.4+.4*fade);ink=Math.max(0,ink);
-  L=L*(1-ink)+12*ink;
-  const k=(y*S+x)*4,[rr,gg,bb]=hsl2rgb(hue,(sat-ink*10)/100,Math.max(.04,Math.min(.9,L/100)));
-  d[k]=rr*255;d[k+1]=gg*255;d[k+2]=bb*255;d[k+3]=255;
-  const hv=Math.max(0,Math.min(255,(.35+.55*(1-r*r)*bev)*255*(1-ink*.85)));hd[k]=hd[k+1]=hd[k+2]=hv;hd[k+3]=255;}
- g.putImageData(img,0,0);h.putImageData(hi,0,0);
- // rachaduras finas dentro de algumas placas (tinta), e brilhos curtos nas cristas
- g.lineCap='round';
- for(const q of pts){if(q.t<.45)continue;for(const ox of [-S,0,S])for(const oy of [-S,0,S]){const x0=q.x+ox+(R()-.5)*cw*.3,y0=q.y+oy-ch*.25;
-   g.strokeStyle='rgba(40,20,10,.75)';g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x0+(R()-.5)*cw*.3,y0+ch*.25,x0+(R()-.5)*cw*.25,y0+ch*(.35+R()*.2));g.stroke();
-   g.strokeStyle='rgba(255,214,160,.28)';g.lineWidth=3;g.beginPath();g.moveTo(x0+cw*.14,y0+ch*.05);g.quadraticCurveTo(x0+cw*.2,y0+ch*.22,x0+cw*.16,y0+ch*.38);g.stroke();}}
- const m=new T.CanvasTexture(a),bp=new T.CanvasTexture(b);for(const t of [m,bp]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}m.colorSpace=T.SRGBColorSpace;
- return {map:m,bump:bp};
-}
+/* ---------- Casca pintada (casca-pintada.js): cor + altura, sem emenda ---------- */
+function barkPair(lite){const C=window.arcanoCasca,k=C.par(C.cores.gigante,lite?512:1024,1024),m=new T.CanvasTexture(k.cor),bp=new T.CanvasTexture(k.altura);for(const t of [m,bp]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}m.colorSpace=T.SRGBColorSpace;return {map:m,bump:bp};}
 function Mesher(){return {P:[],N:[],U:[],C:[],I:[],n:0};}
 function build(m,mat,name,vc){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(m.N,3));g.setAttribute('uv',new T.Float32BufferAttribute(m.U,2));if(vc)g.setAttribute('color',new T.Float32BufferAttribute(m.C,3));g.setIndex(m.I);g.computeBoundingSphere();const mesh=new T.Mesh(g,mat);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;return mesh;}
 function tube(m,pts,rad,sides,tileLen,tint){
  const up0=Math.abs(pts[1].y-pts[0].y)>Math.abs(pts[1].x-pts[0].x)+Math.abs(pts[1].z-pts[0].z)?new T.Vector3(1,0,0):new T.Vector3(0,1,0);
- let nrm=new T.Vector3().subVectors(pts[1],pts[0]).cross(up0).normalize(),run=0;const base=m.n;
+ let nrm=new T.Vector3().subVectors(pts[1],pts[0]).cross(up0).normalize(),run=0;const base=m.n,voltas=Math.max(1,Math.round(TAU*rad[0]/8));
  for(let i=0;i<pts.length;i++){
   const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],tg=new T.Vector3().subVectors(b,a).normalize();
   nrm=nrm.clone().sub(tg.clone().multiplyScalar(nrm.dot(tg))).normalize();const bi=new T.Vector3().crossVectors(tg,nrm).normalize();
   if(i>0)run+=pts[i].distanceTo(pts[i-1]);
   for(let s=0;s<=sides;s++){const t=s/sides*TAU,cx=Math.cos(t),sx=Math.sin(t),nx=nrm.x*cx+bi.x*sx,ny=nrm.y*cx+bi.y*sx,nz=nrm.z*cx+bi.z*sx;
-   m.P.push(pts[i].x+nx*rad[i],pts[i].y+ny*rad[i],pts[i].z+nz*rad[i]);m.N.push(nx,ny,nz);m.U.push(s/sides*TAU*Math.max(.3,rad[0])/tileLen,run/tileLen);
+   m.P.push(pts[i].x+nx*rad[i],pts[i].y+ny*rad[i],pts[i].z+nz*rad[i]);m.N.push(nx,ny,nz);m.U.push(s/sides*voltas+run*.035,run/(voltas>1?9:Math.max(2.5,rad[0]*7)));
    const tt=tint||[1,1,1];m.C.push(tt[0],tt[1],tt[2]);}
  }
  const ring=sides+1;
@@ -79,15 +43,16 @@ function install(){
  const LITE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<700;
  const root=new T.Group();root.name='Árvore gigante';root.position.set(LG.x,base,LG.z);scene.add(root);
  const W=(lx,lz)=>({x:LG.x+lx,z:LG.z+lz});
- const barkP=barkPair(61,1),heartP=barkPair(62,1),deckT=AT.wood({hue:32,light:50,horizontal:true,seed:63,boards:6});
+ const barkP=barkPair(LITE),heartP=barkP,deckT=AT.wood({hue:32,light:50,horizontal:true,seed:63,boards:6});
  const TG=(()=>{const t=new T.DataTexture(new Uint8Array([70,150,215,255]),4,1,T.RedFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t;})();
+ const TC=(()=>{const t=new T.DataTexture(new Uint8Array([84,100,120,142,160,172,180,185]),8,1,T.RedFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;})();   // casca: passagem macia, sem degraus
  const mk=(t,sc,o)=>new T.MeshToonMaterial(Object.assign({map:t.map,bumpMap:t.bump,bumpScale:sc,gradientMap:TG},o||{}));
  const inkMat=(w,sd)=>{const m=new T.MeshBasicMaterial({color:'#2a160c',side:sd==null?T.BackSide:sd});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(3)+';');};m.customProgramCacheKey=()=>'ink'+w+'_'+sd;return m;};
  const ink=(mesh,w,sd)=>{const o=new T.Mesh(mesh.geometry,inkMat(w,sd));o.name=mesh.name+' (contorno)';o.position.copy(mesh.position);o.rotation.copy(mesh.rotation);o.scale.copy(mesh.scale);(mesh.parent||root).add(o);return o;};
  // musgo: manchas verdes nas faces viradas para cima (galhos, raízes)
  const mossy=(m,amt)=>{for(let i=0;i<m.P.length;i+=3){const ny=m.N[i+1],x=m.P[i],y=m.P[i+1],z=m.P[i+2],n=Math.sin(x*.9+z*.7)*Math.sin(y*.8-x*.5)+.5*Math.sin(x*2.3+y*1.7+z*1.9);
    const k=Math.max(0,Math.min(1,(ny-.25)*2.2))*Math.max(0,Math.min(1,(n+.1)*1.6))*amt;m.C[i]*=1-k*.5;m.C[i+1]*=1-k*.02;m.C[i+2]*=1-k*.62;}};
- const barkM=mk(barkP,1.6,{vertexColors:true,side:T.DoubleSide}),innerM=mk(heartP,1.0,{vertexColors:true,side:T.DoubleSide}),deckM=mk(deckT,.8,{side:T.DoubleSide}),plainBark=mk(barkP,1.2,{side:T.DoubleSide});
+ const barkM=mk(barkP,2.2,{gradientMap:TC,color:new T.Color(1.42,1.30,1.20),vertexColors:true,side:T.DoubleSide}),innerM=mk(heartP,1.4,{gradientMap:TC,color:'#c9a47c',vertexColors:true,side:T.DoubleSide}),deckM=mk(deckT,.8,{side:T.DoubleSide}),plainBark=mk(barkP,1.2,{gradientMap:TC,color:'#b79c84',side:T.DoubleSide});
  const glowM=new T.MeshStandardMaterial({color:'#ffe9b0',emissive:new T.Color('#ffb040'),emissiveIntensity:1.4,roughness:.6});
  const mushM=[new T.MeshStandardMaterial({color:'#bff8ff',emissive:new T.Color('#4fe0ff'),emissiveIntensity:1.6}),new T.MeshStandardMaterial({color:'#ffd0e6',emissive:new T.Color('#ff6fb0'),emissiveIntensity:1.5})];
  const stemM=new T.MeshStandardMaterial({color:'#f3e6cc',roughness:1});
@@ -96,26 +61,28 @@ function install(){
  const ROOTA=[];for(let i=0;i<11;i++){const a=i/11*TAU+rnd()*.25+.15;if(Math.abs(angd(a,DOOR))<.5)continue;ROOTA.push(a);}
  const lean=y=>{const s=sstep((y-3)/12);return {x:s*(1.15*Math.sin(y*.085+.8)+.5*Math.sin(y*.19)),z:s*(1.0*Math.sin(y*.063+2.4)+.4*Math.sin(y*.17+1))};};
  const BURLS=[[.8,9,.2],[3.9,16,.17],[-2.2,22,.2],[2.4,5.5,.14],[-.6,28,.16],[-1.4,13,.12]];
- const rOut=(y,a)=>{const yy=Math.max(0,y),k=yy/TH,tw=a-yy*.05;let r=6.7-1.5*k+3.6*Math.exp(-yy/3)+2.3*sstep((yy-23)/11);
-  const cord=.5+.5*Math.sin(tw*7+1.3);r*=1+.22*cord*cord-.09+.035*Math.sin(tw*15+yy*.25)+.02*Math.sin(a*31+yy*1.7);
+ const TOR=.085;   // quanto o tronco torce por metro
+ const rOut=(y,a)=>{const yy=Math.max(0,y),k=yy/TH,tw=a-yy*TOR;let r=6.7-1.5*k+3.6*Math.exp(-yy/3)+2.3*sstep((yy-23)/11);
+  const cord=.5+.5*Math.sin(tw*7+1.3);r*=1+.30*cord*cord-.12+.05*Math.pow(.5+.5*Math.sin(tw*11+2.2+Math.sin(yy*.21)),3)+.035*Math.sin(tw*15+yy*.25)+.02*Math.sin(a*31+yy*1.7);
   let lobe=0;for(const ra of ROOTA){const da=angd(a,ra);lobe+=Math.exp(-da*da/.045);}r*=1+.45*Math.min(1.3,lobe)*Math.exp(-yy/2.6);
   for(const [ba,by,bm] of BURLS){const da=angd(a,ba);r*=1+bm*Math.exp(-(da*da/.12+(y-by)*(y-by)/7));}
   const l=lean(y);return Math.max(r,RIN+Math.hypot(l.x,l.z)+1.1);};
  const rIn=(y,a)=>RIN*(1+.03*Math.sin(a*7+y*.5));
  const inDoor=(a,y,r)=>{const dx=r*angd(a,DOOR);return Math.abs(dx)<DOORW&&y<2.7+Math.sqrt(Math.max(0,DOORW*DOORW-dx*dx))*1.25;};
- const NA=84,rows=[];for(let y=-1.5;y<=TH+.01;y+=1)rows.push(y);
+ const NA=LITE?120:150,rows=[];for(let y=-1.5;y<=TH+.01;y+=.5)rows.push(y);
  const outer=Mesher(),inner=Mesher();
  for(const [mesh,isInner] of [[outer,false],[inner,true]]){
   const rad=isInner?rIn:rOut,yStart=isInner?0:-1.5;
   const ys=rows.filter(y=>y>=yStart);
   for(let j=0;j<ys.length;j++)for(let i=0;i<=NA;i++){
    const a=i/NA*TAU+ys[j]*.02,r=rad(ys[j],a),lo=isInner?{x:0,z:0}:lean(ys[j]),x=Math.sin(a)*r+lo.x,z=Math.cos(a)*r+lo.z;
-   mesh.P.push(x,ys[j],z);const nrm=new T.Vector3(x-lo.x,0,z-lo.z).normalize();if(isInner)nrm.negate();mesh.N.push(nrm.x,0,nrm.z);
-   mesh.U.push(i/NA*(isInner?RIN:7.4)*TAU/(isInner?6:6.2),ys[j]/(isInner?6:13));
-   const tw=a-Math.max(0,ys[j])*.05,cv=.5+.5*Math.sin(tw*7+1.3);
+   mesh.P.push(x,ys[j],z);if(isInner)mesh.N.push(-Math.sin(a),0,-Math.cos(a));else{   // normal da forma de verdade: cada corda do tronco pega luz e sombra
+    const e=.03,pt=(yy,aa)=>{const q=rad(yy,aa),k=lean(yy);return new T.Vector3(Math.sin(aa)*q+k.x,yy,Math.cos(aa)*q+k.z);},nr=pt(ys[j]+.2,a).sub(pt(ys[j]-.2,a)).cross(pt(ys[j],a+e).sub(pt(ys[j],a-e))).normalize();if(nr.x*Math.sin(a)+nr.z*Math.cos(a)<0)nr.negate();mesh.N.push(nr.x,nr.y,nr.z);}
+   mesh.U.push(i/NA*(isInner?3:5)-(isInner?0:Math.max(0,ys[j])*TOR*5/TAU-ys[j]*.02*5/TAU),ys[j]/(isInner?12:16));
+   const tw=a-Math.max(0,ys[j])*TOR,cv=.5+.5*Math.sin(tw*7+1.3);
    const mo=isInner?0:Math.max(0,Math.min(1,(.5-ys[j]/26)+.45*(1-cv)*(ys[j]<20?1:.4)+.25*Math.sin(a*5+ys[j]*.2)));
    const dk=(.82+.2*cv)*(.9+.1*Math.sin(a*13+ys[j]*.7));
-   const pat=Math.sin(a*4.3+ys[j]*.37)*Math.sin(a*9.1-ys[j]*.21)+.4*Math.sin(a*17+ys[j]*.9),m2=Math.min(1,mo*.35+(pat>.22&&ys[j]<26?(pat-.22)*2.2*(1-ys[j]/30):0));mesh.C.push((.95+.05*dk)*(1-m2*.45),(.95+.05*dk)*(1-m2*.05),(.95+.05*dk)*(1-m2*.55));
+   const pat=Math.sin(a*4.3+ys[j]*.37)*Math.sin(a*9.1-ys[j]*.21)+.4*Math.sin(a*17+ys[j]*.9),pe=1-sstep((ys[j]-3)/9),m2=Math.min(1,mo*(.10+.45*pe)+(pat>.22&&ys[j]<26?(pat-.22)*(.7+1.9*pe)*(1-ys[j]/30):0));mesh.C.push((.95+.05*dk)*(1-m2*.45),(.95+.05*dk)*(1-m2*.05),(.95+.05*dk)*(1-m2*.55));
   }
   const ring=NA+1;
   for(let j=0;j<ys.length-1;j++)for(let i=0;i<NA;i++){
@@ -133,12 +100,12 @@ function install(){
  {const fl=new T.Mesh(new T.CircleGeometry(RIN+.2,32),deckM);fl.rotation.x=-PI/2;fl.position.y=Y0-.04;fl.receiveShadow=true;root.add(fl);}
  {const tg=new T.Group();root.add(tg);const z0=RIN-.3,z1=10.9,len=z1-z0,zc=(z0+z1)/2;
   const bx=(w,h,d,m,x,y,z,ry)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y+h/2,z);b.rotation.y=ry||0;b.castShadow=true;tg.add(b);return b;};
-  for(const s of [-1,1])bx(.5,3.0,len,plainBark,s*(DOORW+.25),0,zc);
+  for(const s of [-1,1])bx(.5,3.0,len,deckM,s*(DOORW+.25),0,zc);
   {const m=Mesher(),pts=[],rad=[];for(let k=0;k<=16;k++){const am=PI*k/16,r=DOORW+.3;pts.push(new T.Vector3(Math.cos(am)*r,3.0+Math.sin(am)*r*1.25,z1-.15));rad.push(.34+.06*Math.sin(k*1.7));}
    pts.unshift(new T.Vector3(DOORW+.3,-.1,z1-.15));rad.unshift(.4);pts.push(new T.Vector3(-(DOORW+.3),-.1,z1-.15));rad.push(.4);
    tube(m,pts,rad,9,2.2,[1,.95,.85]);const am=build(m,barkM,'Arco da porta',true);tg.add(am);ink(am,.04,T.FrontSide);}
   bx(DOORW*2+.5,.12,len,deckM,0,0,zc);
-  for(const s of [-1,1]){const m=Mesher(),pts=[],rad=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new T.Vector3(s*(DOORW+.6+1.8*t),5.8*Math.pow(1-t,.7)+.2,10.7+.3*Math.sin(t*5)));rad.push(.55*(1-t*.6));}tube(m,pts,rad,6,3);tg.add(build(m,plainBark,'Raiz da porta',false));}
+  for(const s of [-1,1]){const m=Mesher(),pts=[],rad=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new T.Vector3(s*(DOORW+.6+1.8*t),5.8*Math.pow(1-t,.7)+.2,10.7+.3*Math.sin(t*5)));rad.push(.55*(1-t*.6));}tube(m,pts,rad,6,3);tg.add(build(m,barkM,'Raiz da porta',true));}
  }
  for(const [a,y] of [[PI/2,11],[PI,17],[-PI/2,23],[.9,29],[-2.4,14.5],[2.3,25.5]]){
   for(const side of ['i']){const r=side==='o'?rOut(y,a)+.04:rIn(y,a)-.03,lo=side==='o'?lean(y):{x:0,z:0},e=new T.Mesh(new T.SphereGeometry(1,14,10),glowM);e.scale.set(.9,1.4,.2);e.position.set(Math.sin(a)*r+lo.x,y,Math.cos(a)*r+lo.z);e.rotation.y=a+(side==='o'?0:PI);root.add(e);if(side==='o')outerMesh.userData.glows=(outerMesh.userData.glows||[]).concat(e);}
