@@ -55,7 +55,7 @@ const DICAS=movel?[
  'Deslize o dedo na tela para girar a câmera; use a pinça ou + e − para aproximar.',
  'Os botões 1, 2 e 3 lançam Arcane Volley, Dragonbreath e Glacier.',
  'Nas minas, toque em "Ler o mural" para conhecer a história das sete ilhas.',
- 'O jogo salva sozinho a cada poucos minutos. Na pausa (⏸) você também pode salvar.',
+ 'O jogo salva sozinho a cada poucos minutos. Na pausa você também pode salvar.',
  'Procure a árvore gigante no meio do lago: uma ponte em arco leva até ela.',
  'Na borda leste da ilha fica o Porto dos Ventos, com um navio voador atracado.',
  'Portas e janelas do porto abrem: chegue perto e toque no botão que aparece.']:[
@@ -114,7 +114,20 @@ css.textContent=`
 #arcLoad .dica{margin-top:9px;text-align:center;font-size:clamp(11px,1.8vh,13px);color:#a9b8d0;min-height:1.3em;transition:opacity .6s}
 #arcLoad .dica b{color:#f0d58a;font-weight:600}
 @media (max-height:480px){#arcLoad .mural{max-height:40vh}#arcLoad .sub{display:none}#arcLoad .texto{min-height:0}}
-@media (max-width:560px) and (orientation:portrait){#arcLoad .topo{flex-direction:column;text-align:center}}`;
+@media (max-width:560px) and (orientation:portrait){#arcLoad .topo{flex-direction:column;text-align:center}}
+/* visual da v106: folha de papel, tinta e um fio de progresso (as fontes vêm de interface.js) */
+#arcLoad{background:#ece4d3;color:#363e50;font:500 16px 'Alegreya Sans','Segoe UI',sans-serif}
+#arcLoad .estrelas,#arcLoad .motas,#arcLoad .topo .arc-circulo,#arcLoad .brilho{display:none}
+#arcLoad h1{font:700 clamp(26px,7vh,46px)/1 'Philosopher',Georgia,serif;letter-spacing:-.01em;background:none;-webkit-text-fill-color:currentColor;color:#363e50;filter:none;text-align:center}
+#arcLoad .sub{display:none}
+#arcLoad .mural{border-radius:2px;box-shadow:0 0 0 1px #363e50,0 0 0 6px #ece4d3,0 0 0 7px rgba(54,62,80,.4)}
+#arcLoad .texto{margin-top:6px;font:400 clamp(14px,3.2vh,19px)/1.3 'Philosopher',Georgia,serif;color:#454d5f}
+#arcLoad .texto b{color:#363e50;letter-spacing:0}
+#arcLoad .linha{font-size:15px;margin-bottom:6px}#arcLoad .etapa{color:#5b6375}#arcLoad .pct{font:700 15px 'Alegreya Sans',sans-serif;color:#363e50;letter-spacing:0}
+#arcLoad .barra{height:4px;border:0;border-radius:2px;background:rgba(54,62,80,.2);box-shadow:none;overflow:visible}
+#arcLoad .cheio{background:#363e50;border-radius:2px;box-shadow:none}
+#arcLoad .cheio::after{content:'';position:absolute;right:-9px;top:-7px;width:18px;height:18px;background:#b5823a;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+#arcLoad .dica{font-size:14.5px;color:#5b6375}#arcLoad .dica b{color:#8a5f22;font-weight:700}`;
 document.head.appendChild(css);
 
 // ---------- montagem ----------

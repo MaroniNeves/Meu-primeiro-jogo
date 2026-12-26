@@ -47,7 +47,7 @@ const FOLHA=`
 const SOLIDO=`
  {
   float epL=dot(outgoingLight,vec3(.299,.587,.114)),epSm=1.-smoothstep(.05,.42,epL);
-  outgoingLight=mix(outgoingLight,outgoingLight*vec3(.90,.88,1.16)+vec3(.012,.008,.03)*epDia,epSm*.8);
+  outgoingLight=mix(outgoingLight,outgoingLight*vec3(.86,.95,1.10)+vec3(.004,.010,.022)*epDia,epSm*.8);
   #if !defined(FLAT_SHADED)
    vec3 epSv=normalize((viewMatrix*vec4(epSol,0.)).xyz),epNn=normalize(vNormal);
    float epF=pow(1.-clamp(dot(epNn,normalize(vViewPosition)),0.,1.),3.);
