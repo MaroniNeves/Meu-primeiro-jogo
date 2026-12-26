@@ -70,14 +70,14 @@ function mats(S){
  const st=brush('#d9ccb0',['#e8dcc2','#c9bb9e','#bfb39c','#efe4cc'],220,41,{});const gs=st.g;gs.strokeStyle='#8f8068';gs.lineWidth=3;gs.globalAlpha=.8;
  for(let r=0;r<4;r++){gs.beginPath();gs.moveTo(0,r*64);gs.lineTo(256,r*64);gs.stroke();for(let k=0;k<2;k++){const x=(k+(r%2)*.5)*128;gs.beginPath();gs.moveTo(x,r*64);gs.lineTo(x,r*64+64);gs.stroke();}}gs.globalAlpha=1;
  M.stone=new T.MeshToonMaterial({map:tex(st.c),gradientMap:gm});
- M.glass=new T.MeshToonMaterial({color:S.glass,emissive:S.glassEm,emissiveIntensity:.55,gradientMap:gm});
+ M.glass=new T.MeshToonMaterial({name:'casa vidro',color:S.glass,emissive:S.glassEm,emissiveIntensity:.55,gradientMap:gm});
  M.iron=new T.MeshToonMaterial({color:'#3a3d48',gradientMap:gm});
  const WP=['#6f5f4a','#85735a','#9a876c','#b09b7d'];
  M.plank=new T.MeshToonMaterial({map:plankWood(WP,5,true),gradientMap:gm});
  M.door=new T.MeshToonMaterial({map:plankWood(S.door||WP,21,false),gradientMap:gm});
  {const AT=window.arcanoTex;if(AT){const W=mats.wood||(mats.wood=[AT.wood({hue:30,light:42,horizontal:true,boards:7,seed:401}),AT.wood({hue:26,light:36,boards:6,seed:402,limpa:true})]);const t1=W[0],t2=W[1];M.plank.map=t1.map;M.door.map=t2.map;for(const t of [t1.map,t2.map]){t.wrapS=t.wrapT=T.RepeatWrapping;}}}
  M.sashDoor=new T.MeshToonMaterial({map:M.door.map,gradientMap:gm,side:T.DoubleSide});
- M.sashGlass=new T.MeshToonMaterial({color:S.glass,emissive:S.glassEm,emissiveIntensity:.5,gradientMap:gm,side:T.DoubleSide});
+ M.sashGlass=new T.MeshToonMaterial({name:'casa vidro',color:S.glass,emissive:S.glassEm,emissiveIntensity:.5,gradientMap:gm,side:T.DoubleSide});
  M.sashWood=new T.MeshToonMaterial({map:M.timber.map,gradientMap:gm,side:T.DoubleSide});
  M.cloth=new T.MeshToonMaterial({color:'#ffffff',vertexColors:true,gradientMap:gm});
  M.lamp=new T.MeshBasicMaterial({color:'#ffd98a'});M.ceil=new T.MeshToonMaterial({map:M.timberH.map,gradientMap:gm});

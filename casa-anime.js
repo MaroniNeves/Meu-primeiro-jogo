@@ -54,7 +54,7 @@ function install(){
    if(!near)o.userData.houseFar=true;if(changed)o.instanceMatrix.needsUpdate=true;});};
  clearGrass();setInterval(clearGrass,4000);
  // janelas acesas à noite
- const vid=new Set();h.traverse(o=>{for(const m of [].concat(o.material||[]))if(m&&m.emissive&&/glass|vidro/i.test((m.name||'')+(o.name||'')))vid.add(m);});for(const m of vid)m.userData.em0=m.emissive.clone();
+ const vid=new Set();h.traverse(o=>{for(const m of [].concat(o.material||[]))if(m&&m.emissive&&/^casa vidro/.test(m.name||''))vid.add(m);});for(const m of vid)m.userData.em0=m.emissive.clone();
  const quente=new T.Color('#ffbe62');setInterval(()=>{const sol=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value,n=sol?Math.min(1,Math.max(0,(-sol.y+.02)/.2)):0;for(const m of vid){m.emissive.copy(m.userData.em0).lerp(quente,n);if(n>0)m.emissiveIntensity=.35+.75*n;}},500);
  h.userData.vidros=vid.size;
 }
