@@ -84,10 +84,12 @@ function Builder(){
   pop(){stack.pop();},
   add(key,geo,x,y,z,ry,o){o=o||{};
    M4.compose(V.set(x||0,y||0,z||0),Q.setFromEuler(E.set(o.rx||0,ry||0,o.rz||0,'YXZ')),S.set(o.sx||1,o.sy||1,o.sz||1)).premultiply(top().m);
-   const g=geo.index?geo.toNonIndexed():geo;if(!g.attributes.normal)g.computeVertexNormals();
+   // v109: guarda os vértices com índice (os repetidos não são gravados de novo): mesma malha com bem menos memória
+   const g=geo.index&&o.cores?geo.toNonIndexed():geo;if(!g.attributes.normal)g.computeVertexNormals();
    const Pp=g.attributes.position,Nr=g.attributes.normal,Uv=g.attributes.uv,n=Pp.count;
    N3.getNormalMatrix(M4);const uvM=top().uv;Nuv.getNormalMatrix(uvM);
-   let b=buckets.get(key);if(!b){b={P:[],N:[],U:[],C:[]};buckets.set(key,b);}
+   let b=buckets.get(key);if(!b){b={P:[],N:[],U:[],C:[],I:[]};buckets.set(key,b);}
+   {const b0=b.P.length/3;if(g.index){const ix=g.index.array;for(let i=0;i<ix.length;i++)b.I.push(b0+ix[i]);}else for(let i=0;i<n;i++)b.I.push(b0+i);}
    if(NOVO&&key==='madeira'&&o.cor){const c=o.cor,mx=Math.max(c.r,c.g,c.b);if(mx<.27)o=Object.assign({},o,{cor:new T.Color(.36,.36*(.45+.35*c.g/mx),.36*(.22+.4*c.b/mx))});}   // site v101: nada de madeira quase preta
    const tile=o.tile||TILE[key]||2,cor=o.cor,cr=cor?cor.r:1,cg=cor?cor.g:1,cb=cor?cor.b:1,cores=o.cores,sj=o.sujo;   // sujo: [y0, y1, k] no mundo — abaixo de y0 a cor vale k
    for(let i=0;i<n;i++){A.fromBufferAttribute(Pp,i).applyMatrix4(M4);b.P.push(A.x,A.y,A.z);
@@ -116,7 +118,7 @@ function Builder(){
   finish(MATS,nome,opt){opt=opt||{};const grp=new T.Group();grp.name=nome;
    for(const [key,b] of buckets){if(!b.P.length)continue;const m=MATS[key]||(opt.mat&&opt.mat(key));if(!m){console.warn('[Cidade] sem material',key);continue;}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.N,3));geo.setAttribute('uv',new T.Float32BufferAttribute(b.U,2));
-    if(m.vertexColors)geo.setAttribute('color',new T.Float32BufferAttribute(b.C,3));
+    if(m.vertexColors)geo.setAttribute('color',new T.Float32BufferAttribute(b.C,3));geo.setIndex(b.P.length/3>65535?new T.Uint32BufferAttribute(b.I,1):new T.Uint16BufferAttribute(b.I,1));
     geo.computeBoundingSphere();const me=new T.Mesh(geo,m);me.name=nome+' · '+(key==='pedra'?'cantaria':key);/* 'pedra' no nome vira rocha (terreno-anime.js) */me.castShadow=opt.sombra!==false&&!m.transparent&&!(m.emissive&&(!NOVO||m.emissive.getHex())&&m.emissiveIntensity>.3);me.receiveShadow=true;grp.add(me);}
    buckets.clear();return grp;}
  };
@@ -163,6 +165,15 @@ function constroi(api,VM,AM,AT,O,I){
  const raiz=new T.Group();raiz.name='Cidade Aurora';scene.add(raiz);
  const CM=materiais(M,AT);
  const MATS=Object.assign({},CM,{vidro:M.glass,ferro:M.iron,ouro:M.gold,lanterna:M.lantern,agua:M.water,folha:M.leaf,folhaEsc:M.leafDark,rosa:M.pink,feno:M.hay,vermelho:M.red,azul:M.blue,verde:M.green,creme:M.cream,casca:M.bark,tecido:M.cloth,grama:M.turf,degrau:CM.pedra,runa:M.rune,venez:matVenez()});
+ const BANCAS=[{f:['maca','laranja','pera','limao'],t:['uva','melancia','uvaV']},{f:['tomate','cenoura','berinjela','repolho'],t:['abobora','repolho','abobora']},{f:['pao','croissant','baguete','pao'],t:['queijo','baguete','queijo']},
+  {f:['pessego','banana','macaV','maca'],t:['melancia','fatia','melancia']},{f:['limao','tomate','uva','laranja'],t:['abobora','cenoura','melancia']}];
+ let nBanca=0;
+ // site v109: lanterna sextavada, comida pintada e telescópio (feira-lanternas.js)
+ const OX=window.arcanoObjetos,LAN=OX.lanterna();MATS.lanternaV=OX.matLanterna();MATS.comida=OX.matObjetos();
+ const lant=(B,x,y,z,s,ry)=>{for(const [k,c] of [['ferro','ferro'],['ouro','ouro'],['lanternaV','vidro']])B.add(k,LAN[c],x,y,z,ry||0,{sx:s,sy:s,sz:s,keepUV:true,manter:true});};
+ const poeFruta=(B,n,x,y,z,ry,s,rx,rz)=>B.add('comida',typeof n==='string'?OX.feira.fruta(n):n,x,y,z,ry||0,{sx:s||1,sy:s||1,sz:s||1,rx:rx||0,rz:rz||0,keepUV:true,manter:true});
+ const pano=(B,L,x,y,z,ry,c)=>{const cs=new Float32Array(L.k.length*3);L.k.forEach((k,i)=>{cs[i*3]=c.r*k;cs[i*3+1]=c.g*k;cs[i*3+2]=c.b*k;});B.add('toldo',L.geo,x,y,z,ry||0,{keepUV:true,cores:cs});};
+ const assa=(B,g)=>B.absorve(g,m=>{const k='oj:'+m.name;MATS[k]=m;return k;});
  const cor=h=>new T.Color(h);
  const DADOS={predios:[],ruas:[],pracas:PRACAS.map(p=>({x:P(p.r,p.a*DEG).x,z:P(p.r,p.a*DEG).z,R:p.R,nome:p.nome})),tuneis:[],portais:[],lugares:[]};
 
@@ -388,7 +399,7 @@ function constroi(api,VM,AM,AT,O,I){
    {const cm=pal.madeira,cf=cm.clone().multiplyScalar(1.22),zc=fz-WT/2+.012,dz=WT-.075;for(const s of [-1,1]){Bx.box('madeira',.1,ph,dz,px+s*(pw/2-.05),F0+ph/2,zc,0,{cor:cm});Bd.box('madeira',.03,ph-.05,.03,px+s*(pw/2-.072),F0+ph/2,fz-.012,0,{cor:cf});Bx.box('madeira',.15,ph+.12,.05,px+s*(pw/2+.072),F0+(ph+.12)/2,fz-WT-.05,0,{cor:cm});}
     Bx.box('madeira',pw,.11,dz,px,F0+ph-.055,zc,0,{cor:cm});Bd.box('madeira',pw-.16,.03,.03,px,F0+ph-.105,fz-.012,0,{cor:cf});Bx.box('madeira',pw+.3,.15,.05,px,F0+ph+.075,fz-WT-.05,0,{cor:cm});Bx.box('madeira',pw-.02,.035,WT+.04,px,F0+.01,fz-WT/2,0,{cor:cm});}
    Bx.box('pedra',pw+.8,.16,.7,px,.08,fz+.36,0,{cor:pal.base});
-   for(const s of [-1,1]){Bx.box('ferro',.06,.06,.36,px+s*(pw/2+.55),F0+ph+.05,fz+.18);Bx.box('lanterna',.22,.3,.22,px+s*(pw/2+.55),F0+ph-.18,fz+.36);Bx.box('ferro',.28,.05,.28,px+s*(pw/2+.55),F0+ph-.01,fz+.36);}}
+   for(const s of [-1,1]){Bx.box('ferro',.05,.05,.44,px+s*(pw/2+.55),F0+ph+.17,fz+.22);Bx.box('ferro',.12,.34,.03,px+s*(pw/2+.55),F0+ph+.08,fz+.015);Bx.barra('ferro',[px+s*(pw/2+.55),F0+ph-.06,fz+.02],[px+s*(pw/2+.55),F0+ph+.16,fz+.28],.015);lant(Bx,px+s*(pw/2+.55),F0+ph-.2,fz+.37,.58);}}
   // telhado
   const telhaK=pal.telhado.r>pal.telhado.b*1.15?'telhaC':'telha';   // site v79: barro capa-canal nos telhados vermelhos; escama de ardósia nos azulados
   const tel=new T.Group();let rise=l.tipo==='treino'?3.4:Math.min(4.2,Math.max(2.2,Du*.42));
@@ -450,8 +461,9 @@ function constroi(api,VM,AM,AT,O,I){
   // pórticos, torre, cúpulas, estandartes... dos prédios grandes da Cidade Alta
   if(grande)enfeitesGrandes(l,Bx,Bd,{w,d,hT,topo,F0,pal,px,pw,ph,yb});
   vida(l,Bx,Bd,{w,d,hT,topo,F0,pal,px,pw,ph,furos,yb,nA,jet});   // hera, glicínia, vasos, mercadorias
-  if(loja)for(const h of furos)if(h.vit){const tw=h.w+.6,tz=d/2+.55;Bx.add('toldo',toldoGeo(tw,1.1,.5),h.u,F0+h.y1+.42,tz-.55,0,{keepUV:true,cor:pal.toldo});
-   Bd.barra('ferro',[h.u-tw/2,F0+h.y1+.42,d/2],[h.u-tw/2,F0+h.y1-.08,tz+.5],.02);Bd.barra('ferro',[h.u+tw/2,F0+h.y1+.42,d/2],[h.u+tw/2,F0+h.y1-.08,tz+.5],.02);}
+  if(loja)for(const h of furos)if(h.vit){const tw=h.w+.6,yT=F0+h.y1+.5;pano(Bx,OX.toldo(tw,.98,.5),h.u,yT,d/2+.03,0,pal.toldo);   // site v109: lona com espessura e laterais, presa na parede
+   Bd.box('madeira',tw+.06,.09,.07,h.u,yT+.02,d/2+.035,0,{cor:pal.madeira});for(const q of [-1,1]){const xx=h.u+q*(tw/2-.06);Bd.barra('ferro',[xx,yT-.06,d/2+.03],[xx,yT-.55,d/2+.97],.016);Bd.barra('ferro',[xx,yT-.95,d/2+.02],[xx,yT-.55,d/2+.95],.016);Bd.sph('ferro',.03,xx,yT-.95,d/2+.02,{seg:6});}
+   Bd.barra('ferro',[h.u-tw/2+.06,yT-.55,d/2+.96],[h.u+tw/2-.06,yT-.55,d/2+.96],.016);}
   Bx.pop();Bd.pop();
   // ---- interior (fundido à parte, aparece perto), sala registrada, porta e colisão
   {const c=Math.cos(l.ry),sn=Math.sin(l.ry);l.porta={x:l.x+px*c+(d/2+.6)*sn,z:l.z-px*sn+(d/2+.6)*c};}
@@ -589,13 +601,26 @@ function constroi(api,VM,AM,AT,O,I){
   const fc=FLOR[Math.floor(R()*FLOR.length)];for(let i=0;i<5;i++){const a=i/5*TAU+R(),rr=i?.1+R()*.05:0;flor(B,x+Math.cos(a)*rr,yb0+.66+R()*.1,z+Math.sin(a)*rr,.095+R()*.025,R()<.7?fc:FLOR[Math.floor(R()*FLOR.length)],R);}}
  function barril(B,x,z,y0,deitado){const yb0=y0||0;if(deitado){B.add('madeira',new T.CylinderGeometry(.3,.3,.74,12),x,yb0+.3,z,0,{rz:PI/2,cor:CAIXA});for(const s of [-.25,.25])B.add('ferro',new T.CylinderGeometry(.31,.31,.05,12),x+s,yb0+.3,z,0,{rz:PI/2});return;}
   B.cyl('madeira',.28,.3,.76,x,yb0,z,12,{cor:CAIXA});for(const yy of [.12,.6])B.cyl('ferro',.305,.305,.05,x,yb0+yy,z,12);B.cyl('madeira',.27,.27,.02,x,yb0+.76,z,12,{cor:new T.Color('#7a5a3a')});}
- function caixote(B,x,z,y0,ry,cheio,R){const yb0=y0||0;B.push(x,yb0,z,ry||0);B.box('madeira',.62,.44,.5,0,.22,0,0,{cor:CAIXA});for(const s of [-1,1])B.box('madeira',.64,.06,.04,0,.1+(s>0?.22:0),.26,0,{cor:new T.Color('#7a5a3a')});
-  if(cheio)for(let i=0;i<6;i++)B.sph('liso',.09,-.2+(i%3)*.2,.48,-.1+Math.floor(i/3)*.2,{seg:6,cor:cheio[(i+Math.floor(R()*3))%cheio.length]});B.pop();}
+ // site v109: caixote de ripas (aberto, com mercadoria de verdade) ou fechado com tampa
+ function mercadoria(B,k,w,d,y,R,s){s=s||1;const L={padaria:['pao','croissant','baguete'],cha:['limao','pera','pessego'],feira:['maca','laranja','tomate']}[k];
+  if(L){OX.feira.monte((g,x,yy,z,ry,rx,rz)=>poeFruta(B,g,x,y+yy,z,ry,1,rx,rz),L[Math.floor(R()*L.length)],w,d,R);return;}
+  const nx=Math.max(2,Math.round(w/.17)),nz=Math.max(1,Math.round(d/.2)),CC={pocoes:['#c8486a','#4a8ad0','#5ab070','#e0b040','#9a62c8'],encantamentos:['#5be0c8','#9b7fd6','#e8c25a'],livraria:['#8e2f2a','#2f557a','#3f6f3a','#a87a30'],cartografo:['#efe4c8','#d9c79a'],alfaiataria:['#b8452c','#2f6fae','#e8dcc2','#4f8a58'],joalheria:['#7fd8ff','#ff7aa8','#e8c25a']}[k]||['#c9a36a'];
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=(i+.5)/nx*w-w/2,z=(j+.5)/nz*d-d/2,c=new T.Color(CC[Math.floor(R()*CC.length)]),a=(R()-.5)*.5;
+   if(k==='livraria')B.box('liso',.045+R()*.03,.2+R()*.05,.15,x,y+.09,z,a*.3,{cor:c});
+   else if(k==='cartografo')B.add('liso',new T.CylinderGeometry(.022,.022,.34,7),x,y+.13,z,0,{rx:a*.5,rz:a*.6,cor:c});
+   else if(k==='alfaiataria')B.add('liso',new T.CylinderGeometry(.06,.06,d/nz*1.0,9),x,y+.05,z,0,{rx:PI/2,cor:c});
+   else if(k==='encantamentos'||k==='joalheria'){const r=k==='joalheria'?.045:.055;B.add('liso',new T.CylinderGeometry(r*.8,r,r*3,5),x,y+r*1.4,z,a,{rx:a*.6,rz:a*.8,cor:c});B.add('liso',new T.ConeGeometry(r*.8,r*1.3,5),x-a*.8*r*2.0,y+r*3.45,z+a*.6*r*2.0,a,{rx:a*.6,rz:a*.8,cor:c});}
+   else{B.add('liso',OX.torno([[0,0],[.05,.005],[.062,.04],[.05,.09],[.018,.115],[.018,.15],[.024,.155],[.024,.165],[0,.165]],8),x,y,z,0,{cor:c});B.cyl('madeira',.014,.016,.03,x,y+.16,z,6);}}}
+ function caixote(B,x,z,y0,ry,cheio,R){const yb0=y0||0,cr=new T.Color('#7a5a3a');B.push(x,yb0,z,ry||0);
+  for(const sx of [-1,1])for(const sz of [-1,1])B.box('madeira',.05,.44,.05,sx*.275,.22,sz*.215,0,{cor:cr});
+  for(let k=0;k<3;k++){const yy=.08+k*.14;for(const s of [-1,1]){B.box('madeira',.62,.12,.022,0,yy,s*.25,0,{cor:CAIXA});B.box('madeira',.022,.12,.48,s*.31,yy,0,0,{cor:CAIXA});}}
+  B.box('madeira',.58,.3,.46,0,.17,0,0,{cor:cr});
+  if(cheio)mercadoria(B,cheio.tipo||'feira',.52,.4,.32,R);else for(let k=0;k<3;k++)B.box('madeira',.64,.022,.155,0,.45,(k-1)*.17,0,{cor:CAIXA});B.pop();}
  function saco(B,x,z,y0,R){const yb0=y0||0;B.add('liso',new T.SphereGeometry(.26,8,6),x,yb0+.26,z,R()*6.3,{sy:1.25,cor:new T.Color('#c4ad80')});B.add('liso',new T.CylinderGeometry(.08,.12,.12,8),x,yb0+.6,z,0,{cor:new T.Color('#a8915e')});}
  function carrinho(B,x,z,ry,y0,bens,R){const yb0=y0||0;B.push(x,yb0,z,ry);B.box('madeira',1.5,.26,.9,0,.62,0,0,{cor:CAIXA});for(const s of [-1,1])B.box('madeira',1.5,.24,.06,0,.86,s*.45,0,{cor:CAIXA});
   for(const s of [-1,1]){B.add('madeira',new T.CylinderGeometry(.4,.4,.08,12),.1,.4,s*.52,0,{rx:PI/2,cor:new T.Color('#6b4630')});B.add('ferro',new T.CylinderGeometry(.07,.07,.12,6),.1,.4,s*.52,0,{rx:PI/2});}
   for(const s of [-1,1])B.viga('madeira',[.75,.6,s*.35],[1.55,.45,s*.35],.06,.06,{cor:new T.Color('#6b4630')});B.box('madeira',.08,.5,.08,-.7,.25,0,0,{cor:new T.Color('#6b4630')});
-  for(let i=0;i<14;i++)B.sph('liso',.11,-.6+(i%5)*.3,.84+Math.floor(i/5)*.08,-.28+(Math.floor(i/5)%3)*.28,{seg:6,cor:bens[(i+Math.floor(R()*3))%bens.length]});B.pop();}
+  for(const q of [-1,1]){B.push(q*.35,0,0,0);mercadoria(B,bens.tipo||'feira',.62,.74,.78,R);B.pop();B.box('madeira',.05,.24,.9,q*.725,.86,0,0,{cor:CAIXA});}B.pop();}
  function jardineira(B,x,z,L,y0,R){const yb0=y0||0,cw=cor('#6f4c33');B.box('madeira',L,.42,.5,x,yb0+.25,z,0,{cor:cw});for(const yy of [.09,.45])B.box('madeira',L+.06,.07,.56,x,yb0+yy,z,0,{cor:cor('#5a3c28')});for(const q of [-1,1])B.box('madeira',.08,.5,.56,x+q*(L/2-.02),yb0+.25,z,0,{cor:cor('#5a3c28')});
   const n=Math.max(3,Math.round(L/.3)),fc=FLOR[Math.floor(R()*FLOR.length)],br=cor('#fff6e2');for(let i=0;i<n;i++){const xx=x-L/2+(i+.5)*L/n;B.add('folhas',TUFO,xx,yb0+.44,z+(R()-.5)*.12,R()*6.3,{sx:.24,sy:.26+R()*.1,sz:.22,cor:(i%2?HERA_C:VERDES)[i%4],manter:true});
    for(let k=0;k<3;k++)flor(B,xx+(R()-.5)*.26,yb0+.72+R()*.12,z+(R()-.5)*.3,.075+R()*.02,R()<.6?fc:br,R);}}
@@ -620,7 +645,7 @@ function constroi(api,VM,AM,AT,O,I){
   if(tp!=='treino'&&tp!=='estabulos'&&Rv()<(grande?.7:.55)){for(const s of [-1,1]){const xx=px+s*(pw/2+.55);if(Math.abs(xx)>w/2-.3)continue;vaso(Bd,xx,fz+.38,Rv);const q=Wd(xx,fz+.38);O.addCircle(q.x,q.z,.3,yr);}}
   // mercadorias na frente das vitrines das lojas (sem tapar a porta)
   if(LOJA.has(tp)){const a0=px+pw/2+.9,a1=w/2-.45;if(a1-a0>.7){const bens={padaria:[PAO,new T.Color('#e0b060'),new T.Color('#a86a2e')],cha:[new T.Color('#6aa84a'),new T.Color('#c9b2f0'),new T.Color('#e8b84a')],pocoes:FLOR,encantamentos:[new T.Color('#5be0c8'),new T.Color('#9b7fd6'),new T.Color('#e8c25a')],
-     taverna:null,armas:null,ferreiro:null,livraria:[new T.Color('#8e2f2a'),new T.Color('#2f557a'),new T.Color('#3f6f3a')],cartografo:[new T.Color('#efe4c8'),new T.Color('#d9c79a')],alfaiataria:[new T.Color('#b8452c'),new T.Color('#2f6fae'),new T.Color('#e8dcc2')],joalheria:[new T.Color('#7fd8ff'),new T.Color('#ff7aa8'),new T.Color('#e8c25a')]}[tp];
+     taverna:null,armas:null,ferreiro:null,livraria:[new T.Color('#8e2f2a'),new T.Color('#2f557a'),new T.Color('#3f6f3a')],cartografo:[new T.Color('#efe4c8'),new T.Color('#d9c79a')],alfaiataria:[new T.Color('#b8452c'),new T.Color('#2f6fae'),new T.Color('#e8dcc2')],joalheria:[new T.Color('#7fd8ff'),new T.Color('#ff7aa8'),new T.Color('#e8c25a')]}[tp];if(bens)bens.tipo=tp;
     const zz=fz+.42,xa=a0+.35;
     if(tp==='taverna'||tp==='armas'||tp==='ferreiro'){barril(Bd,xa,zz);if(a1-a0>1.4)barril(Bd,xa+.68,zz+.05);if(a1-a0>2.2)barril(Bd,xa+1.3,zz-.02,0,true);const q=Wd(xa+.5,zz);O.addBox(Object.assign({x:q.x,z:q.z,hw:Math.min(1.1,(a1-a0)/2),hd:.36,rot:l.ry},yr||{}));}
     else{caixote(Bd,xa,zz,0,(Rv()-.5)*.3,bens,Rv);if(a1-a0>1.4){caixote(Bd,xa+.72,zz+.04,0,(Rv()-.5)*.3,bens,Rv);if(Rv()<.6)caixote(Bd,xa+.36,zz+.02,.44,(Rv()-.5)*.4,bens,Rv);}if(a1-a0>2.3)saco(Bd,xa+1.35,zz,0,Rv);
@@ -648,7 +673,7 @@ function constroi(api,VM,AM,AT,O,I){
    const g=new T.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:false,curveSegments:10});g.translate(0,0,-.25);B.add('pedra',g,0,0,0,0,{cor:c1});}
   B.box('pedra',W+.12,.14,.6,0,yT+.07,0,0,{cor:c2});B.box('pedra',.36,.52,.6,0,yS+raio+.08,0,0,{cor:c2});
   for(const s of [-1,1])B.box('pedra',.3,.16,.58,s*(W/2-.15),yS-.08,0,0,{cor:c2});   // impostas
-  Bd2.barra('ferro',[0,yS+raio-.18,0],[0,yS+raio-.5,0],.012);Bd2.box('ferro',.3,.05,.3,0,yS+raio-.52,0);Bd2.box('lanterna',.22,.3,.22,0,yS+raio-.7,0);Bd2.box('ferro',.26,.04,.26,0,yS+raio-.87,0);
+  Bd2.barra('ferro',[0,yS+raio-.18,0],[0,yS+raio-.42,0],.012);lant(Bd2,0,yS+raio-.76,0,.58);
   if(R()<.45){const roxo=R()<.4;for(let x=-W/2;x<=W/2;x+=.18){const r=.09+R()*.07;Bd2.add('folhas',FOLHA,x,yT+.18+R()*.1,(R()-.5)*.5,R()*6.3,{sx:r,sy:r,sz:r,rx:-PI/2+(R()-.5)*1.2,cor:VERDES[Math.floor(R()*VERDES.length)],manter:true});
     if(Math.abs(x)>W/2-.6||R()<.25){const comp=.3+R()*.9;for(let yy=yT;yy>yT-comp;yy-=.17){const rr=.08+R()*.06,lado=R()<.5?-.3:.3;Bd2.add('folhas',FOLHA,x+(R()-.5)*.1,yy,lado,(lado>0?0:PI)+(R()-.5)*1.0,{sx:rr,sy:rr,sz:rr,rz:(R()-.5)*1.4,cor:roxo&&R()<.5?ROXOS[Math.floor(R()*ROXOS.length)]:VERDES[Math.floor(R()*VERDES.length)],manter:true});}}}}
   B.pop();Bd2.pop();}
@@ -669,7 +694,7 @@ function constroi(api,VM,AM,AT,O,I){
   {const sh=new T.Shape();sh.moveTo(-w/2,0);sh.lineTo(-GW/2,0);sh.lineTo(-GW/2,yS);sh.absarc(0,yS,GW/2,PI,0,true);sh.lineTo(GW/2,0);sh.lineTo(w/2,0);sh.lineTo(w/2,H+.5);sh.lineTo(-w/2,H+.5);sh.lineTo(-w/2,0);
    const g=new T.ExtrudeGeometry(sh,{depth:E+.06,bevelEnabled:false,curveSegments:12});g.translate(0,0,d/2-E-.03);Bx.add(NOVO?'pedra':'reboco',g,0,0,0,0,{cor:cP,sujo:sj});
    Bx.box('guia',w+.1,.12,E+.2,0,H+.56,d/2-E/2,0,{cor:cF});Bx.box('pedra',.42,.5,E+.16,0,yS+GW/2+.08,d/2-E/2,0,{cor:cF});
-   Bd.barra('ferro',[0,yS+GW/2-.15,d/2-E/2],[0,yS+GW/2-.42,d/2-E/2],.012);Bd.box('lanterna',.22,.3,.22,0,yS+GW/2-.6,d/2-E/2);}
+   Bd.barra('ferro',[0,yS+GW/2-.15,d/2-E/2],[0,yS+GW/2-.34,d/2-E/2],.012);lant(Bd,0,yS+GW/2-.68,d/2-E/2,.58);}
   // chafariz com estátua: bacia octogonal, coluna e a moça com o jarro (o fio d'água cai na bacia)
   {const mr=cor('#ece6da'),y0=1.05;Bx.cyl('pedra',1.15,1.2,.55,0,0,0,8,{cor:mr});Bx.cyl('agua',1.0,1.0,.04,0,.45,0,8);Bx.cyl('pedra',.28,.36,.75,0,.3,0,10,{cor:mr});
    Bx.cyl('pedra',.4,.4,.12,0,y0,0,12,{cor:mr});ESTATUAS.push({tipo:['paladino','arqueiro','guerreiro'][kPat++%3],x:l.x,y:yb+y0+.12,z:l.z,ry:l.ry,esc:.8});   // site v77: estátua de herói no lugar da moça do jarro
@@ -691,10 +716,6 @@ function constroi(api,VM,AM,AT,O,I){
    else if((a.andares||2)>1&&(b.andares||2)>1&&R()<.6){const q=P(Rf+fd*1.1,ag);varal(BdEm(q.x,q.z),q.x,yb+4.9+R()*.6,q.z,ry,gap+.3,R);nV++;}}
   DADOS.becos={arcos:nA,varais:nV,lista};}
 
- function toldoGeo(w,L,qd){const g=new T.PlaneGeometry(w,L,1,1);g.rotateX(-PI/2+.42);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/.6,uv.getY(i));
-  // frente (franja) do toldo
-  const f=new T.PlaneGeometry(w,.28);f.translate(0,-Math.sin(.42+PI/2)*0-.14-L/2*Math.sin(.42),L/2*Math.cos(.42));const fu=f.attributes.uv;for(let i=0;i<fu.count;i++)fu.setXY(i,fu.getX(i)*w/.6,fu.getY(i)*.25);
-  const mg=mergeGeos([g,f]);return mg;}
  function mergeGeos(list){let n=0;const L2=list.map(g=>g.index?g.toNonIndexed():g);for(const g of L2)n+=g.attributes.position.count;const Pp=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
   for(const g of L2){if(!g.attributes.normal)g.computeVertexNormals();const c=g.attributes.position.count;Pp.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array.subarray(0,c*2),o*2);o+=c;}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(Pp,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));return geo;}
@@ -919,8 +940,7 @@ function constroi(api,VM,AM,AT,O,I){
    AM.lampiao(g,-iw/4,top-.12,0);AM.lampiao(g,iw/4,top-.12,0);return fim(n0);}
   if(l.tipo==='observatorio'){const n0=g.children.length;
    // luneta no tripé apontada para a janela, globo celeste, mesa de cálculos e mapas das estrelas
-   const tx=s*(ix-1.6),tz=-iz+1.6;for(let k=0;k<3;k++){const a=k/3*TAU;const p=mesh(g,new T.CylinderGeometry(.03,.03,1.3,6),AMM.escuro,tx+Math.cos(a)*.28,y+.6,tz+Math.sin(a)*.28);p.rotation.set(Math.sin(a)*.25,0,-Math.cos(a)*.25);}
-   const tb=mesh(g,new T.CylinderGeometry(.12,.17,1.6,12),AMM.lata,tx,y+1.5,tz-.2);tb.rotation.x=-.8;
+   const tx=s*(ix-1.6),tz=-iz+1.6;{const tg=new T.Group();tg.position.set(tx,y,tz);tg.rotation.y=PI;OX.telescopio(tg,{tripe:true,alt:.7});g.add(tg);}
    mesh(g,new T.SphereGeometry(.48,20,14),M.blue,-s*(ix-1.4),y+1.2,-iz+1.4);const ag=mesh(g,new T.TorusGeometry(.56,.025,6,32),M.gold,-s*(ix-1.4),y+1.2,-iz+1.4);ag.rotation.x=1.2;mesh(g,new T.CylinderGeometry(.05,.18,.72,10),AMM.escuro,-s*(ix-1.4),y+.36,-iz+1.4);
    AM.escrivaninha(g,y,0,.4,0,l.v);AM.cadeira(g,y,0,1.05,0);AM.estante(g,y,s*(ix-.26),iz-1.4,-s*PI/2,l.v);
    for(const k of [-1,1])AM.quadro(g,y+1.5,k*iw/4,-iz+.05,0);AM.lampiao(g,0,top-.12,0);return fim(n0);}
@@ -1044,9 +1064,10 @@ function constroi(api,VM,AM,AT,O,I){
  const BxEm=(x,z)=>{const pp=polar(x,z),k=''+(Math.floor(angN(pp.a)/(45*DEG))%8);if(!ext.has(k))ext.set(k,Builder());return ext.get(k);};
  const BdEm=(x,z)=>{const pp=polar(x,z),k=(Math.floor(angN(pp.a)/(45*DEG))%8)+(pp.r>RUA.comercio[1]?'C':'AB');if(!det.has(k))det.set(k,Builder());return det.get(k);};
  const portas=()=>lotes.filter(l=>l.porta).map(l=>l.porta);
- function poste(x,z,braco,y,yr){const Y=y??FY,B=BxEm(x,z);B.cyl('pedra',.24,.3,.32,x,Y,z,8,{cor:cor('#8a8478')});B.cyl('ferro',.07,.09,3.2,x,Y+.3,z,8);B.cyl('ferro',.13,.1,.16,x,Y+3.5,z,8);
-  B.box('lanterna',.34,.44,.34,x,Y+3.88,z);B.add('ferro',new T.ConeGeometry(.3,.28,4),x,Y+4.24,z,PI/4);B.sph('ferro',.06,x,Y+4.42,z,{seg:6});
-  for(const [dx,dz] of [[.17,.17],[-.17,.17],[.17,-.17],[-.17,-.17]])B.box('ferro',.03,.46,.03,x+dx,Y+3.88,z+dz);O.addCircle(x,z,.28,yr);
+ const POSTE_G=OX.torno([[.15,.0],[.17,.05],[.12,.12],[.1,.3],[.13,.34],[.13,.38],[.075,.44],[.06,.9],[.085,.94],[.085,.99],[.055,1.03],[.045,2.62],[.075,2.66],[.09,2.72],[.075,2.78],[.05,2.8],[.05,2.92],[.12,3.0],[.13,3.04],[0,3.04]],10),
+  VOLUTA=(()=>{const p=[];for(let i=0;i<=11;i++){const t=i/11,a=-PI/2+t*4.4,r=.13*(1-.62*t);p.push([.05+.13+Math.cos(a)*r*1.0-.0,2.74+.13+Math.sin(a)*r-.0,0]);}return OX.junta([OX.tubo([[.045,2.5,0],[.1,2.66,0],...p],.013,4)]);})();
+ function poste(x,z,braco,y,yr){const Y=y??FY,B=BxEm(x,z);B.cyl('pedra',.25,.31,.26,x,Y,z,8,{cor:cor('#8a8478')});B.cyl('pedra',.2,.24,.08,x,Y+.26,z,8,{cor:cor('#a29a8c')});B.add('ferro',POSTE_G,x,Y+.33,z,0,{manter:true});
+  B.cyl('ouro',.092,.092,.025,x,Y+3.04,z,10);for(let k=0;k<4;k++)B.add('ferro',VOLUTA,x,Y+.33,z,k*PI/2,{manter:true});lant(B,x,Y+3.37+.335*1.12,z,1.12);O.addCircle(x,z,.28,yr);
   if(NOVO&&(nPoste++)%2===0){const a=Math.atan2(z-C.z,x-C.x),D=BdEm(x,z),cp=ESTAND[(nPoste>>1)%ESTAND.length],cl=cor('#f4ead2');D.push(x,Y,z,ryDe(Math.cos(a+PI/2),Math.sin(a+PI/2)));   // de frente para quem anda na rua
    D.barra('ferro',[0,3.12,0],[.86,3.12,0],.028);D.barra('ferro',[0,2.78,0],[.36,3.1,0],.018);D.sph('ouro',.055,.88,3.12,0,{seg:6});
    D.add('folhas',PANO_E,.5,3.06,0,0,{cor:cp,manter:true});for(const q of [-1,1]){D.add('folhas',PANO_F,.5,3.06,q*.012,0,{cor:cl,manter:true});D.add('folhas',ESTRELA4,.5,2.42,q*.014,0,{sx:.17,sy:.25,sz:1,cor:cl,manter:true});}
@@ -1091,13 +1112,30 @@ function constroi(api,VM,AM,AT,O,I){
  for(const s of [-1,1])for(let k=0;k<4;k++){const r=FEIRA.r0+1.8+k*2.9,x=C.x+s*(AV_HW+2.2),z=C.z+r;banca(x,z,s>0?-PI/2:PI/2,k+(s>0?4:0));
   if(k%2===0){const x2=C.x+s*(FEIRA.hw-1.6),z2=z+1.4;banca(x2,z2,s>0?-PI/2:PI/2,k+2);}}
  DADOS.lugares.push({nome:'Feira do Portão',x:C.x+8,z:C.z+111});
- function banca(x,z,ry,v){const B=BxEm(x,z),ct=[cor('#b8452c'),cor('#2f6fae'),cor('#4e8f45'),cor('#c99a2e'),cor('#8a3f8f')][v%5],cw=cor('#6b4630');B.push(x,FY,z,ry);
-  for(const sx of [-1,1])for(const sz of [-1,1])B.box('madeira',.1,sz>0?2.1:2.5,.1,sx*1.05,sz>0?1.05:1.25,sz*.5,0,{cor:cw});
-  B.box('madeira',2.2,.08,1.1,0,.86,0,0,{cor:cor('#9a7650')});B.box('madeira',2.2,.7,.06,0,.5,.52,0,{cor:cw});
-  B.add('toldo',toldoGeo(2.6,1.5,.5),0,2.55,.05,0,{keepUV:true,cor:ct});
-  const bens=[['#d9443a','#e8b84a','#6aa84f'],['#5a8fe0','#f0e2c6','#ff7aa8'],['#e8b84a','#d9443a','#f0a040']][v%3].map(h=>new T.Color(h)),Bg=BdEm(x,z);Bg.push(x,FY,z,ry);
-  for(let i=0;i<9;i++)Bg.sph('liso',.12,-.8+(i%5)*.4,1.0,-.25+Math.floor(i/5)*.3,{seg:6,cor:bens[i%3]});Bg.pop();
-  B.cyl('madeira',.26,.26,.5,-1.5,0,.2,10,{cor:cw});B.box('madeira',.5,.4,.5,1.5,.2,.3,.3,{cor:cor('#9a7650')});B.pop();
+ // site v109: barraca com tenda de duas águas apoiada na armação, balcão em dois degraus, bandejas de ripas, plaquinhas e lanterna
+ function banca(x,z,ry,v){const B=BxEm(x,z),Bg=BdEm(x,z),ct=[cor('#b8452c'),cor('#2f6fae'),cor('#4e8f45'),cor('#c99a2e'),cor('#8a3f8f')][v%5],cw=cor('#6b4630'),cl=cor('#9a7650'),S=BANCAS[v%5],R=mkRng(9100+(nBanca++)*37);B.push(x,FY,z,ry);Bg.push(x,FY,z,ry);
+  // armação: 4 esteios, quadro de cima, tesouras e cumeeira (a lona encosta nela)
+  for(const sx of [-1,1]){for(const sz of [-1,1]){B.box('madeira',.1,2.3,.1,sx*1.08,1.15,sz*.6,0,{cor:cw});B.box('madeira',.15,.1,.15,sx*1.08,.05,sz*.6,0,{cor:cw});B.viga('madeira',[sx*1.08,1.94,sz*.6],[sx*.8,2.24,sz*.6],.05,.05,{cor:cw});
+    B.viga('madeira',[sx*1.08,2.22,sz*.62],[sx*1.08,2.71,0],.07,.06,{cor:cw});}B.box('madeira',.08,.08,1.2,sx*1.08,2.26,0,0,{cor:cw});}
+  for(const sz of [-1,1])B.box('madeira',2.36,.08,.08,0,2.26,sz*.6,0,{cor:cw});B.box('madeira',2.46,.08,.08,0,2.74,0,0,{cor:cw});
+  pano(B,OX.tenda(2.56,.86,2.9,2.215,1.12),0,0,0,0,ct);
+  // balcão: tábuas na frente e nos lados, tampo e degrau de trás
+  for(let k=0;k<4;k++){B.box('madeira',2.06,.165,.03,0,.12+k*.18,.5,0,{cor:cl});for(const s of [-1,1])B.box('madeira',.03,.165,1.02,s*1.02,.12+k*.18,0,0,{cor:cl});}
+  B.box('madeira',2.2,.05,1.12,0,.8,0,0,{cor:cl});B.box('madeira',2.06,.2,.42,0,.925,-.3,0,{cor:cw});
+  {const L=OX.toldo(2.12,.05,.02);pano(B,L,0,.84,.53,0,ct);}
+  // bandejas da frente, inclinadas para o freguês
+  S.f.forEach((n,i)=>{const cx=-.795+i*.53,C1=Math.cos(.2),S1=Math.sin(.2);
+   const q=(X,Y,Z)=>[cx+X,.88+Y*C1-Z*S1,.24+Y*S1+Z*C1];for(const s of [-1,1]){const a=q(s*.245,.03,0);B.box('madeira',.02,.12,.46,...a,0,{rx:.2,cor:cw});const b=q(0,.03,s*.23);B.box('madeira',.5,.12,.02,...b,0,{rx:.2,cor:cw});}{const a=q(0,-.02,0);B.box('madeira',.48,.02,.44,...a,0,{rx:.2,cor:cl});}
+   OX.feira.monte((g,X,Y,Z,gy,rx,rz)=>{const a=q(X,Y-.01,Z);poeFruta(Bg,g,a[0],a[1],a[2],gy,1,rx,rz);},n,.45,.42,R);
+   poeFruta(Bg,'placa',cx+.14,.9,.44,0,.9);});
+  // degrau de trás: cestos e peças grandes
+  S.t.forEach((n,i)=>{const cx=(i-1)*.66,y=1.025;if(n==='uva'||n==='uvaV'||n==='baguete'||n==='cenoura'){Bg.add('madeira',OX.torno([[0,.01],[.17,.01],[.22,.13],[.235,.13],[.18,0],[0,0]].reverse(),12),cx,y,-.3,0,{cor:cor('#b98a4e')});for(let k=0;k<(n==='uva'||n==='uvaV'?4:3);k++)poeFruta(Bg,n,cx+(k%2-.5)*.14,y+.05+(k>1?.05:0),-.3+(k>1?.06:-.06),n==='baguete'?.3+k*.35:k*1.7,1);}
+   else{for(const q of [-1,1])poeFruta(Bg,n,cx+q*.155,y,-.3+q*.03,R()*6,n==='repolho'||n==='queijo'?1:.92);if(n==='queijo')poeFruta(Bg,n,cx,y+.1,-.3,R()*6,.95);}});
+  // penduradas: cacho de bananas e lanterna
+  Bg.barra('ferro',[-.62,2.3,.6],[-.62,2.1,.6],.008);poeFruta(Bg,v%5===2?'uva':'cachoB',-.62,v%5===2?1.93:1.88,.6,v,v%5===2?1.2:.8);
+  Bg.barra('ferro',[.72,2.3,.6],[.72,2.22,.6],.01);lant(Bg,.72,1.94,.6,.46);
+  if(v%2)barril(B,-1.46,.1);else caixote(B,-1.46,.1,0,.12,Object.assign([],{tipo:v%5===2?'padaria':'feira'}),R);
+  B.pop();Bg.pop();
   O.addBox({x,z,hw:1.2,hd:.6,rot:ry});}
  // site v80: o telhado do poço vai no lugar dele (antes o tel.position era ignorado pelo absorve, que mede em relação ao
  // próprio grupo, e todos os telhados de poço caíam na origem — embaixo da ponte do início)
@@ -1205,7 +1243,7 @@ function constroi(api,VM,AM,AT,O,I){
       const P4=[W(ri-.06,a0,t0+.1),W(ro+.06,a0,t0+.1),W(ro+.06,a1,t1+.1),W(ri-.06,a1,t1+.1)];quad('guia',cF,P4,P4.map(p=>[p[0]/TL,p[2]/TL]),[0,1,0]);
       for(const rr of [ri-.06,ro+.06]){const fo=rr>ri?1:-1;quad('guia',cF,[W(rr,a0,t0-.02),W(rr,a1,t1-.02),W(rr,a1,t1+.1),W(rr,a0,t0+.1)],[[a0*rr/TL,t0/TL],[a1*rr/TL,t1/TL],[a1*rr/TL,(t1+.12)/TL],[a0*rr/TL,(t0+.12)/TL]],[fo*nr[0],0,fo*nr[2]]);}}
      {const aB=a+sg*mB/rs,tg=[-Math.sin(aB)*sg,0,Math.cos(aB)*sg];quad('pedra',cP,[W(ri,aB,FY-.4),W(ro,aB,FY-.4),W(ro,aB,FY+1.0),W(ri,aB,FY+1.0)],[[0,0],[.1,0],[.1,.6],[0,.6]],tg);}}
-    {const aa=a+sg*(LP+NS*trS-.14)/rs,q=P(R1b+1.85,aa),ry=ryDe(Math.cos(aa),Math.sin(aa));BA.box('pedra',.36,.5,.36,q.x,FY+1.25,q.z,ry,{cor:cG});BA.box('lanterna',.26,.32,.26,q.x,FY+1.66,q.z,ry);BA.box('ferro',.34,.07,.34,q.x,FY+1.86,q.z,ry);}   // site v77: lampião na ponta da mureta (antes um pilar no meio da saída da escada)
+    {const aa=a+sg*(LP+NS*trS-.14)/rs,q=P(R1b+1.85,aa),ry=ryDe(Math.cos(aa),Math.sin(aa));BA.box('pedra',.36,.5,.36,q.x,FY+1.25,q.z,ry,{cor:cG});lant(BA,q.x,FY+1.5+.335*.8,q.z,.8,ry);}   // site v77: lampião na ponta da mureta (antes um pilar no meio da saída da escada)
     {const aa=a+sg*(LP+(NS-1)*trS/2)/rs,q=P(R1b+1.86,aa);O.addBox({x:q.x,z:q.z,hw:(NS-1)*trS/2,hd:.14,rot:ryDe(Math.cos(aa),Math.sin(aa))});}}
    GO.push((x,z)=>{const dx=x-C.x,dz=z-C.z,r=Math.hypot(dx,dz);if(r<R1b-.02||r>R1b+1.96)return null;let da=Math.atan2(dz,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));const m=Math.abs(da)*rs;
     if(m<=LP)return Y1;const j=Math.floor((m-LP)/trS);return j<NS?Y1-(j+1)*riseS:null;});
@@ -1241,7 +1279,7 @@ function constroi(api,VM,AM,AT,O,I){
     const tm=(tTop+t0)/2,[px2,pz2]=Wt(s*1.85,tm),L=t0-tTop;BA.box('pedra',.5,.86,L,px2,Y2+.43,pz2,ry,{cor:cP});BA.box('guia',.62,.12,L+.08,px2,Y2+.92,pz2,ry,{cor:cF});
     O.addBox({x:px2,z:pz2,hw:.3,hd:L/2+.05,rot:ry});
     const [jx,jz]=Wt(s*2.0,t0+.12);BA.box('marmore',.8,Y2+.97-Y1+.15,.5,jx,(Y2+.97+Y1-.15)/2,jz,ry,{cor:cMp});
-    for(const tt of [tTop+2.4,tTop+6.6]){const [lx,lz]=Wt(s*1.5,tt),ys=Y1+(Math.floor((t0-tt)/tr)+1)*rise;BA.box('lanterna',.24,.32,.24,lx,ys+2.2,lz,ry);BA.box('ferro',.32,.06,.32,lx,ys+2.4,lz,ry);}}
+    for(const tt of [tTop+2.4,tTop+6.6]){const [lx,lz]=Wt(s*1.5,tt),ys=Y1+(Math.floor((t0-tt)/tr)+1)*rise;lant(BA,lx,ys+2.2,lz,.62,ry);}}
    {const [vx,vz]=Wt(0,t0+.12);BA.box('pedra',4.8,.7,.5,vx,Y2+.62,vz,ry,{cor:cG});}
    GO.push((x,z)=>{const dx=x-C.x,dz=z-C.z,t=dx*u[0]+dz*u[1],s=dx*n[0]+dz*n[1];if(Math.abs(s)>1.62||t<tTop-.03||t>t0+.03)return null;return Y1+(clamp(Math.floor((t0-t)/tr),0,NT-1)+1)*rise;});}
 
@@ -1284,7 +1322,7 @@ function constroi(api,VM,AM,AT,O,I){
   {const n=Math.round(TAU*37.3/15);for(let i=0;i<n;i++){const a=(i+.5)/n*TAU,q=P(37.3,a);if(q.z>C.z&&Math.abs(q.x-C.x)<HW+1.2)continue;poste(q.x,q.z,false,Y2,yr2);}}
   ALTA.mirantes.forEach((g,k)=>{const a=g*DEG,ry=ryDe(Math.cos(a),Math.sin(a)),q=P(51.6,a),c=Math.cos(ry),sn=Math.sin(ry),Wd=(lx,lz)=>({x:q.x+lx*c+lz*sn,z:q.z-lx*sn+lz*c});
    for(const s of [-1,1]){const b=Wd(s*1.3,.55);bancos.push({x:b.x,z:b.z,ry,y:Y2,yr:yr2});const t=Wd(s*2.4,-.2);canteiroArv(BA,t.x,t.z,Y2,yr2);arvores.push({x:t.x,z:t.z,tipo:'cipreste',s:.75,y:Y2+.42,yr:yr2});}
-   {const t=Wd(0,1.15);BA.push(t.x,Y2,t.z,ry);BA.cyl('pedra',.2,.28,.9,0,0,0,10,{cor:cG});BA.barra('ouro',[0,.98,-.32],[0,1.22,.42],.085,{seg:10});BA.sph('ferro',.12,0,.95,0,{seg:8});BA.pop();O.addCircle(t.x,t.z,.35,yr2);}
+   {const t=Wd(0,1.15);BA.push(t.x,Y2,t.z,ry);{const tg=new T.Group();OX.telescopio(tg,{alt:.2});assa(BA,tg);}BA.pop();O.addCircle(t.x,t.z,.35,yr2);}
    const pl=Wd(0,-1.7);poste(pl.x,pl.z,false,Y2,yr2);
    DADOS.lugares.push({nome:'Mirante '+['do Sul','do Oeste','do Norte'][k],x:Wd(0,-.6).x,z:Wd(0,-.6).z});});
 
@@ -1366,7 +1404,7 @@ function constroi(api,VM,AM,AT,O,I){
    for(const zz of [-th/2-.05,th/2+.05])for(let k=0;k<=10;k++){const a=PI*k/10;BT.box('muralha',.9,.75,.3,Math.cos(a)*(AW/2+.35),AH+Math.sin(a)*(AW/2+.35),zz,0,{rz:a-PI/2});}}
   // portal do lado da cidade: pilares, abóbada curta, placa e lanternas
   const zi=-th/2,zo=th/2,LEXT=11;
-  for(const s of [-1,1]){BT.box('muralha',1.3,AH+2.6,3.4,s*(AW/2+.65),(AH+2.6)/2-.2,zi-1.7,0);BT.box('lanterna',.3,.4,.3,s*(AW/2+.2),AH-.6,zi-3.2,0);BT.box('ferro',.36,.08,.36,s*(AW/2+.2),AH-.36,zi-3.2,0);}
+  for(const s of [-1,1]){BT.box('muralha',1.3,AH+2.6,3.4,s*(AW/2+.65),(AH+2.6)/2-.2,zi-1.7,0);lant(BT,s*(AW/2-.12),AH-.6,zi-3.55,.8);BT.box('ferro',.04,.04,.5,s*(AW/2-.12)+s*.0,AH-.12,zi-3.45,0);}
   {const g=new T.CylinderGeometry(AW/2+1.3,AW/2+1.3,3.4,16,1,true,PI/2,PI);g.rotateX(PI/2);g.translate(0,AH,zi-1.7);BT.add('muralha',g,0,0,0,0);
    const gi=new T.CylinderGeometry(AW/2,AW/2,3.4+th+LEXT,16,1,true,PI/2,PI);gi.rotateX(PI/2);gi.translate(0,AH,(zi-3.4+zo+LEXT)/2);BT.add('abobada',gi,0,0,0,0);}
   placaNome(BT,'Túnel · '+(site?site.nome:t.id),0,AH+AW/2+1.0,zi-3.45,PI,3.6);
@@ -1374,10 +1412,10 @@ function constroi(api,VM,AM,AT,O,I){
   for(const s of [-1,1])BT.box('muralha',1.0,AH+.4,LEXT,s*(AW/2+.5),(AH+.4)/2-.2,zo+LEXT/2,0);
   {const g=new T.CylinderGeometry(AW/2+1.0,AW/2+1.0,LEXT,16,1,true,PI/2,PI);g.rotateX(PI/2);g.translate(0,AH,zo+LEXT/2);BT.add('muralha',g,0,0,0,0);
    const m=new T.CylinderGeometry(AW/2+2.4,AW/2+2.4,LEXT-1,18,1,true,PI/2,PI);m.rotateX(PI/2);m.scale(1.25,.7,1);m.translate(0,AH-1.1,zo+LEXT/2-.3);BT.add('grama',m,0,0,0,0);}
-  for(const s of [-1,1]){BT.box('muralha',1.3,AH+2.4,1.2,s*(AW/2+.65),(AH+2.4)/2-.2,zo+LEXT+.4,0);BT.box('lanterna',.3,.4,.3,s*(AW/2+.65),AH+1.6,zo+LEXT+1.05,0);}
+  for(const s of [-1,1]){BT.box('muralha',1.3,AH+2.4,1.2,s*(AW/2+.65),(AH+2.4)/2-.2,zo+LEXT+.4,0);lant(BT,s*(AW/2+.65),AH+1.5,zo+LEXT+1.3,.8);BT.box('ferro',.04,.04,.34,s*(AW/2+.65),AH+1.98,zo+LEXT+1.16,0);}
   BT.box('muralha',AW+2.6,1.0,1.2,0,AH+AW/2+.6,zo+LEXT+.4,0);
   placaNome(BT,'Cidade Aurora',0,AH+AW/2+1.45,zo+LEXT+1.05,0,3.2);
-  for(let z=zi-2.6;z<zo+LEXT-1;z+=3.6)for(const s of [-1,1])BT.box('lanterna',.18,.26,.18,s*(AW/2-.12),AH-.2,z,0);
+  for(let z=zi-2.6;z<zo+LEXT-1;z+=3.6)for(const s of [-1,1]){lant(BT,s*(AW/2-.2),AH-.3,z,.5);BT.box('ferro',.24,.035,.035,s*(AW/2-.1),AH+.0,z,0);}
   // piso do túnel (rampa até o chão de fora)
   const fim=P(t.r+zo+LEXT+1.2,T0),yFim=Math.max(FY,H(fim.x,fim.z)+.06);
   {const g=new T.BoxGeometry(AW,.12,3.4+th+LEXT+1.2);g.translate(0,0,(zi-3.4+zo+LEXT+1.2)/2);const p=g.attributes.position;const z0=zi-3.4,z1=zo+LEXT+1.2;
@@ -1454,7 +1492,7 @@ function constroi(api,VM,AM,AT,O,I){
   [[3.0,A/3],[2.6,A*2/3],[2.2,A]].forEach(([r,h],i)=>{B.add('pedra',new T.CylinderGeometry(r,r+.03,h+.35,28,1,false,-PI/2,PI),0,(h-.35)/2,0,0,{cor:i===1?cP2:cE});const g=new T.CylinderGeometry(r+.03,r+.03,.05,28,1,false,-PI/2,PI);B.add('pedra',g,0,h-.02,0,0,{cor:cC});});
   B.cyl('pedra',2.0,2.05,N.disco,0,A,N.cz,32,{cor:cC});B.add('ouro',new T.TorusGeometry(1.96,.035,5,40),0,A+N.disco,N.cz,0,{rx:PI/2});
   // lampiões na parede e balizas de pedra no pé da escada
-  for(const q of [-1,1]){B.box('ferro',.05,.05,.3,q*(W-.16),1.95+A*.5,-1.8,PI/2);B.box('lanterna',.2,.3,.2,q*(W-.32),1.9+A*.5,-1.8,0);B.box('ferro',.26,.05,.26,q*(W-.32),2.08+A*.5,-1.8,0);
+  for(const q of [-1,1]){B.box('ferro',.05,.05,.3,q*(W-.16),1.95+A*.5,-1.8,PI/2);lant(B,q*(W-.34),1.6+A*.5,-1.8,.55);
    B.box('pedra',.5,1.0,.5,q*(W+.62),.5,.62,0,{cor:cE});B.box('pedra',.62,.14,.62,q*(W+.62),1.05,.62,0,{cor:cC});B.add('runa',new T.OctahedronGeometry(.2,0),q*(W+.62),1.46,.62,0,{sy:1.5});}
   if(solto){   // casca de fora: laterais e telhado de pedra em arco
    for(const q of [-1,1])B.box('pedra',.4,S0+1.0,F+.2,q*(LP-.24),(S0+1.0)/2-.41,-F/2-.16,0,{cor:cE});

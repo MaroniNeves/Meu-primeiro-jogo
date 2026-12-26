@@ -94,7 +94,7 @@ function well(ctx,x,z,o){
  rod(g,x-.15,y+1.26,z,x,y+1.33,z,.012,M.iron,4);rod(g,x+.15,y+1.26,z,x,y+1.33,z,.012,M.iron,4);
  ctx.colCircle(x,z,1.45);ctx.noGrassC(x,z,3);
 }
-function lanternPost(ctx,x,z,m){const M=ctx.M,y=ctx.gy(x,z),g=ctx.g;cyl(g,.07,.1,2.7,m||M.woodDark,x,y,z,6,1.5);box(g,.34,.4,.34,M.lantern,x,y+2.5,z,0,1);box(g,.46,.08,.46,M.iron,x,y+2.9,z,0,1);ctx.colCircle(x,z,.2);}
+function lanternPost(ctx,x,z,m){const M=ctx.M,y=ctx.gy(x,z),g=ctx.g;cyl(g,.07,.1,2.42,m||M.woodDark,x,y,z,8,1.5);cyl(g,.12,.13,.22,m||M.woodDark,x,y,z,8,1.5);cyl(g,.085,.085,.04,M.iron,x,y+1.9,z,8,1);cyl(g,.13,.07,.12,M.iron,x,y+2.38,z,6,1);window.arcanoObjetos.poeLanterna(g,x,y+2.5+.335*.95,z,.95,M.iron,M.gold||M.iron);ctx.colCircle(x,z,.2);}
 function cabinSign(ctx,x,z,ry){const M=ctx.M,y=ctx.gy(x,z),g=ctx.g;cyl(g,.05,.05,1.9,M.woodDark,x,y,z,5,1);box(g,.9,.38,.06,M.wood,x+.35*Math.cos(ry),y+1.25,z-.35*Math.sin(ry),ry,1);}
 
 /* ---------- Casas ocas: paredes com vãos de verdade, piso, forro e móveis ---------- */

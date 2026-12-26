@@ -1083,10 +1083,16 @@ function install(){
    for(let k=0;k<8;k++)for(const zz of [GD/2-.45,-GD/2+.45]){const mm=new T.Mesh(merlonGeo,wallMat);mm.position.set(-GW/2+1.2+k*(GW-2.4)/7,GH+.85,zz);G.add(mm);}
    // Portas de madeira abertas para dentro.
    for(const side of [-1,1]){
-    const hinge=new T.Group();hinge.position.set(side*AW/2,0,-GD/2+.6);G.add(hinge);
-    const leaf=new T.Mesh(new T.BoxGeometry(AW/2,AH+1.6,.35),woodMat);leaf.position.set(-side*AW/4,(AH+1.6)/2,0);hinge.add(leaf);
-    for(const y of [1.2,AH*.55,AH]){const band=new T.Mesh(new T.BoxGeometry(AW/2-.1,.22,.42),darkMat);band.position.set(-side*AW/4,y,0);hinge.add(band);}
-    hinge.rotation.y=side*1.25;
+    // site v109: folhas 12 cm acima do piso (antes entravam nele), encostadas na parede do vão, de tábuas com ferragens, cravos e argola
+    const hinge=new T.Group();hinge.position.set(side*(AW/2-.06),.22,-GD/2+.6);G.add(hinge);const OX=window.arcanoObjetos,mw=OX.mat('nogueira'),mf=OX.mat('ferro'),LW=AW/2-.08,LH=AH+1.35,fo=new T.Group(),
+     bx=(w,h,d,m,x,y,z,rz)=>{const q=new T.Mesh(boxUV(new T.BoxGeometry(w,h,d),w,h,d,1.3),m);q.position.set(-side*x,y,z);if(rz)q.rotation.z=rz;fo.add(q);return q;};
+    for(let k=0;k<8;k++)bx(LW/8-.018,LH,.16,mw,(k+.5)*LW/8,LH/2,0);bx(LW-.04,LH-.04,.1,mf,LW/2,LH/2,0);
+    for(const y of [.24,LH*.5,LH-.24])bx(LW,.34,.26,mw,LW/2,y,0);for(const x of [.16,LW-.16])bx(.3,LH,.24,mw,x,LH/2,0);
+    for(const y of [1.25,LH*.5+1.1,LH-1.2]){bx(LW*.82,.17,.31,mf,LW*.41,y,0);bx(.24,.24,.3,mf,LW*.82,y,0,Math.PI/4);for(let k=0;k<6;k++)for(const s of [-1,1]){const c=new T.Mesh(new T.SphereGeometry(.05,6,4),mf);c.position.set(-side*(.3+k*LW*.13),y,s*.155);fo.add(c);}
+     const go=new T.Mesh(new T.CylinderGeometry(.11,.11,.4,10),mf);go.position.set(-side*.0,y,0);fo.add(go);}
+    for(const s of [-1,1]){const a=new T.Mesh(new T.TorusGeometry(.17,.028,6,18),mf);a.position.set(-side*(LW-.45),LH*.5-1.0,s*.17);fo.add(a);bx(.2,.2,.32,mf,LW-.45,LH*.5-.82,0);}
+    window.arcanoObjetos.fundeMats?window.arcanoObjetos.fundeMats(fo,hinge):hinge.add(fo);
+    hinge.rotation.y=side*1.5;
    }
    // Grade levadiça erguida (aparece no alto do arco).
    for(let k=0;k<7;k++){const bar=new T.Mesh(new T.BoxGeometry(.16,3.4,.16),darkMat);bar.position.set(-AW/2+.5+k*(AW-1)/6,AH+AW/2-.9,GD/2-1.2);G.add(bar);const tip=new T.Mesh(new T.ConeGeometry(.11,.32,6),darkMat);tip.rotation.x=Math.PI;tip.position.set(-AW/2+.5+k*(AW-1)/6,AH+AW/2-2.76,GD/2-1.2);G.add(tip);}
@@ -1095,9 +1101,9 @@ function install(){
    for(const side of [-1,1]){
     const b=new T.Mesh(new T.PlaneGeometry(2.8,7.5),bannerMat);b.position.set(side*(AW/2+2.6),GH-5,GD/2+.1);G.add(b);
     {const rodB=new T.Mesh(new T.CylinderGeometry(.06,.06,3.3,8),darkMat);rodB.rotation.z=Math.PI/2;rodB.position.set(side*(AW/2+2.6),GH-1.2,GD/2+.14);G.add(rodB);for(const e of [-1,1]){const br=new T.Mesh(new T.BoxGeometry(.08,.08,.18),darkMat);br.position.set(side*(AW/2+2.6)+e*1.3,GH-1.2,GD/2+.07);G.add(br);}}
-    const lamp=new T.Mesh(new T.BoxGeometry(.5,.7,.5),lampMat);lamp.position.set(side*(AW/2+1.1),4.2,GD/2+.5);G.add(lamp);
-    {const cap=new T.Mesh(new T.ConeGeometry(.42,.32,4),darkMat);cap.rotation.y=Math.PI/4;cap.position.set(side*(AW/2+1.1),4.71,GD/2+.5);G.add(cap);
-     const arm=new T.Mesh(new T.BoxGeometry(.07,.07,.62),darkMat);arm.position.set(side*(AW/2+1.1),5.0,GD/2+.31);G.add(arm);const hg=new T.Mesh(new T.BoxGeometry(.04,.16,.04),darkMat);hg.position.set(side*(AW/2+1.1),4.92,GD/2+.5);G.add(hg);
+    // site v109: lanterna sextavada pendurada num braço de ferro
+    {const LX=side*(AW/2+1.1),OX=window.arcanoObjetos,arm=new T.Mesh(new T.BoxGeometry(.07,.07,.72),darkMat);arm.position.set(LX,5.0,GD/2+.36);G.add(arm);const mf=new T.Mesh(OX.tubo([[LX,4.55,GD/2+.04],[LX,4.68,GD/2+.3],[LX,4.98,GD/2+.42]],.022,5),darkMat);G.add(mf);
+     OX.poeLanterna(G,LX,4.97-.6*1.25,GD/2+.62,1.25);
      const pl=new T.Mesh(new T.BoxGeometry(.32,.42,.05),darkMat);pl.position.set(side*(AW/2+1.1),4.95,GD/2+.025);G.add(pl);}
    }
    // Torres do portão, mais altas e com telhado.

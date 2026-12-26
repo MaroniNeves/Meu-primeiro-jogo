@@ -998,7 +998,7 @@ function buildPlaza(api,site){
   for(const sx of [-1,1])box(st,.6,1.1,STEP+.04,M.wall,site.x+sx*4.8,y+.52,wz);}
  if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((x,z)=>{if(Math.abs(x-site.x)>4.5)return null;const lz=z-site.z-z0;if(lz<-STEP/2||lz>(nDeg-.5)*STEP)return null;
   return topoDeg(Math.max(0,Math.min(nDeg-1,Math.round(lz/STEP))));});
- for(const sx of [-1,1])for(let z=z0;z<z1;z+=6){const wz=site.z+z,y=h(site.x,wz);box(st,.8,2.2,.8,M.wall,site.x+sx*4.8,y+1,wz);if(O)O.addCircle(site.x+sx*4.8,wz,.55);box(st,.45,.55,.45,M.glass,site.x+sx*4.8,y+2.4,wz);box(st,.6,.15,.6,M.iron,site.x+sx*4.8,y+2.75,wz);}
+ for(const sx of [-1,1])for(let z=z0;z<z1;z+=6){const wz=site.z+z,y=h(site.x,wz);box(st,.8,2.2,.8,M.wall,site.x+sx*4.8,y+1,wz);if(O)O.addCircle(site.x+sx*4.8,wz,.55);box(st,.96,.12,.96,M.trim,site.x+sx*4.8,y+2.16,wz);box(st,.5,.1,.5,M.trim,site.x+sx*4.8,y+2.27,wz);window.arcanoObjetos.poeLanterna(st,site.x+sx*4.8,y+2.32+.335*1.25,wz,1.25,M.iron,M.goldM||M.gold);}
  mergeInto(st,scene,'Escadaria do castelo');
  // Balaustradas da escadaria bloqueiam (não dá para atravessar pelos lados).
  if(O)for(const sx of [-1,1]){const zc=site.z+(z0+z1)/2;O.addBox({x:site.x+sx*4.8,z:zc,hw:.35,hd:(z1-z0)/2,rot:0});}
@@ -1178,7 +1178,7 @@ function buildGarden(api,site){
  // Bancos e lampiões ao longo dos caminhos.
  for(const sx of [-1,1])for(const z of [15.5,24.5]){const x=sx*4.1;box(g,.5,.12,1.8,M.wood,x,Y+.5,z,0,2);box(g,.1,.6,1.8,M.wood,x+sx*.25,Y+.85,z,0,2);for(const dz of [-.7,.7])box(g,.4,.45,.12,M.iron,x,Y+.23,z+dz);solidW(x,z,.35,.95);}
  for(const [x,z] of [[-3.6,12.8],[3.6,12.8],[-3.6,27],[3.6,27],[-16,20],[16,20],[-24,6.5],[24,6.5],[-24,-13],[24,-13]]){
-  cyl(g,.08,.1,2.6,M.iron,x,Y,z,8);box(g,.38,.46,.38,M.glass,x,Y+2.85,z);box(g,.5,.1,.5,M.iron,x,Y+3.12,z);if(O){const w=W(x,z);O.addCircle(w.x,w.z,.2,{ymin:Y-1,ymax:Y+3});}}
+  {const OX=window.arcanoObjetos,p=new T.Mesh(OX.torno([[.17,0],[.18,.05],[.13,.1],[.1,.24],[.13,.28],[.13,.32],[.07,.4],[.055,1.3],[.08,1.34],[.08,1.4],[.052,1.45],[.045,2.36],[.08,2.42],[.05,2.47],[.05,2.52],[.12,2.6],[0,2.6]],10),M.iron);p.position.set(x,Y,z);g.add(p);cyl(g,.2,.25,.14,M.trim,x,Y,z,8);OX.poeLanterna(g,x,Y+2.6+.335*1.1,z,1.1,M.iron,M.goldM||M.gold);}if(O){const w=W(x,z);O.addCircle(w.x,w.z,.2,{ymin:Y-1,ymax:Y+3});}}
  g.position.set(site.x,0,site.z);
  mergeInto(g,scene,'Jardim do castelo');
  // Grama do jogo no gramado (mesma malha e material dos tufos).

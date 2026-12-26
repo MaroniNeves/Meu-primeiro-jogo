@@ -9,56 +9,60 @@ if(!T)return;
 const PI=Math.PI,TAU=PI*2;
 function install(){
  const api=window.arcanoWaterV1226,VM=window.__vm,O=window.arcanoObstacles,H=window.arcanoIslandHeight,I=window.arcanoIsland,AT=window.arcanoTex;
- if(!api||!api.scene||!H||!O||!I||!I.lake||!VM||!VM.makeMats||!AT){setTimeout(install,500);return;}
+ if(!api||!api.scene||!H||!O||!I||!I.lake||!VM||!VM.makeMats||!AT||!window.arcanoObjetos||!window.arcanoObjetos.lanterna){setTimeout(install,500);return;}
  const scene=api.scene,L=I.lake,M=VM.makeMats(),{box,cyl,sph,rod,cone}=VM;
  /* lamparina de verdade: poste, braço de ferro com mão-francesa, corrente e lanterna sextavada pendurada
     (telhadinho, vidro que acende à noite, armação e base). (ax,az) = para onde o braço aponta. */
- const LAMPS=[],glassMat=new T.MeshBasicMaterial({color:'#e8dab0'});
+ const LAMPS=[],OX=window.arcanoObjetos,glassMat=OX.matLanterna();
  const LQ=[];function lantern(...a){LQ.push(a);}
  // Coloca as lamparinas depois que as passarelas existem: se o poste caiu em cima de um piso, empurra para fora (lado oposto ao braço).
  function flushLanterns(){const decks=window.arcanoExtraDecks||[],on=(x,z)=>{for(const d of decks){const y=d.surfaceAt(x,z);if(y!=null&&y>-50)return true;}return false;};
   for(const a of LQ){let [x,yb,z,ax,az,h,fy,pile]=a;const hadPile=pile!=null;let k=0;
-   while(k<40&&(on(x,z)||on(x-ax*.18,z-az*.18)||on(x+az*.18,z-ax*.18)||on(x-az*.18,z+ax*.18))){x-=ax*.1;z-=az*.1;k++;}
+   while(k<9&&(on(x,z)||on(x-ax*.18,z-az*.18)||on(x+az*.18,z-ax*.18)||on(x-az*.18,z+ax*.18))){x-=ax*.1;z-=az*.1;k++;}
    if(k>0&&hadPile)pile=Math.min(yb,H(x,z)-.3);lanternNow(x,yb,z,ax,az,h,fy,hadPile?pile:null);}}
- function lanternNow(x,yb,z,ax,az,h,fy,pile){h=h||2.3;
-  if(pile!=null)cyl(g,.1,.12,yb-pile+.05,M.log,x,pile,z,7,1.4);
-  cyl(g,.075,.1,h,M.woodDark,x,yb,z,8,1);cyl(g,.11,.11,.08,M.iron,x,yb+h-.06,z,8,1);sph(g,.065,M.gold||M.iron,x,yb+h+.08,z,1,1,1,8);
-  const LL=.55,tx=x+ax*LL,tz=z+az*LL,ty=yb+h-.14;
-  rod(g,x,ty,z,tx,ty,tz,.026,M.iron,5);rod(g,x,ty-.36,z,x+ax*LL*.55,ty,z+az*LL*.55,.018,M.iron,5);sph(g,.035,M.iron,tx,ty,tz,1,1,1,6);
-  rod(g,tx,ty,tz,tx,ty-.13,tz,.012,M.iron,4);
-  const by=ty-.13;cone(g,.17,.13,M.iron,tx,by-.13,tz,6,1);sph(g,.03,M.iron,tx,by+.01,tz,1,1,1,6);
-  cyl(g,.118,.1,.3,glassMat,tx,by-.45,tz,6,1);
-  for(let k=0;k<6;k+=2){const a=k/6*TAU+PI/6;rod(g,tx+Math.cos(a)*.122,by-.45,tz+Math.sin(a)*.122,tx+Math.cos(a)*.122,by-.14,tz+Math.sin(a)*.122,.013,M.iron,4);}
-  cyl(g,.135,.09,.06,M.iron,tx,by-.5,tz,6,1);sph(g,.028,M.iron,tx,by-.56,tz,1,1,1,6);
-  LAMPS.push({p:new T.Vector3(tx,by-.3,tz),fy});}
+ // site v109: poste torneado com anéis, braço de ferro em voluta, elos de corrente e a lanterna sextavada de feira-lanternas.js
+ function lanternNow(x,yb,z,ax,az,h,fy,pile){h=h||2.3;const LL=.62,lk=(d,y)=>[x+ax*d,yb+h+y,z+az*d],m=(geo,mt)=>{const o=new T.Mesh(geo,mt);g.add(o);return o;},em=(geo,mt,y)=>m(geo,mt).position.set(x,y,z);
+  if(pile!=null)cyl(g,.11,.13,yb-pile+.05,M.log,x,pile,z,8,1.4);
+  em(OX.torno([[.15,0],[.16,.05],[.12,.1],[.105,.2],[.12,.24],[.12,.28],[.085,.33],[.075,h*.62],[.1,h*.62+.03],[.1,h*.62+.09],[.078,h*.62+.12],[.07,h-.12],[.095,h-.08],[.095,h-.03],[.06,h],[0,h]],10),M.woodDark,yb);
+  for(const y of [.26,h*.62+.06])em(OX.torno([[.1,-.022],[.127,-.018],[.127,.018],[.1,.022]],10),M.iron,yb+y);
+  em(OX.torno([[0,0],[.075,0],[.08,.03],[.035,.05],[.055,.1],[.03,.15],[0,.17]],10),M.gold||M.iron,yb+h);
+  // braço, voluta por baixo e gancho
+  m(OX.tubo([lk(.06,-.12),lk(.3,-.1),lk(LL-.06,-.1),lk(LL+.03,-.06),lk(LL+.05,-.0),lk(LL+.01,.04),lk(LL-.03,.01)],[.026,.024,.022,.02,.017,.014,.01],6),M.iron);
+  {const p=[lk(.07,-.62),lk(.13,-.42),lk(.26,-.25)];for(let i=0;i<=9;i++){const a=-.2+i*.55,q=.1*(1-i*.075);p.push(lk(.37+Math.sin(a)*q,-.225+(1-Math.cos(a))*q*.8));}m(OX.tubo(p,.014,5),M.iron);}
+  const tx=x+ax*LL,tz=z+az*LL,ty=yb+h-.12;for(let k=0;k<3;k++){const e=new T.Mesh(new T.TorusGeometry(.021,.006,4,8),M.iron);e.position.set(tx,ty-.02-k*.031,tz);e.rotation.y=k%2*PI/2;g.add(e);}
+  const s=.74,cy=ty-.095-.6*s;OX.poeLanterna(g,tx,cy,tz,s,M.iron,M.gold||M.iron,Math.atan2(ax,az));
+  LAMPS.push({p:new T.Vector3(tx,cy,tz),fy});}
  const X0=0,ZS=-84.4,ZE=-96.6,N=30,W=4.4,WATER=L.y,DY=WATER+.5;
- const g=new T.Group(),root=new T.Group();root.name='Píer e escada do lago do castelo';scene.add(root);
+ const CERCA=[],g=new T.Group(),root=new T.Group();root.name='Píer e escada do lago do castelo';scene.add(root);
 
  /* ---------- Escada: degraus que acompanham o barranco ---------- */
- const run=(ZS-ZE)/N,tops=[],lows=[];let prev=H(X0,ZS)+.1;
- const hS=H(X0,ZS)+.1,hE=10.05;
+ const run=(ZS-ZE)/N,tops=[],lows=[];
+ const hS=H(X0,ZS)+.1,TOPO=10.08,nariz=[];
  for(let i=0;i<N;i++){
   const zc=ZS-(i+.5)*run;let hmax=-1e9,hmin=1e9;
   for(const dx of [-W/2,0,W/2])for(const dz of [-run/2,0,run/2]){const h=H(X0+dx,zc+dz);hmax=Math.max(hmax,h);hmin=Math.min(hmin,h);}
-  let top=Math.max(hS+(i+1)*(hE-hS)/N,hmax+.07,prev+.1);if(i===N-1)top=Math.max(top,hE);
-  tops.push(top);lows.push(hmin-.7);prev=top;}
+  tops.push(Math.min(TOPO,Math.max(hS+(i+1)*(TOPO-hS)/N,hmax+.05)));lows.push(hmin-.7);}
+ // site v109: a escada termina no nível do piso da cidade (antes o patamar ficava 60 cm no ar, atravessando os portões) e a subida
+ // forte do barranco é repartida: nenhum degrau passa de 30 cm (havia degraus de quase 50)
+ for(let i=N-2;i>=0;i--)tops[i]=Math.max(tops[i],tops[i+1]-.3);
+ for(let i=0;i<N;i++){if(TOPO-tops[i]<.08)tops[i]=TOPO;nariz.push(tops[i]-(i?tops[i-1]:hS)>.03);}
  const zOf=i=>ZS-(i+.5)*run;
  for(let i=0;i<N;i++){const zc=zOf(i);
   box(g,W,tops[i]-lows[i],run+.02,M.stone,X0,lows[i],zc,0,2);
-  box(g,W+.04,.08,.16,M.stoneDark,X0,tops[i]-.02,zc+run/2-.04,0,1);       // nariz do degrau
+  if(nariz[i])box(g,W+.04,.08,.16,M.stoneDark,X0,tops[i]-.02,zc+run/2-.04,0,1);       // nariz do degrau
   for(const s of [-1,1]){box(g,.62,tops[i]-lows[i]+.95,run+.02,M.stoneDark,X0+s*(W/2+.31),lows[i],zc,0,2);box(g,.82,.12,run+.04,M.stone,X0+s*(W/2+.31),tops[i]+.95,zc,0,2);}
  }
  // lampiões sobre o parapeito
  for(const i of [1,9,19,28])for(const s of [-1,1]){const x=X0+s*(W/2+.31),z=zOf(i),y=tops[i]+1.07;lantern(x,y,z,-s,0,1.9,tops[i]);}
  // patamar no alto (site v77: sem o pórtico — ele formava um segundo arco na frente do portão da cidade)
- {const topY=tops[N-1],zc=ZE-2.2;
-  box(g,W+1.6,.5,4.4,M.stone,X0,topY-.4,zc,0,2);
+ {// v109: laje do vão do portão, 1 cm abaixo do piso da cidade, da ponta da escada até onde começa o calçamento (z≈-101,2)
+  box(g,7.44,.5,4.7,M.stone,X0,TOPO-.5,ZE-2.35,0,2);
  }
  // piso e colisão da escada
  (window.arcanoGroundOverrides=window.arcanoGroundOverrides||[]).push((x,z)=>{
-  if(Math.abs(x-X0)>W/2+.15||z>ZS+.05||z<ZE-4.4)return null;
-  if(z<ZE)return tops[N-1]+.02;
-  const i=Math.min(N-1,Math.max(0,Math.floor((ZS-z)/run)));return tops[i]+.02;});
+  if(Math.abs(x-X0)>W/2+.15||z>ZS+.05||z<ZE-4.65)return null;
+  if(z<ZE)return TOPO+.005;
+  const i=Math.min(N-1,Math.max(0,Math.floor((ZS-z)/run)));return tops[i]+.005;});
  for(const s of [-1,1])O.addBox({x:X0+s*(W/2+.31),z:(ZS+ZE)/2,hw:.34,hd:Math.abs(ZS-ZE)/2+.1,rot:0});
 
  /* ---------- Píer ---------- */
@@ -69,22 +73,21 @@ function install(){
   // vigas e postes
   for(let z=PZ0+1.2;z<=TZ1;z+=2.4){const wide=z>PZ1?TW:PW;box(g,wide+.2,.22,.3,M.woodDark,X0,DY-.42,z,0,1.5);
    const xs=z>PZ1?[-TW/2+.2,-TW/4,0,TW/4,TW/2-.2]:[-PW/2+.1,PW/2-.1];
-   for(const dx of xs){const x=X0+dx,hh=H(x,z);cyl(g,.15,.18,DY+.95-hh+.4,M.log,x,hh-.4,z,7,1.4);}}
+   for(const dx of xs){const x=X0+dx,hh=H(x,z);cyl(g,.15,.18,DY-.21-hh+.4,M.log,x,hh-.4,z,7,1.4);}}
   // corrimãos
-  const post=(x,z)=>{cyl(g,.09,.1,1.15,M.woodDark,x,DY,z,6,1);};
+  // site v109: guarda-corpo igual às cercas da estrada (postes amarrados com corda e duas varas roliças)
   // vão nos dois lados onde saem as passarelas laterais (antes o corrimão fechava a passagem)
   const G0=-80.6,G1=-77.2;
   for(const s of [-1,1]){const x=X0+s*(PW/2-.08);
    for(const [za,zb] of [[PZ0+.6,G0],[G1,PZ1]]){
-    for(let z=za;z<zb-.6;z+=2.4)post(x,z);post(x,zb);if(za===G1)post(x,za);
-    rod(g,x,DY+1.05,za,x,DY+1.05,zb,.045,M.woodDark,5);rod(g,x,DY+.55,za,x,DY+.55,zb,.04,M.woodDark,5);
+    CERCA.push([[x,DY,za],[x,DY,zb]]);
     O.addBox({x:x+s*.05,z:(za+zb)/2,hw:.12,hd:(zb-za)/2,rot:0});}}
   // cabeça em T: bordas (sem corrimão na frente, para a água)
-  for(const s of [-1,1]){const x=X0+s*(TW/2-.1);for(let z=PZ1+.5;z<=TZ1;z+=2.2)post(x,z);rod(g,x,DY+1.05,PZ1+.5,x,DY+1.05,TZ1,.045,M.woodDark,5);O.addBox({x,z:(PZ1+TZ1)/2,hw:.12,hd:(TZ1-PZ1)/2,rot:0});}
-  for(let x=-TW/2+.2;x<=TW/2;x+=2.2)post(X0+x,TZ1-.1);rod(g,X0-TW/2+.1,DY+1.05,TZ1-.1,X0+TW/2-.1,DY+1.05,TZ1-.1,.045,M.woodDark,5);O.addBox({x:X0,z:TZ1-.1,hw:TW/2,hd:.12,rot:0});
+  for(const s of [-1,1]){const x=X0+s*(TW/2-.12);CERCA.push([[X0+s*(PW/2-.08),DY,PZ1],[X0+s*(PW/2-.08),DY,PZ1+.12],[x,DY,PZ1+.12],[x,DY,TZ1-.12]]);O.addBox({x,z:(PZ1+TZ1)/2,hw:.12,hd:(TZ1-PZ1)/2,rot:0});}
+  CERCA.push([[X0-TW/2+.12,DY,TZ1-.12],[X0+TW/2-.12,DY,TZ1-.12]]);O.addBox({x:X0,z:TZ1-.1,hw:TW/2,hd:.12,rot:0});
   for(const s of [-1,1])O.addBox({x:X0+s*(PW/2+(TW-PW)/4),z:PZ1+.05,hw:(TW-PW)/4,hd:.12,rot:0});
   // lampiões do píer
-  for(const [x,z,ax,az] of [[X0-PW/2-.16,PZ0+5,1,0],[X0+PW/2+.16,PZ0+11,-1,0],[X0-TW/2-.16,TZ1-1.2,1,0],[X0+TW/2+.16,TZ1-1.2,-1,0],[X0,TZ1+.16,0,-1]])lantern(x,DY-.25,z,ax,az,2.3,DY,H(x,z)-.3);
+  for(const [x,z,ax,az] of [[X0-PW/2-.16,PZ0+2.2,1,0],[X0+PW/2+.16,PZ0+11,-1,0],[X0-TW/2-.16,TZ1-1.2,1,0],[X0+TW/2+.16,TZ1-1.2,-1,0],[X0,TZ1+.16,0,-1]])lantern(x,DY-.25,z,ax,az,2.3,DY,H(x,z)-.3);
   // cestos de peixe e caixote
   box(g,.9,.5,.9,M.wood,X0+TW/2-1.2,DY,TZ1-1.5,.3,1.2);box(g,.7,.4,.7,M.woodDark,X0+TW/2-2.3,DY,TZ1-1.2,-.2,1.2);
   (window.arcanoExtraDecks=window.arcanoExtraDecks||[]).push({
@@ -108,10 +111,9 @@ function install(){
     prevRy=ry;
     for(const e of [-1,1]){const o=BW/2-.08,ax=x0+nx*e*o,az=z0+nz*e*o,bx=x1+nx*e*o,bz=z1+nz*e*o;
      if(k===0&&e===-s)continue;
-     cyl(g,.09,.1,1.15,M.woodDark,ax,ya,az,6,1);if(k===last)cyl(g,.09,.1,1.15,M.woodDark,bx,yb,bz,6,1);
-     rod(g,ax,ya+1.05,az,bx,yb+1.05,bz,.045,M.woodDark,5);
+     CERCA.push([[ax,ya,az],[bx,yb,bz]]);
      O.addBox({x:(ax+bx)/2,z:(az+bz)/2,hw:.12,hd:len/2,rot:ry});}
-    for(const e of [-1,1]){const ex=x1+nx*e*(BW/2-.1),ez=z1+nz*e*(BW/2-.1),h2=H(ex,ez);if(yb-h2>.2)cyl(g,.15,.18,yb+.95-h2+.4,M.log,ex,h2-.4,ez,7,1.4);}
+    for(const e of [-1,1]){const ex=x1+nx*e*(BW/2-.1),ez=z1+nz*e*(BW/2-.1),h2=H(ex,ez);if(yb-h2>.2)cyl(g,.15,.18,yb-.21-h2+.4,M.log,ex,h2-.4,ez,7,1.4);}
     decks.push({x0,z0,x1,z1,len,y0:ya,y1:yb});
     // lamparina no lado de fora (longe do lago), no meio dos trechos 1 e 3
     if(k===1||k===3){const mx=cx,mz=cz;let e=1;if((mx+nx-L.x)*nx+(mz+nz-L.z)*nz<0)e=-1;const px=mx+nx*e*(BW/2+.16),pz=mz+nz*e*(BW/2+.16),yy=(ya+yb)/2;lantern(px,yy-.25,pz,-nx*e,-nz*e,2.3,yy,H(px,pz)-.3);}
@@ -121,9 +123,9 @@ function install(){
    const pa=pts[pts.length-2],ryL=Math.atan2(pts[pts.length-1][0]-pa[0],pts[pts.length-1][1]-pa[1]),ux=Math.sin(ryL),uz=Math.cos(ryL),bxL=Math.cos(ryL),bzL=-Math.sin(ryL);
    const P=(a,b)=>[lx+ux*a+bxL*b,lz+uz*a+bzL*b],LW=(BW+1.2)/2,[cxL,czL]=P(-.6,0);
    if(yEnd-gE>.35){box(g,BW+1.2,.2,2.2,M.deck,cxL,yEnd-.175,czL,ryL,1.5);for(const a of [-1.5,.3]){const [vx,vz]=P(a,0);box(g,BW+1.4,.22,.3,M.woodDark,vx,yEnd-.42,vz,ryL,1.5);}
-    for(const ob of [-1,1])for(const a of [-1.5,.3]){const [px,pz]=P(a,ob*(LW-.15)),h2=H(px,pz);cyl(g,.15,.18,yEnd-h2+.4,M.log,px,h2-.4,pz,7,1.4);}
-    for(const e of [-1,1]){const [px,pz]=P(.45,e*(LW-.08)),[qx,qz]=P(-1.65,e*(LW-.08)),[ox,oz]=P(-.6,e*(LW-.08));cyl(g,.09,.1,1.15,M.woodDark,px,yEnd,pz,6,1);rod(g,qx,yEnd+1.05,qz,px,yEnd+1.05,pz,.045,M.woodDark,5);O.addBox({x:ox,z:oz,hw:.12,hd:1.1,rot:ryL});}
-    {const [ax,az]=P(.45,-(LW-.08)),[bx,bz]=P(.45,LW-.08),[fx,fz]=P(.45,0);rod(g,ax,yEnd+1.05,az,bx,yEnd+1.05,bz,.045,M.woodDark,5);O.addBox({x:fx,z:fz,hw:LW,hd:.12,rot:ryL});}}
+    for(const ob of [-1,1])for(const a of [-1.5,.3]){const [px,pz]=P(a,ob*(LW-.15)),h2=H(px,pz);cyl(g,.15,.18,yEnd-.18-h2+.4,M.log,px,h2-.4,pz,7,1.4);}
+    for(const e of [-1,1]){const [px,pz]=P(.45,e*(LW-.08)),[qx,qz]=P(-1.65,e*(LW-.08)),[ox,oz]=P(-.6,e*(LW-.08));CERCA.push([[qx,yEnd,qz],[px,yEnd,pz]]);O.addBox({x:ox,z:oz,hw:.12,hd:1.1,rot:ryL});}
+    {const [ax,az]=P(.45,-(LW-.08)),[bx,bz]=P(.45,LW-.08),[fx,fz]=P(.45,0);CERCA.push([[ax,yEnd,az],[bx,yEnd,bz]]);O.addBox({x:fx,z:fz,hw:LW,hd:.12,rot:ryL});}}
    else box(g,BW+1.2,Math.max(.2,yEnd-gE+.3),2.2,M.deck,cxL,yEnd+.025-Math.max(.2,yEnd-gE+.3),czL,ryL,1.5);
    decks.push({x0:cxL,z0:czL,len:0,end:true,y0:yEnd+.025,y1:yEnd+.025,ux,uz,bx:bxL,bz:bzL});
    {const lado=(bxL*s>=0)?1:-1,[px,pz]=P(-1.3,lado*(LW+.14));lantern(px,yEnd-.25,pz,-bxL*lado,-bzL*lado,2.3,yEnd,Math.min(yEnd-.25,H(px,pz)-.3));}
@@ -134,7 +136,7 @@ function install(){
   // sem capim crescendo por cima das passarelas
   (window.arcanoNoGrass=window.arcanoNoGrass||[]).push((x,z)=>{if(z<-82||z>-60||Math.abs(x-X0)>33)return false;for(const d of decks)if(dist(x,z,d)<.5)return true;return false;});
  }
- flushLanterns();
+ flushLanterns();root.add(OX.fazCerca(CERCA,'Cerca do píer do lago'));
  VM.mergeInto(g,root,'Píer e escada do lago do castelo');
  {const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,180,1)');gr.addColorStop(.22,'rgba(255,196,96,.6)');gr.addColorStop(1,'rgba(255,160,60,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
   const tex=new T.CanvasTexture(c),halo=new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0,fog:false}),pool=new T.MeshBasicMaterial({map:tex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0});
@@ -153,7 +155,7 @@ function install(){
   window.arcanoLampioesCastelo={LAMPS,halo,pool,glassMat,lights};   // para a exportação do Godot
   (function tick(){requestAnimationFrame(tick);const rv=window.arcanoAnimeRiver;let day=1;if(rv){const su=rv.material.uniforms.uSun.value;day=Math.min(1,Math.max(0,(su.y+.1)/.28));}
    const n=Math.min(1,Math.max(0,(.45-day)/.35)),k=n*n*(3-2*n);
-   glassMat.color.setRGB(.91+.09*k,.85-.02*k,.69-.22*k);halo.opacity=k*.95;pool.opacity=k*.5;
+   halo.opacity=k*.95;pool.opacity=k*.5;
    const cam=api.getMainCamera&&api.getMainCamera();if(!cam)return;
    const near=LAMPS.map(l=>[l,l.p.distanceToSquared(cam.position)]).sort((a,b)=>a[1]-b[1]);
    lights.forEach((pl,i)=>{const o=near[i];if(!o||k<.02||o[1]>3600){pl.intensity=0;return;}pl.position.copy(o[0].p);pl.position.y-=.05;pl.intensity=k*1.9;});})();}

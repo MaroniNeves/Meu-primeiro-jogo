@@ -7,7 +7,7 @@
 const T=window.THREE;if(!T)return;
 const TAU=Math.PI*2,PERTO=55,FOLHAS=26;
 // x, z, altura (m), modelo
-const PONTOS=[[8,-7,6.4,1],[9,-66.3,6.6,0],[-19.3,-92.3,7,1],   // ponte vermelha do início, estrada do portão sul, pé da muralha
+const PONTOS=[[8,-7,6.4,1],[21,-91,6.6,0],[-19.3,-92.3,7,1],   // ponte vermelha do início, estrada do portão sul, pé da muralha
  [-74.8,-304,6.2,1],[73,-307,6.4,0],[76,-153.3,6.2,1],[-74,-155.5,6.5,0],   // Praça do Herói, das Fontes, do Mercado e do Poço
  [9.3,-406.5,7,0],
  [-14,-8,8,2],[23.3,-46.8,8.6,2],[-30.5,-20.5,7.6,2],[14,-17.8,8.4,3],[-18.3,-42.5,8.8,3]];   // bambuzais e bétulas perto do rio e da estrada
@@ -18,6 +18,7 @@ function monta(api,pontos){
  let matF=null;mod[0].traverse(m=>{if(m.isMesh&&/leaf/.test(m.material.name))matF=new T.MeshStandardMaterial({map:m.material.map,alphaTest:.22,side:T.DoubleSide,vertexColors:true,roughness:1,name:'folha solta de outono'});});   // recorte mais baixo: de longe a folha pequena não some
  const P=[],N=[],U=[],C=[],I=[],gp=[],gc=[],gn=[],arv=[];
  for(const [x,z,h,k] of pontos){
+  const LG=window.arcanoIsland&&window.arcanoIsland.lake;if(LG&&Math.hypot(x-LG.x,z-LG.z)<LG.rx+4&&H(x,z)<LG.y+.25){console.warn('[Outono] ponto dentro do lago',x,z);continue;}   // v109: nenhuma nasce na água
   const y=H(x,z),g=mod[k].clone(),e=h/(k>1?8:6);g.name='Folhas de outono · árvore';g.position.set(x,y-.03,z);g.rotation.y=R()*TAU;g.scale.setScalar(e);cena.add(g);
   g.traverse((m)=>{if(m.isMesh){const o=[];mod[k].traverse(q=>{if(q.isMesh)o.push(q);});const q=o.find(q=>q.geometry===m.geometry);if(q&&q.customDepthMaterial)m.customDepthMaterial=q.customDepthMaterial;}});
   if(O)O.addCircle(x,z,(k>1?.75:.34)*e);
