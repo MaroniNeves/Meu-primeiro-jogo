@@ -18,6 +18,9 @@ const grama=window.arcanoGrama={niveis:NIVEIS,nivel:'n',vezes:1,alcance:0,
  set(v){if(!NIVEIS[v])return;grama.nivel=v;grama.vezes=NIVEIS[v][1];grama.alcance=NIVEIS[v][2];try{localStorage.setItem(GKEY,v);}catch(e){}}};
 try{const g=localStorage.getItem(GKEY);if(NIVEIS[g])grama.set(g);}catch(e){}
 const CHUNK=24,RANGE=mobile?44:72,NEAR=mobile?26:36,PER_M2=mobile?3:4.5; // menos tufos: a grama era o maior peso do jogo
+// Capim baixo (site v105): antes os tufos daqui tinham ~1 m e cobriam a personagem (1,45 m) até a cintura.
+// Agora ~40 cm, com o tufo mais largo; mais tufos por m², quase todos dos dois modelos leves: mesmo custo de desenho.
+const ALTO=.47,LARGO=.62,CHEIO=1.8,PESOS=[.42,.88,.97,1];
 const INNER={x0:-64,x1:64,z0:-50,z1:50};
 // Outros módulos registram aqui áreas sem grama: (x,z)=>true.
 window.arcanoNoGrass=window.arcanoNoGrass||[];
@@ -61,12 +64,12 @@ function install(){
  // A grama original que nasceu em cima de estrada some (escala zero).
  {const zero=new T.Matrix4().makeScale(0,0,0),mm=new T.Matrix4(),vv=new T.Vector3();
   for(const o of orig){let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,mm);vv.setFromMatrixPosition(mm).applyMatrix4(o.matrixWorld);if(onRoad(vv.x,vv.z)){o.setMatrixAt(i,zero);ch=true;}}if(ch)o.instanceMatrix.needsUpdate=true;}}
- function spot(x,z){
+ function spot(x,z,flor){
   for(const f of window.arcanoNoGrass)if(f(x,z))return null;
   if(onRoad(x,z))return null;
   const cs=window.arcanoCastleSite;if(cs&&Math.hypot(x-cs.x,z-cs.z)<cs.radius+2)return null; // castelo (o jardim tem a sua)
   if(inInner(x,z)){
-   if(innerGreen(x,z)<.45||filled(x,z)||innerWater(x,z))return null;
+   if(innerGreen(x,z)<.45||(!flor&&filled(x,z))||innerWater(x,z))return null;
    const y=ground.heightAt(x,z);if(Math.abs(ground.heightAt(x+1,z)-y)>.7||Math.abs(ground.heightAt(x,z+1)-y)>.7)return null;
    return y;
   }
@@ -76,14 +79,17 @@ function install(){
   const y=h(x,z);if(Math.abs(h(x+1,z)-y)>.75||Math.abs(h(x,z+1)-y)>.75)return null;
   return y;
  }
- function build(ci,cj,dens,vezes){
-  const x0=ci*CHUNK,z0=cj*CHUNK,count=Math.round(CHUNK*CHUNK*PER_M2*dens*vezes);
+ // Montagem em fatias (no máximo ~3 ms por quadro): blocos cheios não travam o celular.
+ function* build(ci,cj,dens,vezes){
+  const x0=ci*CHUNK,z0=cj*CHUNK,count=Math.round(CHUNK*CHUNK*PER_M2*CHEIO*dens*vezes);
   const lists=types.map(()=>[]);
   for(let k=0;k<count;k++){
+   if((k&63)===63)yield;
    const x=x0+hash(ci,cj,k*3)*CHUNK,z=z0+hash(ci,cj,k*3+1)*CHUNK;
    const y=spot(x,z);if(y==null)continue;
    const nt=dens<1?light:types.length;
-   lists[Math.floor(hash(ci,cj,k*3+2)*nt)%nt].push([x,y,z,hash(cj,ci,k)]);
+   const sorte=hash(ci,cj,k*3+2);let tp=0;if(nt===types.length&&nt===4)while(sorte>PESOS[tp]&&tp<3)tp++;else tp=Math.floor(sorte*nt)%nt;
+   lists[tp].push([x,y,z,hash(cj,ci,k)]);
   }
   const meshes=[];
   lists.forEach((list,t)=>{
@@ -91,7 +97,7 @@ function install(){
    const im=new T.InstancedMesh(types[t].geo,types[t].mat,list.length);
    im.name='Tapete de grama Ilha '+ci+','+cj;
    list.forEach(([x,y,z,r],i)=>{
-    m4.compose(p.set(x,y-.02,z),q.setFromEuler(e.set(0,r*6.283,0)),s.setScalar(.85+r*.4));
+    m4.compose(p.set(x,y-.02,z),q.setFromEuler(e.set(0,r*6.283,0)),s.set((.85+r*.4)*LARGO,(.8+r*.5)*ALTO,(.85+r*.4)*LARGO));
     im.setMatrixAt(i,m4);
    });
    im.instanceMatrix.needsUpdate=true;im.castShadow=false;im.receiveShadow=true;
@@ -120,13 +126,17 @@ function install(){
   queue=queue.filter(q=>want.get(q.key)===q.dens&&q.vezes===vezes).sort((a,b)=>a.d-b.d);
  }
  setInterval(update,500);
+ let obra=null;
  (function tick(){
   requestAnimationFrame(tick);
-  const job=queue.shift();if(!job)return;
-  const have=chunks.get(job.key);if(have&&have.dens===job.dens&&have.vezes===job.vezes)return;
-  const c=build(job.i,job.j,job.dens,job.vezes);if(have)free(have);chunks.set(job.key,c);
+  if(!obra){const job=queue.shift();if(!job)return;
+   const have=chunks.get(job.key);if(have&&have.dens===job.dens&&have.vezes===job.vezes)return;
+   obra={job,passo:build(job.i,job.j,job.dens,job.vezes)};}
+  const t0=performance.now();let r;do r=obra.passo.next();while(!r.done&&performance.now()-t0<3);
+  if(!r.done)return;
+  const {job}=obra,have=chunks.get(job.key);obra=null;if(have)free(have);chunks.set(job.key,r.value);
  })();
- window.arcanoIslandGrass={group,chunks};
+ window.arcanoIslandGrass={group,chunks,lugar:(x,z)=>spot(x,z,true)};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();

@@ -38,7 +38,7 @@ float animeStroke(vec2 w){
 `;
 
 /* ---------- Grama ---------- */
-const GRASS_KEY='anime-grass-v2';
+const GRASS_KEY='anime-grass-v3';
 function patchGrass(material){
  if(material.userData.animeGrass)return;
  material.userData.animeGrass=true;
@@ -64,10 +64,12 @@ function patchGrass(material){
     // base igual ao solo, pontas mais claras e amareladas.
     vec3 lawn=animePaintLawn(vAnimeRoot);
     lawn=mix(lawn,mix(lawn,animeLin(vec3(.18,.42,.47)),.36),animeCloudShade(vAnimeRoot));
-    float h=smoothstep(.15,.95,vAnimeTip);
-    vec3 grass=mix(lawn*.96,lawn*1.38+animeLin(vec3(.22,.24,.02)),h);
-    diffuseColor.rgb=grass*.80;
-   }`);
+    float h=smoothstep(.05,.90,vAnimeTip);
+    vec3 grass=mix(lawn*vec3(.50,.66,.60),lawn*1.50+animeLin(vec3(.30,.33,.04)),h);
+    diffuseColor.rgb=grass*.82;
+   }`).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+   // Luz do gramado: o tufo recebe quase a mesma luz do chão (sem lâminas escuras de costas para o sol).
+   normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),.82));`);
  };
  const baseKey=material.customProgramCacheKey;
  material.customProgramCacheKey=function(){return (baseKey?baseKey.call(this):'')+GRASS_KEY;};
