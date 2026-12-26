@@ -174,76 +174,97 @@ function kitAgua(Merger){
   return B.build();})();
  const legGeo=(()=>{const g=new T.SphereGeometry(1,10,6);g.scale(.07,.035,.17);g.translate(0,0,.12);const B=Merger();B.add(g,'#6a7a3a');return B.build();})();
  const tMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,side:T.DoubleSide});
- /* pato (desenho de referência): pata-real marrom com pintas, barriga mais clara, cabeça com faixa escura no olho,
-    colar claro, bico laranja, asa com espelho azul-escuro de borda branca, cauda clara, patas e pés laranja com membrana.
-    patinho: amarelo fofinho, bico e patas laranja. Malha suave com cor por vértice (o contorno é colocado no duckModel). */
+ /* pata e patinhos (site v114): corpo, peito, pescoço e cabeça numa pele só. As penas em escama (miolo escuro, beirada
+    clara) seguem o corpo e são desenhadas no sombreador, assim como a asa: coberteiras, o espelho azul entre faixas brancas
+    e as penas longas da ponta. Bico chato em espátula, com unha e narinas; pés com membrana. O patinho é uma penugem amarela
+    com boné, faixa no olho e manchas marrons nas costas. */
+ const KP=window.arcanoPele,C3=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];},mixC=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),sst=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
  const PC={zc:-.02,L:.36,W:t=>.205*(1-.32*Math.pow(Math.max(0,-t),1.5))*(1+.04*Math.max(0,t)),H:t=>.155*(1-.28*Math.pow(Math.max(0,-t),1.5)),
   cy:t=>.2+.075*Math.max(0,-t)**2+.02*Math.max(0,t)**2,
   // meia-largura do corpo na altura y e posição z (a asa dobrada usa para encostar)
   larg(y,z){const t=Math.max(-1,Math.min(1,(z-this.zc)/this.L)),yn=(y-this.cy(t))/(this.H(t)*(y<this.cy(t)?.9:1));return this.W(t)*Math.sqrt(Math.max(0,1-t*t-yn*yn));}};
  window.arcanoPatoCorpo=PC;
- function duckGeo(adult){const B=window.arcanoIB(),PERNAS=[],c=h=>new T.Color(h);let BL=null;
-  const elR=(x,y,z,rx,ry,rz,rot,fn,seg)=>{const g=new T.SphereGeometry(1,seg||22,Math.max(10,((seg||22)*.7)|0));g.scale(rx,ry,rz);g.rotateX(rot||0);g.translate(x,y,z);B.add(g,null,fn);};
-  const laranja='#e9862c';
-  const forma=(zc,Lz,W,H,cy,fn,seg,cima)=>{const g=new T.SphereGeometry(1,seg,Math.round(seg*.62)),p=g.attributes.position;
-   for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i);p.setXYZ(i,X*W(Z),cy(Z)+Y*H(Z)*(Y>0?(cima||1):1),zc+Z*Lz);}B.add(g,null,fn);};
-  // pena da cauda: lâmina achatada que afina até a ponta; ab = abertura para o lado, sob = inclinação para cima
-  const pena=(o,L,w,h,ab,sob,fn)=>{const g=new T.SphereGeometry(1,14,9),p=g.attributes.position;
-   for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),t=(1-Z)/2,af=Math.pow(Math.max(0,1-t),.55)*(t<.15?.75+t*1.6:1);p.setXYZ(i,X*w*af,Y*h*af+.006*t*t*0,-t*L);}
-   g.rotateX(sob);g.rotateY(ab);g.translate(o[0],o[1],o[2]);B.add(g,null,fn);};
-  const leque=(o,n,L0,w,h,abre,sob,fn,curva)=>{for(let i=0;i<n;i++){const k=n>1?i/(n-1)*2-1:0,camada=1-Math.abs(k);
-   pena([o[0]+k*w*.9,o[1]+camada*h*1.5,o[2]],L0*(.78+.22*camada),w,h,-k*abre,sob+(curva||0)*Math.abs(k),fn);}};
-  // bico de pato: chato e largo, um pouco mais largo na ponta (espátula), descendo da testa; unha escura na ponta, narinas e linha da boca
-  const bico=(zc,Lz,w,h,y0,dy,k)=>forma(zc,Lz,Z=>w*(1+.16*Z)*(Z>.75?Math.sqrt(Math.max(0,1-((Z-.75)/.25)**2))*.4+.6:1),Z=>h*(1-.18*Z)*(Z>.7?Math.sqrt(Math.max(0,1-((Z-.7)/.3)**2))*.55+.45:1),Z=>y0-dy*Z+(Z>.7?h*.25*(Z-.7)/.3:0),
-   (x,y,z,nx,ny,nz,cc)=>{const Z=(z-zc)/Lz;cc.copy(c(laranja));if(ny<-.2)cc.lerp(c('#f2a35a'),.35);if(Math.abs(ny)<.3&&y<y0-dy*Z)cc.copy(c('#b5601f'));
-    if(Z>.82&&ny>.2)cc.copy(c('#6a3d1c'));if(Z>-.45&&Z<-.2&&ny>.4&&Math.abs(Math.abs(x)-w*.35)<w*.13)cc.copy(c('#7a4420'));},28,k||.75);
-  const pe=(k,x0,z0,y1,r,y0)=>{y1=y1||-.12;r=r||1;y0=y0==null?.1:y0;BL=window.arcanoIB();BL.perna([[k*x0,y0,z0-.01],[k*(x0+.008),(y0+y1)/2+.01,z0-.015],[k*(x0+.01),y1+.012,z0+.0],[k*(x0+.01),y1,z0+.02]],.017*r,.012*r,laranja);
-   for(const a of [-.45,0,.45])BL.perna([[k*(x0+.01),y1-.003,z0+.02],[k*(x0+.01)+Math.sin(a)*.085*r,y1-.008,z0+.02+Math.cos(a)*.085*r]],.0085*r,.0065*r,laranja);
-   const sh=new T.Shape();sh.moveTo(0,0);for(const a of [-.45,-.2,0,.2,.45])sh.lineTo(Math.sin(a)*.085,Math.cos(a)*.085);sh.lineTo(0,0);const w=new T.ShapeGeometry(sh);w.scale(r,r,1);w.rotateX(PI/2);w.translate(k*(x0+.01),y1-.008,z0+.02);BL.add(w,'#ef9440');
-   const h=[k*x0,y0,z0-.01],lg=BL.build();lg.translate(-h[0],-h[1],-h[2]);PERNAS.push({g:lg,h,k});};
+ const LAR=C3('#e8892e'),LARE=C3('#b45f1c');
+ const bico=(B,y,z0,L,w,h,cor,esc)=>{   // y, z da raiz; comprimento, meia-largura e altura
+  const K2=[],R2=[];for(let i=0;i<=10;i++){const t=i/10;K2.push([0,y-L*.16*t-L*.18*Math.sin(t*PI)*.55+L*.05*t*t,z0+L*t]);R2.push([w*(.92-.16*Math.sin(Math.min(1,t*1.6)*PI)*.9+.26*sst(.35,.85,t))*(t>.86?Math.sqrt(Math.max(.02,1-((t-.86)/.145)**2)):1),h*(1-.70*sst(0,.75,t))*(t>.9?.75:1)]);}
+  B.sweep(K2,R2,{n:30,m:22,ca:0,cb:.04},null,(x,yy,z,nx,ny,nz)=>{const t=(z-z0)/L;let c=mixC(cor,esc,.55*sst(.5,0,Math.abs(x)/w)*sst(.75,.2,t));if(ny<-.1)c=mixC(cor,[1,.9,.7],.15);if(t>.86&&Math.abs(x)<w*.34)c=mixC(c,C3('#4a2a14'),.85);return c;});
+  // mandíbula e linha da boca
+  B.sweep(K2.slice(0,10).map((p,i)=>[p[0],p[1]-h*(.62-.30*i/9),p[2]]),K2.slice(0,10).map((p,i)=>[R2[i][0]*.86,h*.20]),{n:18,m:12,ca:0,cb:.08},null,()=>mixC(cor,esc,.45));
+  for(const s of [-1,1])B.ell(s*w*.42,y-L*.085+h*.50,z0+L*.22,w*.09,h*.10,L*.055,'#3a2010',null,8);};
+ const pe=(k,x0,z0,y1,r,y0,PERNAS)=>{const B=KP.Builder(),h=[k*x0,y0,z0-.01],o=[k*.008,y1-y0,.028];
+  B.sweep([[0,.012,0],[k*.004,(y1-y0)*.5,-.008],[k*.008,y1-y0+.012,.006],[k*.008,y1-y0+.002,.02]],[[.020*r,.021*r],[.0125*r,.013*r],[.0125*r,.013*r],[.014*r,.010*r]],{n:12,m:10,ca:.1,cb:.1},null,()=>LAR);
+  const an=[-.52,0,.52].map(a=>a+k*.12),Ls=[.088*r,.102*r,.090*r];
+  an.forEach((a,i)=>B.sweep([[o[0],o[1]+.002,o[2]-.008],[o[0]+Math.sin(a)*Ls[i]*.55,o[1]+.001,o[2]+Math.cos(a)*Ls[i]*.55],[o[0]+Math.sin(a)*Ls[i],o[1]-.003,o[2]+Math.cos(a)*Ls[i]]],[[.0085*r,.0075*r],[.0075*r,.0065*r],[.004*r,.0035*r]],{n:7,m:7,ca:.1,cb:.1},null,(x,y,z)=>Math.hypot(x-o[0],z-o[2])>Ls[i]*.88?C3('#6a4526'):LAR));
+  B.sweep([[o[0],o[1]+.004,o[2]-.012],[o[0]-k*.004,o[1]+.002,o[2]-.034*r]],[[.006*r,.006*r],[.002,.002]],{n:4,m:6,ca:.1,cb:.1},null,()=>LAR);
+  for(const y of [.0015,-.0025]){const P=[o[0],o[1]+y,o[2]-.004],I=[],n=16;for(let i=0;i<=n;i++){const t=i/n*2,q=Math.min(1,Math.floor(t)),u=t-q,a=an[q]+(an[q+1]-an[q])*u,L=(Ls[q]+(Ls[q+1]-Ls[q])*u)*(.95-.16*Math.sin(u*PI));P.push(o[0]+Math.sin(a)*L,o[1]+y-.002,o[2]+Math.cos(a)*L);}for(let i=1;i<=n;i++)y>0?I.push(0,i,i+1):I.push(0,i+1,i);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);B.add(g,null,null,()=>y>0?C3('#f0a24e'):LARE);}
+  PERNAS.push({g:B.build(),h,k});};
+ function duckGeo(adult){const {tubePrim:tb,ellPrim:el}=KP,PR=[],PERNAS=[],add=(p,k,sc)=>PR.push({...p,k,sc:sc||.03,col:adult?corA:corF}),B=KP.Builder();
+  const pt=[C3('#8d6f50'),C3('#b3936c'),C3('#dcc7a2'),C3('#5b4430'),C3('#c9ae86'),C3('#e8dabd')];
+  function corA(x,y,z,nx,ny,nz){let c=mixC(pt[0],pt[1],sst(.6,-.1,ny));c=mixC(c,pt[2],sst(-.25,-.8,ny)*sst(.24,.05,z));
+   c=mixC(c,C3('#9a6a42'),sst(.10,.24,z)*sst(.36,.26,y)*sst(.9,.2,Math.abs(ny))*.55);                       // peito ferrugem
+   const hd=sst(.36,.45,y);if(hd>0){let h=mixC(pt[4],pt[5],sst(-.05,-.6,ny)*.8);h=mixC(h,pt[3],sst(.42,.8,ny)*sst(.42,.33,z));   // boné
+     h=mixC(h,pt[5],.75*sst(.016,.006,Math.abs(y-.592+(z-.33)*.12))*sst(.03,.045,Math.abs(x))*sst(.24,.29,z));                 // sobrancelha
+     h=mixC(h,C3('#40301f'),.92*sst(.017,.007,Math.abs(y-.563+(z-.33)*.10))*sst(.03,.045,Math.abs(x))*sst(.20,.25,z));          // faixa do olho
+     c=mixC(c,h,hd);c=mixC(c,pt[5],.35*sst(.03,.0,Math.abs(y-.40)));}
+   return c;}
+  const am=C3('#f3d357'),amC=C3('#fbeaa0'),mar=C3('#6a4a26');
+  function corF(x,y,z,nx,ny,nz){let c=mixC(am,amC,sst(-.1,-.8,ny)*.7+.35*sst(.0,.7,nz));const ax=Math.abs(x);
+   let m=sst(.15,.55,ny)*sst(.03,-.03,z)*sst(.27,.24,y)*sst(.115,.075,ax);m*=1-sst(.035,.02,Math.hypot(ax-.055,z+.075)*.9);             // costas marrons com dois pontos amarelos
+   m=Math.max(m,sst(.60,.88,ny)*sst(.32,.36,y)*sst(.135,.09,z));m=Math.max(m,.9*sst(.012,.005,Math.abs(y-.332+(z-.1)*.1))*sst(.05,.065,ax)*sst(-.02,.02,z)*sst(.16,.12,z));return mixC(c,mar,m*.95);}
   if(adult){
-   const pintas=(x,y,z)=>{const q=.055,i=Math.floor(z/q),j=Math.floor(y/q),h=Math.abs(Math.sin(i*12.9+j*78.2+Math.sign(x)*3.1)*437.5)%1,u=z/q-i-.5,v=y/q-j-.5+(h-.5)*.3;return (Math.abs(v+Math.abs(u)*.8)<.17&&Math.abs(u)<.38)?1:0;};
-   const corpo=(x,y,z,nx,ny,nz,cc)=>{cc.copy(c('#8f7458'));cc.lerp(c('#c9b69c'),Math.max(0,-ny-.05)*.9);if(pintas(x,y,z)&&ny>-.45)cc.copy(c('#5a4431'));};
-   {const g=new T.SphereGeometry(1,72,44),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),t=p.getZ(i);p.setXYZ(i,X*PC.W(t),PC.cy(t)+Y*PC.H(t)*(Y<0?.9:1),PC.zc+t*PC.L);}B.add(g,null,corpo);}
-   {const branca=(x,y,z,nx,ny,nz,cc)=>{cc.copy(c('#ebe5d7'));const r=Math.abs(Math.sin(x*60));if(r<.1&&z>-.44)cc.lerp(c('#b39c80'),.4);if(ny>.5&&z>-.4)cc.lerp(c('#a68b6c'),.35);};
-    leque([0,.282,-.32],7,.19,.05,.014,.17,.4,branca,-.05);leque([0,.3,-.31],5,.13,.045,.013,.13,.48,branca,-.03);
-    elR(0,.29,-.33,.08,.045,.08,.35,(x,y,z,nx,ny,nz,cc)=>{cc.copy(c('#8f7458'));cc.lerp(c('#d8ccb8'),Math.max(0,-ny)*.6);},18);}
-   // pescoço e cabeça numa peça só: um tubo que sobe do peito, curva para a frente e engrossa na cabeça (sem “bolinha em cima do pescoço”)
-   {const KEY=[[0,.19,.16],[0,.3,.215],[0,.41,.245],[0,.485,.252],[0,.525,.292],[0,.523,.338],[0,.507,.385],[0,.49,.435],[0,.479,.49],[0,.474,.53]],cur=new T.CatmullRomCurve3(KEY.map(k=>new T.Vector3(...k)));
-    const PR=[[.14,.15],[.1,.108],[.071,.077],[.077,.083],[.083,.088],[.072,.07],[.054,.045],[.043,.028],[.046,.021],[.044,.018]],n=110,m=40,X=new T.Vector3(1,0,0),up=new T.Vector3(),pos=[],idx=[];
-    const PHI=[.25,.3,.36,.72,1.28,1.6,1.8,1.82,1.76,1.72],cPh=new T.CatmullRomCurve3(PHI.map(p=>new T.Vector3(p,0,0))),cPr=new T.CatmullRomCurve3(PR.map(p=>new T.Vector3(p[0],p[1],0)));
-    for(let i=0;i<=n;i++){const s=i/n,P=cur.getPoint(s),ph=cPh.getPoint(s).x,wd=cPr.getPoint(s);up.set(0,-Math.sin(ph),Math.cos(ph));
-     const w=wd.x,d=wd.y;
-     let cap=1;if(s<.04)cap=Math.sqrt(Math.max(0,1-(1-s/.04)**2));if(s>.94)cap=Math.min(cap,Math.sqrt(Math.max(0,1-(1-(1-s)/.06)**2)));
-     for(let j=0;j<m;j++){const a=j/m*TAU;pos.push(P.x+Math.cos(a)*w*cap,P.y+up.y*Math.sin(a)*d*cap,P.z+up.z*Math.sin(a)*d*cap);}}
-    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m,cq=(i+1)*m+j,dq=(i+1)*m+(j+1)%m;idx.push(a,cq,b,b,cq,dq);}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
-    B.add(g,null,(x,y,z,nx,ny,nz,cc)=>{cc.copy(c('#9c8268'));if(Math.abs(y-.4)<.025)cc.lerp(c('#c9bba4'),.3*(1-Math.abs(y-.4)/.025));
-     const hd=Math.min(1,Math.max(0,(y-.44)/.06));if(hd>0){const h=new T.Color('#a68e72');if(ny>.6&&z>.21)h.copy(c('#6a523c'));
-      {const dd=Math.abs(y-.558-(z-.31)*.1+(z-.31)*(z-.31)*.6);if(Math.abs(x)>.03&&z<.41&&z>.18&&dd<.03)h.lerp(c('#4a3626'),dd<.017?1:.55);}
-      if(ny<-.3&&z>.27)h.lerp(c('#d5c6ae'),.5);if(ny<.6&&ny>-.1&&z>.3)h.lerp(c('#c3b096'),.35);cc.lerp(h,hd);}
-     const bz=Math.min(1,Math.max(0,(z-.378+(y-.5)*.12)/.006));if(bz>0){const b=new T.Color(laranja);const yc=.507-(z-.385)*.31;if(ny<-.25)b.lerp(c('#f2a35a'),.35);if(Math.abs(nx)>.8&&y<yc+.002)b.copy(c('#b5601f'));
-      if(z>.519&&ny>.1)b.lerp(c('#6a3d1c'),.8);if(z>.395&&z<.415&&ny>.45&&Math.abs(Math.abs(x)-.016)<.007)b.copy(c('#7a4420'));cc.lerp(b,bz);}});}
-   for(const k of [-1,1]){B.ell(k*.064,.553,.31,.013,.022,.022,'#f0ece2',null,14);B.ell(k*.069,.553,.315,.011,.018,.018,'#0b0b0c',null,14);B.ell(k*.077,.56,.322,.004,.006,.006,'#ffffff',null,6);
-    pe(k,.075,.02,-.07,1,.09);}}
-  else{
-   const am=(x,y,z,nx,ny,nz,cc)=>{cc.copy(c('#f4d65a'));cc.lerp(c('#d9b23a'),Math.max(0,-ny)*.35);cc.lerp(c('#fff1a8'),Math.max(0,ny-.4)*.4);};
-   elR(0,.15,-.01,.14,.13,.17,-.1,am,22);
-   elR(0,.31,.06,.105,.1,.1,0,am,22);
-   leque([0,.175,-.15],5,.07,.022,.014,.35,.75,am,.1);
-   bico(.172,.048,.031,.02,.295,.012);
-   for(const k of [-1,1]){B.ell(k*.075,.33,.12,.016,.022,.022,'#0b0b0c',null,10);B.ell(k*.085,.338,.13,.006,.007,.007,'#ffffff',null,6);pe(k,.05,.02,-.05,.75,.06);}}
-  const g=B.build();g.pernas=PERNAS;return g;}
- const dMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),DG=[duckGeo(true),duckGeo(false)];
- const nubG=(()=>{const B=window.arcanoIB(),g=new T.SphereGeometry(1,16,11);g.scale(.04,.06,.1);g.rotateX(.15);g.translate(0,-.05,-.06);
-  B.add(g,null,(x,y,z,nx,ny,nz,cc)=>{cc.set('#f4d65a');cc.lerp(new T.Color('#d9b23a'),.25+Math.max(0,-ny)*.2);});return B.build();})();
- const wingG=(()=>{const g=new T.PlaneGeometry(1,1,42,22),p=g.attributes.position,c=h=>new T.Color(h);
-  for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=.5-p.getY(i),fr=.11-.07*u*u,ch=.24-.06*u+.05*Math.sin(Math.min(1,u*1.3)*PI)+.035*Math.abs(Math.sin(u*PI*7)),z=fr-v*ch,x=u*.6;p.setXYZ(i,x,-.01*Math.sin(u*PI)+.02*v,z);}
-  g.computeVertexNormals();const B=window.arcanoIB();B.add(g,null,(x,y,z,nx,ny,nz,cc)=>{const u=x/.6;cc.copy(c('#8a6f52'));if(u>.62)cc.lerp(c('#4e3c2c'),.75);if(Math.sin(u*PI*7)>.82&&u>.15)cc.lerp(c('#5e4a36'),.5);
-   const t=z+.1+.06*u;if(u>.1&&u<.5){if(Math.abs(t)<.025)cc.copy(c('#35326e'));else if(Math.abs(t)<.04)cc.copy(c('#f6f4ee'));}if(z>.06-.07*u*u)cc.lerp(c('#a68e72'),.5);});return B.build();})();
- const patoInk=new T.MeshBasicMaterial({color:'#1e1a16',side:T.BackSide});patoInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.0065;');};patoInk.customProgramCacheKey=()=>'pato-ink-v2';
- const patoInkP=patoInk.clone();patoInkP.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>'+String.fromCharCode(10)+' transformed+=normal*.003;');};patoInkP.customProgramCacheKey=()=>'pato-ink-p2';
- const patoInkF=patoInk.clone();patoInkF.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>'+String.fromCharCode(10)+' transformed+=normal*.0055;');};patoInkF.customProgramCacheKey=()=>'pato-ink-f2';
+   const kp=[],pr=[];for(let i=0;i<=14;i++){const t=-1+i/7,q=Math.sqrt(Math.max(.004,1-t*t));kp.push([0,PC.cy(t)-.004,PC.zc+t*PC.L]);pr.push([PC.W(t)*q,PC.H(t)*.96*q]);}
+   add(tb(kp,pr,{n:40,ca:0,cb:0}),.02);
+   add(tb([[0,.235,.12],[0,.315,.205],[0,.40,.243],[0,.485,.262],[0,.545,.295]],[[.135,.135],[.098,.104],[.066,.070],[.060,.064],[.066,.066]],{n:24,ca:.12,cb:.15}),.10);
+   add(el(0,.557,.312,.072,.072,.094),.05);for(const s of [-1,1])add(el(s*.030,.536,.335,.045,.045,.055),.04);
+   add(el(0,.553,.385,.040,.034,.034),.045);                                                                             // testa que entra no bico
+   add(el(0,.275,-.31,.085,.055,.10),.07);
+   bico(B,.548,.392,.135,.041,.030,LAR,LARE);
+   // cauda em leque: penas marrons de beirada creme
+   const pena=(ab,sob,L,w,y,cl)=>{const g=KP.sweepGeo([[0,0,0],[0,.004,-L*.5],[0,.012,-L]],[[w*.7,.006],[w,.006],[w*.30,.003]],{n:12,m:10,ca:.1,cb:.10});g.rotateX(sob);g.rotateY(ab);g.translate(Math.sin(ab)*-.03,y,-.33);B.add(g,null,null,(x,yy,z)=>{const qx=x*Math.cos(ab)-(z+.33)*Math.sin(ab)*1,e=Math.abs(qx+Math.sin(ab)*.03)/w;return mixC(cl?C3('#8a6b4b'):C3('#6b5039'),pt[5],Math.max(sst(.45,.7,e),sst(-.33-L*.80,-.33-L*.93,z)));});};
+   for(let i=0;i<9;i++){const k=i/4-1;pena(-k*.62,.20-.05*Math.abs(k),.185-.035*Math.abs(k),.030,.272+.012*(1-Math.abs(k)),0);}for(let i=0;i<6;i++){const k=i/2.5-1;pena(-k*.46,.30,.125-.02*Math.abs(k),.028,.290+.010*(1-Math.abs(k)),1);}
+   for(const k of [-1,1])pe(k,.075,.02,-.07,1,.09,PERNAS);
+  }else{
+   add(tb([[0,.17,-.17],[0,.155,-.08],[0,.15,.03],[0,.17,.13]],[[.075,.075],[.135,.125],[.138,.128],[.085,.085]],{n:20,ca:.3,cb:.3}),.03);
+   add(el(0,.225,.045,.100,.095,.100),.10);
+   add(el(0,.318,.062,.097,.092,.100),.06);for(const s of [-1,1])add(el(s*.045,.288,.095,.055,.05,.055),.04);add(el(0,.305,.150,.034,.028,.026),.035);add(el(0,.185,-.17,.05,.045,.05),.05);
+   bico(B,.302,.158,.066,.031,.022,C3('#d9893c'),C3('#8a5428'));
+   // penugem arrepiada: topete, bochechas, peito e cauda
+   const R=(()=>{let s=77;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};})();
+   for(let i=0;i<9;i++){const a=(R()-.5)*1.4;KP.mecha(B,[Math.sin(a)*.03,.402,.05-.03*R()],[Math.sin(a)*.6,.8,-.35+R()*.4],0,.034+.018*R(),.0065,mar,am);}
+   for(let i=0;i<10;i++){const a=(R()-.5)*1.7;KP.mecha(B,[Math.sin(a)*.045,.195+.02*R(),-.205],[Math.sin(a)*.7,.55+.3*R(),-.75],0,.055+.02*R(),.011,mixC(am,mar,.5*R()),am);}
+   for(const k of [-1,1])pe(k,.055,.02,-.05,.80,.06,PERNAS);}
+  const olho=B0=>{for(const s of [-1,1]){const E=adult?[.0650,.566,.340,.0215]:[.0855,.330,.112,.0215],m0=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,s*(adult?-.42:-.5),0,'YXZ')).setPosition(s*E[0],E[1],E[2]),q=E[3],o=(a,b,f,c)=>{const g=new T.SphereGeometry(1,16,12);g.scale(q*.62,q*a,q*b);g.translate(s*f*q,0,0);B0.add(g,c,m0);};
+   o(1.10,1.18,-.08,adult?'#e6d6b4':'#dcbc4e');o(.98,1.02,.02,'#1a0f08');o(.90,.94,.07,'#5a3216');o(.76,.78,.13,'#060404');const h=new T.Vector3(s*q*.72,q*.38,q*.32).applyMatrix4(m0),j=new T.Vector3(s*q*.76,-q*.34,-q*.26).applyMatrix4(m0);B0.ell(h.x,h.y,h.z,q*.20,q*.25,q*.25,'#ffffff',null,8);B0.ell(j.x,j.y,j.z,q*.10,q*.11,q*.11,'#ffd9a0',null,6);}};
+  olho(B);
+  const g=KP.casco(PR,adult?(mobile?.0140:.0122):(mobile?.0150:.0135));g.pernas=PERNAS;g.extra=B.build();return g;}
+ const dMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,side:T.DoubleSide}),DG=[duckGeo(true),duckGeo(false)];
+ // penas em escama no corpo e riscos finos na cabeça
+ const plumaM=KP.detalhe(new T.MeshStandardMaterial({name:'plumagem da pata',vertexColors:true,roughness:.85}),'pato-pena',`
+  float hd=smoothstep(.37,.45,plP.y),fi=plR(vec3(plP.x*160.,plP.y*160.,plP.z*38.));
+  float an=atan(plP.x,plP.y-.17),z=plP.z+.10*max(0.,plP.y-.25),fil=-z*21.,col=an*3.7;
+  if(n.z>.50&&plP.z>.12){fil=(.42-plP.y)*21.;col=plP.x*21.;}
+  if(n.z<-.62&&plP.z<-.22){fil=(plP.y+.1)*21.;col=plP.x*21.;}
+  float best=0.,bd=9.;vec2 bf=vec2(0.);for(int i=0;i<3;i++){float r=floor(fil)-float(i)+1.;vec2 f=vec2(fract(col+.5*mod(r,2.))-.5,fil-r);if(f.y<0.||f.y>1.95)continue;float e=length(vec2(f.x*1.70,max(0.,f.y-.75)*.98));if(e<.92){bf=f;best=e;}}
+  float bor=smoothstep(.60,.78,best),mio=(1.-smoothstep(.12,.40,abs(bf.x)*1.5+abs(bf.y-1.05)*.6)),raq=1.-smoothstep(.0,.03,abs(bf.x));
+  float forca=(1.-hd)*smoothstep(-.92,-.35,n.y);vec3 c=diffuseColor.rgb;
+  c=mix(c,plC(74.,54.,36.),mio*.72*forca);c=mix(c,plC(226.,204.,164.),bor*.62*forca);c=mix(c,plC(50.,36.,24.),raq*.25*forca*(1.-bor));
+  float ri=plR(vec3(plP.x*150.,plP.y*70.,plP.z*46.));c*=mix(1.,.72+.50*ri,hd);c*=.90+.18*fi;diffuseColor.rgb=c;`);
+ const penugemM=KP.detalhe(new T.MeshStandardMaterial({name:'penugem do patinho',vertexColors:true,roughness:1}),'pato-penugem',`
+  float a=plR(vec3(plP.x*120.,plP.y*46.,plP.z*70.)),b=plR(vec3(plP.x*260.,plP.y*90.,plP.z*150.)+5.);diffuseColor.rgb*=.80+.26*a+.16*b;`);
+ // asa: u = da raiz até a ponta, v = da borda da frente até a ponta das penas
+ const asaM=KP.detalhe(new T.MeshStandardMaterial({name:'asa da pata',vertexColors:true,roughness:.7,side:T.DoubleSide}),'pato-asa',`
+  float u=plU.x,v=plU.y;vec3 c=plC(142.,112.,82.);
+  if(v<.47){float r=v/.47*4.2,l=floor(r),q=fract(u*11.+.5*mod(l,2.))-.5,fy=fract(r);float e=length(vec2(q*1.5,max(0.,fy-.35)*1.05));c=mix(plC(96.,72.,50.),plC(222.,200.,160.),smoothstep(.50,.66,e));c=mix(c,plC(120.,92.,66.),(1.-fy)*.5);c*=.9+.2*plR(vec3(u*90.,v*30.,1.));}
+  else{float np=mix(12.,10.,step(.58,u)),q=fract(u*np)-.5,bd=smoothstep(.36,.46,abs(q)),rq=1.-smoothstep(.02,.05,abs(q));float prim=smoothstep(.56,.60,u);
+   vec3 sec=v<.55?plC(246.,242.,232.):v<.585?plC(22.,20.,26.):v<.80?mix(plC(38.,52.,150.),plC(96.,70.,190.),smoothstep(.2,.8,plR(vec3(u*26.,v*20.,2.)))):v<.835?plC(22.,20.,26.):v<.93?plC(246.,242.,232.):plC(150.,122.,92.);
+   if(u<.05)sec=plC(130.,102.,74.);vec3 pr=mix(plC(92.,72.,54.),plC(58.,44.,34.),smoothstep(.5,1.,v));pr=mix(pr,plC(196.,174.,140.),bd*.65);
+   c=mix(mix(sec,sec*.55,bd*.7),pr,prim);c*=1.-.28*rq;c*=.92+.16*plR(vec3(u*200.,v*18.,3.));}
+  diffuseColor.rgb=c;`);
+ const nubG=(()=>{const B=KP.Builder(),g=new T.SphereGeometry(1,18,12);g.scale(.034,.055,.088);g.rotateX(.18);g.translate(0,-.05,-.055);B.add(g,null,null,(x,y,z,nx,ny)=>mixC(C3('#f3d357'),C3('#86663a'),.55*sst(.0,.8,ny)));
+  for(let i=0;i<4;i++)KP.mecha(B,[.006,-.045-.014*i,-.115+.006*i],[.12,-.15+.1*i,-1],0,.036,.010,C3('#e2bf4c'),C3('#fbeaa0'));return B.build();})();
+ const wingG=null;
+ const tintaP=(d,k)=>{const m=new T.MeshBasicMaterial({color:'#1c140e',side:T.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*'+d+';');};m.customProgramCacheKey=()=>k;return m;};
+ const patoInk=tintaP('.0034','pato-ink-v3'),patoInkP=tintaP('.0018','pato-ink-p3'),patoInkF=tintaP('.0034','pato-ink-f3');
  // patinador: corpo fino e comprido marrom, cabeça com olhos e antenas, patas da frente curtas,
  // patas do meio e de trás muito longas, com o "joelho" alto e a ponta apoiada na água
  const strGeo=(()=>{const B=window.arcanoIB(),c=h=>new T.Color(h),pata='#5a4a38';
@@ -255,79 +276,85 @@ function kitAgua(Merger){
    B.perna([[k*.05,.13,.08],[k*.3,.3,.22],[k*.62,.12,.48],[k*.78,0,.62]],.013,.006,pata);
    B.perna([[k*.05,.13,-.04],[k*.28,.28,-.2],[k*.55,.1,-.62],[k*.66,0,-.8]],.013,.006,pata);}
   return B.build();})();
- return {uT,fishGeo,SP,fishMat,fishInk,turtleGeo,legGeo,tMat,duckGeo,dMat,DG,wingG,strGeo,patoInk,patoInkF,patoInkP,nubG};}
-/* ---------- tartaruga (estilo da referência) ----------
-   Casco abaulado com placas hexagonais (borda marrom larga, anel amarelo, centro claro com contorno fino) e uma
-   fileira de placas marginais retangulares; plastrão amarelo aparecendo sob a borda. Corpo dentro do casco: patas
-   grossas e o pescoço saem de baixo da borda. Medidas em "unidades de tartaruga" (pés em y=0, frente para +z).
-   As patas ficam em grupos no "quadril": a animação continua girando L.l.rotation.x (andar/nadar). */
-const tartInk=new T.MeshBasicMaterial({color:'#1e1a16',side:T.BackSide});
-tartInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.012;');};
-tartInk.customProgramCacheKey=()=>'tart-ink-v3';
-const TART={SX:.5,SY:.51,SZ:.64,Y0:.48,HIP:.46};
+ return {uT,fishGeo,SP,fishMat,fishInk,turtleGeo,legGeo,tMat,duckGeo,dMat,DG,wingG,strGeo,patoInk,patoInkF,patoInkP,nubG,plumaM,penugemM,asaM};}
+/* ---------- tartaruga de água doce (site v114) ----------
+   Casco baixo e largo, com aba que levanta atrás; as placas (5 no meio, 4 de cada lado e as da borda) são desenhadas no
+   sombreador com sulcos, anéis de crescimento e raios amarelos. Cabeça, pescoço e patas verde-oliva com listras amarelas e
+   a mancha vermelha atrás do olho; pés espalmados com membrana e unhas. Medidas em "unidades de tartaruga" (pés em y=0,
+   frente para +z). As patas ficam em grupos no "quadril": a animação continua girando L.l.rotation.x (andar/nadar). */
+const tartInk=new T.MeshBasicMaterial({color:'#171a10',side:T.BackSide});
+tartInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.0075;');};
+tartInk.customProgramCacheKey=()=>'tart-ink-v4';
+const TART={SX:.5,SY:.36,SZ:.62,Y0:.30,HIP:.28};
 function tartarugaKit(K){if(K._tart)return K._tart;
- const Bl=window.arcanoPele.Builder,mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});
- const C=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
- const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
- const sst=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
- const fr=v=>v-Math.floor(v);
- const {SX,SY,SZ,Y0}=TART;
- const hexd=(fx,fy)=>Math.max(Math.abs(fy),Math.abs(fx)*.87+Math.abs(fy)*.5);
- // placa: devolve [distância ao centro (0..1), é marginal?]
- const placa=(x,y,z)=>{
-  const v=Math.asin(clamp(y,-1,1))/(PI/2);
-  if(v<.24){const u=(Math.atan2(x,z)+PI)/TAU*26,fx=2*fr(u)-1,fy=2*clamp((v+.14)/.38,0,1)-1;return [Math.max(Math.abs(fx)*1.05,Math.abs(fy)),1];}
-  const ax=Math.abs(x);
-  if(ax<.26){const fy=2*fr((z+.95)/1.9*5)-1,fx=x/.26;return [hexd(fx,fy*1.05),0];}
-  const fx=2*clamp((ax-.26)/(.93-.26),0,1)-1,fy=2*fr((z+.97)/1.94*4)-1;return [hexd(fx*.95,fy),0];};
- const groove=C('#3a2414'),brown=C('#77492a'),brown2=C('#8e5c35'),yellow=C('#c8973c'),pale=C('#e8cc8a'),line=C('#a8743a');
- const corPlaca=(d,marg)=>{
-  if(marg){let c=mix(yellow,brown2,sst(.42,.48,d));c=mix(c,brown,sst(.62,.7,d));return mix(c,groove,sst(.9,.96,d));}
-  let c=mix(pale,line,sst(.26,.29,d));c=mix(c,yellow,sst(.3,.33,d));c=mix(c,brown2,sst(.48,.52,d));c=mix(c,brown,sst(.6,.64,d));return mix(c,groove,sst(.9,.96,d));};
- const shell=(()=>{const g=new T.SphereGeometry(1,240,120,0,TAU,0,PI*.57),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),d=placa(x,y,z)[0],sulco=sst(.88,1,d)*.014;
-   p.setXYZ(i,x*SX-x*sulco,Y0+y*SY-Math.max(0,y)*sulco,z*SZ-z*sulco);}
-  const B=Bl();B.add(g,null,null,(X,Y,Z)=>{const q=placa(X/SX,(Y-Y0)/SY,Z/SZ),c=corPlaca(q[0],q[1]),v=.96+.04*Math.sin(X*61+Z*47+Y*29);return [c[0]*v,c[1]*v,c[2]*v];});
-  return B.build();})();
- // plastrão (faixa amarela sob a borda) e o corpo por dentro
- const pele=C('#77705a'),peleClara=C('#968f74'),escura=C('#5a5442');
- const under=Bl();
- under.ell(0,Y0-.15,0,SX*.94,.1,SZ*.98,null,(x,y,z)=>{const s=Math.abs(Math.sin(z*9))<.1||Math.abs(x)<.012;return s?C('#9a7636'):C('#c9a24e');},28);
- under.ell(0,Y0-.06,0,SX*.86,.13,SZ*.86,null,()=>pele,20);
- // pata: coluna grossa (mais larga em cima), cotovelo leve, pé largo com unhas; escamas em "U" na frente, dobras atrás
- const pata=(front)=>{const B=Bl(),r=front?.135:.14,L=TART.HIP+.02;
-  const col=(x,y,z,nx,ny,nz)=>{let c=pele;
-   if(front&&nz>.15&&Math.sin(y*46)>.35&&Math.sin(x*60+y*20)>-.2)c=escura;
-   if(!front&&Math.abs(Math.sin(y*38))>.93)c=escura;
-   if(nz<-.4)c=mix(c,peleClara,.2);return c;};
-  B.sweep([[0,.02,0],[0,-L*.35,front?.03:0],[0,-L*.7,front?.02:.01],[0,-L+.04,front?.04:.02]],[[r*1.25,r*1.2],[r*1.05,r],[r*.88,r*.85],[r*.92,r*.9]],{n:16,m:16,ca:.15,cb:0},null,col);
-  B.ell(0,-L+.035,front?.05:.03,r*1.12,.04,r*1.25,null,()=>pele,16);
-  for(let k=0;k<5;k++){const a=(k-2)*.36;B.ell(Math.sin(a)*r*.95,-L+.022,(front?.05:.03)+Math.cos(a)*r*1.12,.02,.016,.026,'#ddd3b4',null,8);}
+ const KP=window.arcanoPele,Bl=KP.Builder,{tubePrim:tb,ellPrim:el}=KP;
+ const C=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];},mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),sst=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
+ const {SX,SY,SZ,Y0,HIP}=TART,PLACA=`
+  vec3 e=plE;float v=asin(clamp(e.y,-1.,1.))/1.5708,d,mg=0.;vec2 f;
+  if(v<.17){float u=(atan(e.x,e.z)+3.14159)/6.28318*26.;f=vec2(2.*fract(u)-1.,2.*clamp((v+.16)/.33,0.,1.)-1.);d=max(abs(f.x)*1.02,abs(f.y));mg=1.;}
+  else{float ax=abs(e.x),lv=.27-.045*cos((e.z+.95)/1.9*31.4159);if(ax<lv){f=vec2(e.x/lv,2.*fract((e.z+.95)/1.9*5.)-1.);d=max(abs(f.y),abs(f.x));}
+   else{f=vec2(2.*clamp((ax-lv)/(.95-lv),0.,1.)-1.,2.*fract((e.z+.97)/1.94*4.)-1.);d=max(abs(f.x)*.95,abs(f.y));}}`;
+ // casco: meia esfera achatada; aba da borda levemente virada, serrilha atrás, sulco entre as placas no próprio relevo
+ const shell=(()=>{const g=new T.SphereGeometry(1,120,54,0,TAU,0,PI*.56),p=g.attributes.position,E=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);E.set([x,y,z],i*3);const aba=sst(.30,-.02,y),tras=sst(-.2,-.9,z),ser=.018*Math.abs(Math.sin(Math.atan2(x,z)*13))*tras*aba,k=1+.075*aba+.05*aba*tras+ser;
+   const quilha=.020*Math.exp(-x*x*70)*sst(.4,.8,y);p.setXYZ(i,x*SX*k*(1-.05*z),Y0+Math.pow(Math.max(0,y),.88)*SY+Math.min(0,y)*SY*.55+.03*aba*tras+quilha,z*SZ*k);}
+  g.setAttribute('aE',new T.BufferAttribute(E,3));const c=new Float32Array(p.count*3).fill(1);g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();return g;})();
+ const cascoM=KP.detalhe(new T.MeshStandardMaterial({name:'casco de tartaruga',vertexColors:true,roughness:.5,side:T.DoubleSide}),'tart-casco',PLACA+`
+  float g=plR(plP*26.),g2=plR(plP*7.);vec3 c=mix(plC(78.,98.,42.),plC(52.,72.,34.),smoothstep(.2,.9,d));c*=.86+.22*g+.16*g2;
+  float an=sin(d*34.+g2*1.5)*.5+.5;c*=.90+.14*an*(1.-mg);                                                // anéis de crescimento
+  if(mg<.5){float a=atan(f.y,f.x);float ra=cos(a*7.+.5*plR(plP*9.))*.5+.5;                             // raios amarelos que saem do meio
+   c=mix(c,plC(214.,184.,72.),smoothstep(.86,.97,ra)*smoothstep(.16,.34,d)*(1.-smoothstep(.58,.80,d))*.80);
+   c=mix(c,plC(196.,160.,64.),(1.-smoothstep(.10,.17,d))*.75);c=mix(c,plC(186.,158.,66.),smoothstep(.80,.84,d)*(1.-smoothstep(.87,.90,d))*.75);}
+  else{c=mix(c,plC(222.,188.,78.),(1.-smoothstep(.10,.18,abs(f.x)))*smoothstep(-.9,-.5,f.y)*.85);c=mix(c,plC(206.,120.,54.),(1.-smoothstep(.22,.26,abs(abs(f.x)-.42)*3.))*(1.-smoothstep(.0,.5,f.y))*.7);}
+  c=mix(c,plC(26.,30.,16.),smoothstep(.90,.965,d));
+  float mu=smoothstep(.56,.70,plR(plP*5.+3.))*smoothstep(.1,.7,n.y)*(1.-mg);c=mix(c,plC(98.,136.,52.),mu*.35);   // limo
+  if(!gl_FrontFacing)c=plC(196.,164.,96.);diffuseColor.rgb=c;`,true);
+ // plastrão e corpo por dentro
+ const pele=C('#5c7440'),claraP=C('#b9b46a'),under=Bl(),am=C('#dcb85e');
+ under.ell(0,Y0-.075,.0,SX*.95,.085,SZ*.97,null,(x,y,z)=>{const q=Math.abs(Math.sin(z*8.5))<.10||Math.abs(x)<.012;const m=Math.sin(x*22+z*5)*Math.sin(z*17)>.55;return q?C('#8a6a34'):m?C('#6b5a34'):am;},30);
+ under.ell(0,Y0-.02,0,SX*.88,.10,SZ*.88,null,()=>pele,20);
+ // cabeça e pescoço numa malha só
+ const PR=[];const add=(p,k)=>PR.push({...p,k,sc:.04,col:(x,y,z,nx,ny,nz)=>mix(pele,claraP,sst(-.25,-.75,ny))});
+ add(tb([[0,.24,.34],[0,.30,.56],[0,.42,.74],[0,.50,.86]],[[.150,.120],[.118,.105],[.092,.092],[.088,.088]],{n:18,ca:.1,cb:.1}),.05);
+ add(el(0,.535,.935,.108,.090,.140),.07);add(el(0,.520,1.045,.072,.060,.080),.05);add(el(0,.488,.965,.090,.050,.110),.04);
+ for(const s of [-1,1])add(el(s*.066,.568,1.0,.040,.040,.046),.035);
+ const cabeca=KP.casco(PR,mobile?.021:.017);
+ const LIST=(ang,extra,dens)=>`
+  float g=plR(plP*42.);diffuseColor.rgb*=.86+.20*g+.10*plR(plP*12.);
+  float a=${ang};float w=a*DENS+.35*plR(plP*7.);float li=1.-smoothstep(.09,.17,abs(fract(w)-.5));float fi=1.-smoothstep(.03,.07,abs(fract(w+.5)-.5));
+  diffuseColor.rgb=mix(diffuseColor.rgb,plC(40.,56.,28.),(smoothstep(.17,.24,abs(fract(w)-.5))-smoothstep(.27,.36,abs(fract(w)-.5)))*.65);
+  diffuseColor.rgb=mix(diffuseColor.rgb,plC(226.,206.,92.),clamp(li+fi*.6,0.,1.)*.88);${extra}`.replace('DENS',dens||'1.9');
+ const cabM=KP.detalhe(new T.MeshStandardMaterial({name:'pele de tartaruga (cabeça)',vertexColors:true,roughness:.5}),'tart-cab',LIST('atan(plP.x,plP.y-mix(.22,.53,smoothstep(.34,.92,plP.z)))',`
+  vec2 q=vec2((plP.z-.885)/.095,(plP.y-.560+.10*(plP.z-.9))/.026);float rm=(1.-smoothstep(.75,1.05,length(q)))*step(.045,abs(plP.x));diffuseColor.rgb=mix(diffuseColor.rgb,plC(206.,52.,30.),rm);
+  float ol=(1.-smoothstep(.045,.062,length(plP-vec3(sign(plP.x)*.078,.572,1.005))));diffuseColor.rgb=mix(diffuseColor.rgb,plC(98.,122.,58.),ol*.9);
+  float bo=(1.-smoothstep(.003,.007,abs(plP.y-.496-.05*pow(max(0.,1.04-plP.z),1.6)*2.)))*smoothstep(.93,.96,plP.z);diffuseColor.rgb=mix(diffuseColor.rgb,plC(26.,30.,16.),bo*.9);`,'1.45'));
+ const peleM=KP.detalhe(new T.MeshStandardMaterial({name:'pele de tartaruga',vertexColors:true,roughness:.55}),'tart-pele',LIST('atan(plP.x,plP.z)',`
+  vec3 es=plV(plP*24.);diffuseColor.rgb*=.80+.22*smoothstep(.0,.22,es.y-es.x);`));
+ // olhos (íris verde-amarela com a faixa escura deitada), narinas
+ const F=Bl();for(const s of [-1,1]){const m0=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,s*-.52,0,'YXZ')).setPosition(s*.078,.572,1.005);
+  const o=(rx,ry,rz,f,cor,sg)=>{const g=new T.SphereGeometry(1,sg||16,sg?8:12);g.scale(rx,ry,rz);g.translate(s*f,0,0);F.add(g,cor,m0);};
+  o(.034,.040,.042,0,'#12150c');o(.034,.0365,.0385,.0032,'#d6d65c');o(.034,.022,.024,.0062,'#07080a',14);
+  const v=new T.Vector3(s*.0385,.013,.012).applyMatrix4(m0);F.ell(v.x,v.y,v.z,.0065,.0072,.007,'#ffffff',null,8);
+  F.ell(s*.017,.538,1.121,.0055,.005,.004,'#12150c',null,6);}
+ // pata: braço curto que achata num pé espalmado, membrana e cinco unhas
+ const pata=front=>{const B=Bl(),L=HIP-.012,sd=[[0,.03,0],[0,-L*.42,front?.05:-.02],[0,-L*.80,front?.075:-.05],[0,-L+.028,front?.13:-.02]];
+  B.sweep(sd,[[.120,.115],[.092,.085],[.070,.062],[.098,.026]],{n:18,m:16,ca:.15,cb:.12},null,(x,y,z,nx,ny,nz)=>mix(pele,claraP,sst(-.1,-.8,ny)*.7));
+  const o=[0,-L+.022,front?.12:-.02],R=front?.135:.165;
+  {const P=[0,0,0],I=[],an=[-.85,-.43,0,.43,.85],n=20;for(let i=0;i<=n;i++){const t=i/n*4,k=Math.min(3,Math.floor(t)),u=t-k,a=an[k]+(an[k+1]-an[k])*u,rr2=R*(1-.13*Math.sin(u*PI))*(1-.10*Math.abs(a));P.push(Math.sin(a)*rr2*1.05,-.010,Math.cos(a)*rr2);}for(let i=1;i<=n;i++)I.push(0,i,i+1);
+   for(const y of [.016,-.004]){const g=new T.BufferGeometry(),Q=P.slice();for(let i=1;i<Q.length;i+=3)Q[i]+=y;g.setAttribute('position',new T.Float32BufferAttribute(Q,3));g.setIndex(y>0?I:I.slice().reverse());g.translate(...o);B.add(g,null,null,()=>mix(pele,claraP,y>0?.12:.5));}
+   for(const a of an){const r2=R*(1-.10*Math.abs(a)),c=Math.cos(a),n2=Math.sin(a);B.sweep([[o[0]+n2*.02,o[1]+.012,o[2]+c*.02],[o[0]+n2*r2*.6,o[1]+.014,o[2]+c*r2*.6],[o[0]+n2*r2*1.02,o[1]+.004,o[2]+c*r2]],[[.017,.014],[.0155,.013],[.012,.011]],{n:6,m:7,ca:.1,cb:.1},null,()=>pele);
+    B.sweep([[o[0]+n2*r2*.98,o[1]+.006,o[2]+c*r2*.97],[o[0]+n2*r2*1.18,o[1]+.004,o[2]+c*r2*1.18],[o[0]+n2*r2*1.34,o[1]-.010,o[2]+c*r2*1.33]],[[.0095,.009],[.0075,.007],[.001,.001]],{n:5,m:6,ca:0,cb:0},'#d9cfa4');}}
   return B.build();};
- // pescoço grosso subindo em diagonal + cabeça grande arredondada
- const head=Bl();
- const cab=(x,y,z,nx,ny,nz)=>{let c=ny<-.35?peleClara:pele;
-  if(y>.62&&ny>.25&&Math.sin(x*48+z*13)*Math.sin(z*41-x*9)>.45)c=escura;
-  if(z<.86&&Math.abs(Math.sin((z*1.2+y)*30))>.94&&nx*nx>.3)c=mix(c,escura,.7);
-  return c;};
- head.sweep([[0,.3,.36],[0,.46,.66],[0,.57,.86]],[[.18,.165],[.145,.135],[.12,.115]],{n:16,m:16,ca:.1,cb:.15},null,cab);
- head.ell(0,.63,.99,.14,.125,.19,null,cab,22);
- head.ell(0,.605,1.12,.1,.09,.08,null,cab,18);
- for(const s of [-1,1]){
-  head.ell(s*.098,.675,1.04,.052,.056,.046,'#e2dcc2',null,14);
-  head.ell(s*.112,.675,1.046,.041,.045,.035,'#0d0b0a',null,14);
-  head.ell(s*.132,.692,1.058,.012,.012,.009,'#ffffff',null,8);
-  head.sweep([[s*.05,.56,1.19],[s*.095,.565,1.12],[s*.126,.585,.99],[s*.135,.605,.92]],[[.006,.006],[.006,.006],[.006,.006],[.004,.004]],{n:12,m:6,ca:0,cb:.2},'#2a241c');
-  head.ell(s*.022,.63,1.196,.008,.007,.005,'#1a1712',null,6);}
- const tail=Bl();tail.sweep([[0,Y0-.08,-.56],[0,Y0-.13,-.66],[0,Y0-.18,-.72]],[[.045,.04],[.028,.025],[.006,.006]],{n:8,m:10,ca:0,cb:.2},null,()=>pele);
- return K._tart={mat,shell,under:under.build(),pataF:pata(true),pataT:pata(false),head:head.build().translate(0,.08,0),tail:tail.build()};}
+ const tail=Bl();tail.sweep([[0,Y0-.03,-.55],[0,Y0-.07,-.68],[0,Y0-.13,-.80]],[[.052,.044],[.030,.026],[.004,.004]],{n:10,m:10,ca:0,cb:.1},null,()=>pele);
+ const corM=new T.MeshStandardMaterial({vertexColors:true,roughness:.6}),olhoM=new T.MeshStandardMaterial({vertexColors:true,roughness:.2});
+ return K._tart={mat:corM,cascoM,cabM,peleM,olhoM,shell,under:under.build(),pataF:pata(true),pataT:pata(false),head:cabeca,rosto:F.build(),tail:tail.build()};}
 function turtleModel(K,s){const P=tartarugaKit(K),g=new T.Group(),inner=new T.Group();g.add(inner);inner.scale.setScalar(s);
- const ink=(geo)=>{const m=new T.Mesh(geo,P.mat);m.castShadow=true;m.add(new T.Mesh(geo,tartInk));return m;};
- inner.add(ink(P.shell),ink(P.under),ink(P.head),ink(P.tail));
+ const ink=(geo,mt)=>{const m=new T.Mesh(geo,mt||P.mat);m.castShadow=true;m.add(new T.Mesh(geo,tartInk));return m;};
+ inner.add(ink(P.shell,P.cascoM),ink(P.under),ink(P.head,P.cabM),new T.Mesh(P.rosto,P.olhoM),ink(P.tail,P.peleM));
  const legs=[];
- for(const [x,z,s] of [[.22,.3,1],[-.22,.3,-1],[.22,-.3,1],[-.22,-.3,-1]]){
+ for(const [x,z,s] of [[.30,.34,1],[-.30,.34,-1],[.29,-.33,1],[-.29,-.33,-1]]){
   const l=new T.Group();l.position.set(x,TART.HIP,z);inner.add(l);
-  const m=ink(z>0?P.pataF:P.pataT);m.rotation.z=s*.34;m.rotation.x=z>0?-.14:.12;l.add(m);legs.push({l,s,z});}
+  const m=ink(z>0?P.pataF:P.pataT,P.peleM);m.rotation.set(0,s*(z>0?.72:2.15),s*.42,'ZYX');l.add(m);legs.push({l,s,z});}
  return {g,inner,legs};}
 /* asa da pata com volume: a MESMA asa fica dobrada rente ao corpo (arredondada até a cauda, com o espelho azul embaixo
    e as primárias por cima) e abre no voo. Superfície em lente (u = da raiz até a ponta, cv = da borda da frente até as
@@ -343,7 +370,7 @@ function asaPatoGeo(px,py,pz){
   if(cv>.45&&((u*9)%1)<.1)cc.multiplyScalar(.78);
   C[o]=cc.r;C[o+1]=cc.g;C[o+2]=cc.b;}
  for(let i=0;i<NU;i++)for(let j=0;j<NT;j++){const a=i*NT+j,b=i*NT+(j+1)%NT,d=(i+1)*NT+j,e=(i+1)*NT+(j+1)%NT;I.push(a,d,b,b,d,e);}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(I);
+ const g=new T.BufferGeometry(),UV=new Float32Array((NU+1)*NT*2);for(let i=0;i<=NU;i++)for(let j=0;j<NT;j++)UV.set([i/NU,.5-.5*Math.cos(j/NT*TAU)],(i*NT+j)*2);C.fill(1);g.setAttribute('uv',new T.BufferAttribute(UV,2));g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(I);
  const ss=x=>x*x*(3-2*x),O=new T.Vector3(),Cv=new T.Vector3(),N=new T.Vector3(),A=new T.Vector3(),B2=new T.Vector3();
  g.userData.k=-1;
  // k=0 dobrada, k=1 aberta
@@ -360,12 +387,12 @@ function asaPatoGeo(px,py,pz){
     if(bd&&u>.3){const wv=ss(Math.min(1,(u-.3)/.45))*bd*s,ca=Math.cos(wv),sa=Math.sin(wv),xw=.11,dx=x-xw;P[o]=xw+dx*ca-y*sa;P[o+1]=dx*sa+y*ca;}else{P[o]=x;P[o+1]=y;}P[o+2]=z;}}
   g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();};
  g.pose(0);return g;}
-function duckModel(K,adult,s){const g=new T.Group(),m=new T.Mesh(adult?K.DG[0]:K.DG[1],K.dMat);g.add(m);if(K.patoInk){const k=new T.Mesh(m.geometry,adult?K.patoInk:(K.patoInkF||K.patoInk));k.userData.ink=true;m.add(k);}
+function duckModel(K,adult,s){const g=new T.Group(),m=new T.Mesh(adult?K.DG[0]:K.DG[1],adult?K.plumaM:K.penugemM);g.add(m);if(m.geometry.extra){const x=new T.Mesh(m.geometry.extra,K.dMat),k=new T.Mesh(m.geometry.extra,K.patoInkP);k.userData.ink=true;x.add(k);m.add(x);}if(K.patoInk){const k=new T.Mesh(m.geometry,adult?K.patoInk:(K.patoInkF||K.patoInk));k.userData.ink=true;m.add(k);}
  const pernas=[];if(m.geometry.pernas)for(const L of m.geometry.pernas){const q=new T.Group();q.position.set(...L.h);m.add(q);const p=new T.Mesh(L.g,K.dMat);q.add(p);if(K.patoInkP){const k=new T.Mesh(L.g,K.patoInkP);k.userData.ink=true;p.add(k);}pernas.push({q,k:L.k});}
  // remar: cada pata empurra para trás (pé aberto) e volta para a frente encolhida, alternando; vo = patas recolhidas para trás no voo
  const remar=(ph,amp,vo)=>{for(const P of pernas){const a=Math.sin(ph+(P.k>0?0:PI)),rec=Math.max(0,Math.cos(ph+(P.k>0?0:PI)));
   P.q.rotation.x=(.12+.62*a)*amp+(vo||0)*1.25;P.q.scale.x=1-.35*rec*amp;P.q.position.y=P.q.userData.y0==null?(P.q.userData.y0=P.q.position.y):P.q.userData.y0;P.q.position.y+=.012*rec*amp;}};g.scale.setScalar(s);const wings=[];
- let asa=null,ag2=null;if(adult){const ag=asaPatoGeo(.15,.33,.1);ag2=ag;asa=k=>ag.pose(k);for(const s of [-1,1]){const r=new T.Group();r.position.set(s*.15,.33,.1);r.scale.x=s;m.add(r);const w=new T.Mesh(ag,K.dMat);if(K.patoInk){const k=new T.Mesh(ag,K.patoInk);k.userData.ink=true;w.add(k);}r.add(w);wings.push({r,s});}}
+ let asa=null,ag2=null;if(adult){const ag=asaPatoGeo(.15,.33,.1);ag2=ag;asa=k=>ag.pose(k);for(const s of [-1,1]){const r=new T.Group();r.position.set(s*.15,.33,.1);r.scale.x=s;m.add(r);const w=new T.Mesh(ag,K.asaM);if(K.patoInk){const k=new T.Mesh(ag,K.patoInk);k.userData.ink=true;w.add(k);}r.add(w);wings.push({r,s});}}
  const voo=(wk,ph)=>{if(!asa)return;const e=wk*wk*(3-2*wk),c=Math.cos(ph),sn=Math.sin(ph);ag2.pose(wk*(1-.2*Math.max(0,c)*e),-.75*c*e);
   for(const w of wings)w.r.rotation.z=w.s*(.12+.85*sn)*e;};
  const tocos=[];if(!adult&&K.nubG)for(const s of [-1,1]){const r=new T.Group();r.position.set(s*.12,.23,.03);r.scale.x=s;m.add(r);const w=new T.Mesh(K.nubG,K.dMat);if(K.patoInkF){const k=new T.Mesh(K.nubG,K.patoInkF);k.userData.ink=true;w.add(k);}r.add(w);tocos.push({r,s});}

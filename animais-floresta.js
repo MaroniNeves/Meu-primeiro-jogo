@@ -382,7 +382,20 @@ function animarCervo(d,dt,now,dxp,dzp){
   d.root.position.set(d.x,d.y,d.z);d.root.rotation.set(d.pitch,d.yaw,0,'YXZ');
 }
 window.arcanoKitCervo={makeDeer,animarCervo};
-window.arcanoPele={tubePrim,ellPrim,skinGeometry,sweepGeo,Builder,spline,smin};   // pele única (formas somadas → malha contínua), usada também pela coruja
+/* detalhe(material, chave, glsl): desenha pele, penas ou placas direto na cor, no espaço da peça (plP = posição, plN = normal,
+   plU = uv, plE = atributo aE); fica nítido de perto sem pesar a malha. Funções prontas: plH, plR (ruído) e plV (células). */
+function detalhe(m,chave,glsl,aE){m.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+(aE?'attribute vec3 aE;':'')+'varying vec3 plP;varying vec3 plN;varying vec2 plU;varying vec3 plE;').replace('#include <begin_vertex>','#include <begin_vertex>\nplP=position;plN=normal;plU=uv;plE='+(aE?'aE':'position')+';');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 plP;varying vec3 plN;varying vec2 plU;varying vec3 plE;
+float plH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float plR(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(plH(i),plH(i+vec3(1,0,0)),f.x),mix(plH(i+vec3(0,1,0)),plH(i+vec3(1,1,0)),f.x),f.y),mix(mix(plH(i+vec3(0,0,1)),plH(i+vec3(1,0,1)),f.x),mix(plH(i+vec3(0,1,1)),plH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 plV(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.,h=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),q=i+g,o=vec3(plH(q+1.3),plH(q+7.7),plH(q+13.1));float d=length(g+o-f);if(d<a){b=a;a=d;h=o.x;}else if(d<b)b=d;}return vec3(a,b,h);}
+vec3 plC(float r,float g,float b){return pow(vec3(r,g,b)/255.,vec3(2.2));}`).replace('#include <color_fragment>','#include <color_fragment>\n{vec3 n=normalize(plN);'+glsl+'}');};
+ m.customProgramCacheKey=()=>'detalhe-'+chave;return m;}
+window.arcanoPele={tubePrim,ellPrim,skinGeometry,sweepGeo,Builder,spline,smin,mecha,detalhe,
+ // malha contínua parada (sem ossos), a partir das mesmas formas somadas
+ casco(prims,h){const g=skinGeometry(prims.map(p=>({bone:0,k:.05,col:()=>[1,1,1],...p})),h);g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');return g;}};   // pele única (formas somadas → malha contínua), usada também pela coruja
 
 /* ---------- mundo ---------- */
 function install(){

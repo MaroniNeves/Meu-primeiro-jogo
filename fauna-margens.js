@@ -30,62 +30,87 @@ function Merger(){const P=[],N=[],C=[],tmp=new T.Color();
   ball(x,y,z,r,color,sx,sy,sz){const g=new T.SphereGeometry(r,12,9);g.scale(sx||1,sy||1,sz||1);g.translate(x,y,z);this.add(g,color);},
   build(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g;}};}
 
-/* ---------- SAPO (desenho de referência): sentado com o corpo inclinado e a cabeça erguida, verde com manchas
-   escuras, garganta e barriga amarelo-claras, olhos grandes no alto (branco, pupila preta, pálpebra verde),
-   braços retos com 4 dedos de ponta redonda, pernas de trás grandes dobradas com dedos longos. Contorno escuro.
-   Mesmas peças de antes (corpo, coxa, canela, pé, papo, língua) para a animação continuar igual. ---------- */
-const sapoInk=new T.MeshBasicMaterial({color:'#1e1a16',side:T.BackSide});
-sapoInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.03;');};
-sapoInk.customProgramCacheKey=()=>'sapo-ink-v1';
+/* ---------- SAPO (site v114): corpo, cabeça, bolsas dos olhos e braços numa pele só, sem emenda; coxa e canela com
+   músculo, pés compridos com membrana e dedos de ponta redonda. Manchas com contorno claro, listra dourada do olho ao
+   quadril, barras nas pernas e barriga creme são desenhadas no sombreador. Olho dourado de pupila deitada.
+   As peças (corpo, coxa, canela, pé, papo, língua) são as mesmas de antes para a animação continuar igual. ---------- */
+const sapoInk=new T.MeshBasicMaterial({color:'#17200f',side:T.BackSide});
+sapoInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normal*.013;');};
+sapoInk.customProgramCacheKey=()=>'sapo-ink-v3';
 function frogParts(){
- const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.6});
- const c=h=>new T.Color(h),verde=c('#5b8f37'),escuro=c('#36602a'),claro=c('#e6cd78'),lado=c('#6a9a42');
- const manchas=(x,y,z)=>Math.sin(x*7.1+z*5.3)*Math.sin(z*8.7-x*3.1+y*4)+.6*Math.sin(x*13+z*11+y*6);
- const pele=(barriga)=>(x,y,z,nx,ny,nz,cc)=>{cc.copy(verde);cc.lerp(lado,Math.max(0,-ny)*.4);
-  if(ny>-.1&&manchas(x,y,z)>.5)cc.copy(escuro);
-  if(barriga&&(ny<-.5||(nz>.5&&y<.17&&y>-.45&&Math.abs(x)<.3)))cc.copy(claro);};
- const elR=(B,x,y,z,rx,ry,rz,rot,fn,seg)=>{const g=new T.SphereGeometry(1,seg||22,Math.max(10,((seg||22)*.7)|0));g.scale(rx,ry,rz);g.rotateX(rot||0);g.translate(x,y,z);B.add(g,null,fn);};
- const B=IB();
- // tronco inclinado (frente para cima) + cabeça larga e achatada
- elR(B,0,-.08,-.1,.55,.42,.62,-.68,pele(true),26);
- elR(B,0,.2,.42,.5,.29,.44,-.12,pele(true),26);
- elR(B,0,.13,.72,.34,.17,.18,.1,pele(true),18);
- // olhos: bolsa verde no alto, branco grande, pupila preta, brilho
+ const KP=window.arcanoPele,{tubePrim:tb,ellPrim:el}=KP,C=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];},ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);},mx=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ const dorso=C('#5d9c35'),flanco=C('#8fbb4a'),barriga=C('#f0e3b4'),perna=C('#6aa43c'),pad=C('#b9cf74');
+ const tom=(x,y,z,nx,ny,nz)=>{let c=mx(dorso,flanco,ss(.45,-.25,ny));c=mx(c,barriga,ss(-.12,-.5,ny)*ss(.62,.3,Math.abs(x)));
+  c=mx(c,barriga,ss(.05,-.03,y-.13*ss(.5,.9,z)-.02)*ss(.45,.6,z)*ss(.35,.1,ny));return c;};
+ const PR=[],add=(p,k,col)=>PR.push({...p,k,col:col||tom,sc:.05});
+ add(tb([[0,-.34,-.70],[0,-.20,-.52],[0,-.02,-.22],[0,.12,.10],[0,.17,.40],[0,.155,.66],[0,.12,.90]],[[.17,.12],[.40,.28],[.50,.34],[.45,.32],[.485,.245],[.40,.175],[.17,.085]],{n:34,ca:.12,cb:.12}),.06);
+ add(el(0,-.22,-.12,.40,.24,.42),.12);                                                      // barriga apoiada
  for(const s of [-1,1]){
-  elR(B,s*.28,.42,.46,.19,.17,.18,0,pele(false),18);
-  B.ell(s*.31,.43,.52,.15,.15,.14,'#f4f3ee',null,18);
-  B.ell(s*.35,.44,.58,.11,.115,.1,'#0b0b0c',null,16);
-  B.ell(s*.37,.49,.65,.03,.03,.025,'#ffffff',null,8);
-  B.ell(s*.27,.55,.47,.17,.07,.15,null,pele(false),16);
-  B.ell(s*.09,.27,.86,.022,.016,.014,'#1e2a16',null,8);
-  B.perna([[s*.07,.1,.88],[s*.24,.09,.77],[s*.4,.12,.55],[s*.46,.16,.38]],.012,.01,'#2a3a1e');
-  // braço reto até o chão e mão com 4 dedos de ponta redonda
-  B.perna([[s*.36,-.02,.36],[s*.44,-.3,.48],[s*.46,-.5,.56]],.085,.06,'#5f9a3a');
-  for(let k=0;k<4;k++){const a=(k-1.6)*.42,ex=s*.46+Math.sin(a)*s*.24,ez=.56+Math.cos(a)*.24;B.perna([[s*.46,-.52,.56],[ (s*.46+ex)/2,-.54,(.56+ez)/2],[ex,-.545,ez]],.03,.024,'#5f9a3a');B.ell(ex,-.545,ez,.038,.026,.038,'#6aa544',null,8);}}
- const body=B.build();
- // pata de trás (lado direito; a esquerda é espelhada): coxa, canela e pé com dedos longos — cada parte ao longo de +z
- const seg=(r0,r1,L,extra)=>{const S=IB();S.perna([[0,0,0],[0,0,L*.5],[0,0,L]],r0,r1,'#5f9a3a');if(extra)extra(S);const g=S.build();
-  const p=g.attributes.position,n=g.attributes.normal,col=g.attributes.color,cc=new T.Color(),f=pele(false);
-  for(let i=0;i<p.count;i++){if(col.getX(i)>.9&&col.getY(i)>.9)continue;f(p.getX(i)*2,p.getY(i)*2,p.getZ(i)*2+1,n.getX(i),n.getY(i),n.getZ(i),cc);col.setXYZ(i,cc.r,cc.g,cc.b);}return g;};
- const thigh=seg(.2,.14,.7),shin=seg(.13,.09,.72);
- const foot=seg(.08,.055,.42,S=>{for(let k=0;k<5;k++){const a=(k-2)*.3,ex=Math.sin(a)*.5,ez=.4+Math.cos(a)*.5;S.perna([[0,0,.4],[ex*.5,0,(.4+ez)/2],[ex,0,ez]],.032,.024,'#5f9a3a');S.ell(ex,0,ez,.042,.03,.042,'#ffffff',null,8);}
-  const sh=new T.Shape();sh.moveTo(0,.4);for(let k=0;k<5;k++){const a=(k-2)*.3;sh.lineTo(Math.sin(a)*.38,.4+Math.cos(a)*.38);}sh.lineTo(0,.4);const w=new T.ShapeGeometry(sh);w.rotateX(PI/2);S.add(w,'#86ba5a');});
- {const col=foot.attributes.color;for(let i=0;i<col.count;i++)if(col.getX(i)>.99&&col.getY(i)>.99&&col.getZ(i)>.99)col.setXYZ(i,.42,.66,.29);}
- const throat=new T.SphereGeometry(.24,16,12),tongue=new T.CylinderGeometry(.035,.05,1,6);tongue.translate(0,.5,0);tongue.rotateX(PI/2);
- return {skin,body,thigh,shin,foot,throat,tongue,
-  throatMat:new T.MeshStandardMaterial({color:'#ecd37e',roughness:.55}),tongueMat:new T.MeshStandardMaterial({color:'#e8748a',roughness:.4})};
+  add(el(s*.285,.375,.45,.165,.155,.185),.10);                                                // bolsa do olho
+  add(el(s*.33,-.06,.20,.17,.16,.19),.12);                                                    // ombro
+  add(tb([[s*.36,-.06,.22],[s*.55,-.22,.17],[s*.575,-.33,.22]],[[.115,.11],[.085,.085],[.062,.062]],{n:12,ca:.15,cb:.1}),.07,()=>perna);
+  add(tb([[s*.575,-.33,.22],[s*.555,-.41,.36],[s*.50,-.505,.52]],[[.064,.064],[.082,.076],[.046,.04]],{n:12,ca:.1,cb:.15}),.05,()=>perna);
+  add(el(s*.495,-.522,.555,.066,.028,.062),.03,()=>perna);}
+ const B=KP.Builder(),pele=KP.casco(PR,mobile?.036:.030);
+ const dedo=(Q,p,L,r,col)=>{Q.sweep(p,[[r,r],[r*.82,r*.8],[r*.72,r*.7]],{n:8,m:7,ca:0,cb:.1},null,()=>col);const f=p[p.length-1];Q.ell(f[0],f[1]+r*.1,f[2],r*1.55,r*.95,r*1.55,null,()=>pad,10);};
+ for(const s of [-1,1])for(let k=0;k<4;k++){const a=s*((k-1.35)*.52+.1),L=[.19,.24,.25,.2][k],o=[s*.495,-.522,.57];dedo(B,[o,[o[0]+Math.sin(a)*L*.5,-.518,o[2]+Math.cos(a)*L*.5],[o[0]+Math.sin(a)*L,-.532,o[2]+Math.cos(a)*L]],L,.026,perna);}
+ const maos=B.build(),skin=KP.detalhe(new T.MeshStandardMaterial({name:'pele de sapo',vertexColors:true,roughness:.42}),'sapo',`
+  float cima=smoothstep(-.18,.22,n.y),lado=abs(plP.x);
+  // grãos da pele
+  float g=plR(plP*34.);diffuseColor.rgb*=.90+.17*g+.06*plR(plP*11.);
+  // manchas escuras com halo claro
+  vec3 v=plV(vec3(plP.x*4.1,plP.y*2.4+3.,plP.z*4.1)+.35*vec3(plR(plP*5.),plR(plP*5.+9.),plR(plP*5.+4.)));
+  float r=.22+.20*v.z,m=1.-smoothstep(r-.035,r+.02,v.x),h=(1.-smoothstep(r+.03,r+.11,v.x))*(1.-m),z=cima*step(.16,v.z)*(1.-smoothstep(.55,.72,plP.z));
+  diffuseColor.rgb=mix(diffuseColor.rgb,plC(190.,214.,104.),h*z*.55);diffuseColor.rgb=mix(diffuseColor.rgb,plC(42.,78.,30.),m*z*.88);
+  // listra dourada do canto do olho até o quadril
+  float ly=.285-.62*pow(max(0.,.40-plP.z),1.35)*.62,ld=abs(plP.y-ly)+.0;float li=(1.-smoothstep(.014,.026,ld))*smoothstep(-.62,-.45,plP.z)*(1.-smoothstep(.26,.33,plP.z))*step(.12,lado);
+  diffuseColor.rgb=mix(diffuseColor.rgb,plC(222.,190.,92.),li*.85);
+  // máscara escura do focinho ao tímpano
+  float mk=(1.-smoothstep(.028,.052,abs(plP.y-.205+.10*(plP.z-.55))))*smoothstep(.20,.30,plP.z)*(1.-smoothstep(.78,.86,plP.z))*step(.2,lado)*(1.-cima*.6);diffuseColor.rgb=mix(diffuseColor.rgb,plC(58.,84.,34.),mk*.6);
+  // linha da boca, de um tímpano ao outro
+  float by=.088+.035*smoothstep(.75,.35,plP.z)-.055*smoothstep(.40,.26,plP.z),bl=(1.-smoothstep(.006,.013,abs(plP.y-by)))*smoothstep(.27,.33,plP.z);diffuseColor.rgb=mix(diffuseColor.rgb,plC(44.,58.,26.),bl*.92);`);
+ const skinP=KP.detalhe(new T.MeshStandardMaterial({name:'pele de sapo (pernas)',vertexColors:true,roughness:.42}),'sapo-perna',`
+  float g=plR(plP*34.);diffuseColor.rgb*=.90+.18*g;
+  float w=plP.z*8.2+.9*plR(plP*6.),b=1.-smoothstep(.15,.22,abs(fract(w)-.5));float fo=smoothstep(-.35,.25,n.y)+smoothstep(.2,.8,abs(n.x))*.5;
+  diffuseColor.rgb=mix(diffuseColor.rgb,plC(46.,82.,32.),b*clamp(fo,0.,1.)*.72*(1.-smoothstep(.40,.46,plP.z)*step(plP.y,.03)*PE));`.replace('PE','0.'));
+ // rosto: olhos, narinas, boca e tímpano
+ const F=KP.Builder();
+ for(const s of [-1,1]){const m0=new T.Matrix4().makeRotationFromEuler(new T.Euler(-.06,s*-.72,0,'YXZ')).setPosition(s*.318,.405,.485),
+   olho=(rx,ry,rz,f,cor,fn,sg)=>{const g=new T.SphereGeometry(1,sg||20,sg?10:15);g.scale(rx,ry,rz);g.translate(s*f,0,0);F.add(g,cor,m0,fn);},pt=(f,y,z)=>{const v=new T.Vector3(s*f,y,z).applyMatrix4(m0);return [v.x,v.y,v.z];};
+  // olho saltado: aro escuro, íris dourada raiada, pupila deitada e dois brilhos
+  olho(.150,.138,.146,0,'#1b1a0c');
+  olho(.150,.1285,.136,.0135,null,(x,y,z)=>{const n=Math.sin(Math.atan2(y-.405,z-.485)*19)*.5+.5;return mx(C('#efc14a'),C('#b06f1f'),n*.45+.35*ss(.46,.53,y));});
+  olho(.150,.082,.112,.0225,'#0a0a06',null,16);
+  {const h=pt(.150,.052,.048),k=pt(.160,-.040,-.046);F.ell(h[0],h[1],h[2],.026,.030,.028,'#ffffff',null,10);F.ell(k[0],k[1],k[2],.012,.013,.013,'#fff2c0',null,8);}
+  // pálpebras: arco em volta do olho
+  const arco=(a0,a1,R,f,ra,cor)=>{const P=[],W=[];for(let i=0;i<=10;i++){const t=i/10,a=a0+(a1-a0)*t,e=Math.sin(t*PI);P.push(pt(f-.02*(1-e),Math.sin(a)*R,Math.cos(a)*R*1.05));W.push([ra*(.35+.65*e),ra*(.35+.65*e)]);}F.sweep(P,W,{n:20,m:8,ca:.05,cb:.05},null,()=>cor);};
+  arco(-.15,PI+.15,.137,.055,.026,mx(dorso,[0,0,0],.08));arco(-.25,-PI+.25,.133,.050,.016,pad);
+  F.ell(s*.085,.232,.865,.017,.012,.014,'#1c2812',null,8);
+  F.ell(s*.462,.185,.235,.018,.062,.062,null,()=>C('#8a7a3a'),14);F.ell(s*.474,.185,.235,.012,.040,.040,null,()=>C('#5c5a2a'),12);}
+ const rosto=F.build(),faceMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.25});
+ // pernas de trás, cada parte ao longo de +z
+ const thigh=(()=>{const Q=KP.Builder();Q.sweep([[0,0,-.05],[0,.02,.22],[0,.01,.48],[0,0,.72]],[[.13,.13],[.185,.205],[.145,.15],[.082,.082]],{n:18,m:16,ca:.14,cb:.1},null,(x,y,z,nx,ny,nz)=>mx(perna,flanco,ss(.1,-.7,ny)*.8));return Q.build();})();
+ const shin=(()=>{const Q=KP.Builder();Q.sweep([[0,0,-.03],[0,.012,.20],[0,.01,.48],[0,0,.74]],[[.082,.082],[.112,.12],[.080,.080],[.048,.046]],{n:18,m:14,ca:.12,cb:.1},null,(x,y,z,nx,ny,nz)=>mx(perna,flanco,ss(.1,-.7,ny)*.8));return Q.build();})();
+ const foot=(()=>{const Q=KP.Builder(),an=[-.62,-.30,0,.27,.5],Ls=[.30,.42,.54,.62,.46];Q.sweep([[0,0,-.02],[0,.005,.18],[0,0,.40]],[[.046,.044],[.050,.040],[.056,.028]],{n:10,m:10,ca:.1,cb:.1},null,()=>perna);
+  for(let k=0;k<5;k++){const a=an[k],L=Ls[k];dedo(Q,[[0,0,.37],[Math.sin(a)*L*.5,.012,.37+Math.cos(a)*L*.5],[Math.sin(a)*L,-.004,.37+Math.cos(a)*L]],L,.026,perna);}
+  // membrana recortada entre os dedos
+  const P=[],I=[],N=5;for(let k=0;k<4;k++)for(let i=0;i<=N;i++){const t=i/N,a=an[k]+(an[k+1]-an[k])*t,L=(Ls[k]+(Ls[k+1]-Ls[k])*t)*(.86-.34*Math.sin(t*PI));for(const q of [0,.5,1]){P.push(Math.sin(a)*L*q,.004-.01*Math.sin(t*PI)*q,.37+Math.cos(a)*L*q);}if(i<N){const b=(k*(N+1)+i)*3;for(const e of [0,1])I.push(b+e,b+e+1,b+e+3,b+e+1,b+e+4,b+e+3);}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();Q.add(g,null,null,()=>C('#a9c25e'));const g2=g.clone();g2.setIndex(I.slice().reverse());Q.add(g2,null,null,()=>C('#93ad4e'));return Q.build();})();
+ const throat=new T.SphereGeometry(.24,18,14),tongue=new T.CylinderGeometry(.035,.05,1,6);tongue.translate(0,.5,0);tongue.rotateX(PI/2);
+ return {skin,skinP,faceMat,body:pele,maos,rosto,thigh,shin,foot,throat,tongue,
+  throatMat:new T.MeshStandardMaterial({color:'#f3e6b6',roughness:.5}),tongueMat:new T.MeshStandardMaterial({color:'#e8748a',roughness:.4})};
 }
 function makeFrog(FP,size){
  const g=new T.Group(),inner=new T.Group();g.add(inner);inner.scale.setScalar(size);inner.position.y=.56*size;
  const ink=m=>{m.add(new T.Mesh(m.geometry,sapoInk));return m;};
- const body=ink(new T.Mesh(FP.body,FP.skin));inner.add(body);
- const throat=new T.Mesh(FP.throat,FP.throatMat);throat.position.set(0,-.02,.6);inner.add(throat);
+ const body=ink(new T.Mesh(FP.body,FP.skin));inner.add(body,ink(new T.Mesh(FP.maos,FP.faceMat)),new T.Mesh(FP.rosto,FP.faceMat));
+ const throat=new T.Mesh(FP.throat,FP.throatMat);throat.position.set(0,.01,.58);inner.add(throat);
  const tongue=new T.Mesh(FP.tongue,FP.tongueMat);tongue.position.set(0,.1,.82);tongue.visible=false;inner.add(tongue);
  const legs=[];
  for(const s of [-1,1]){const hip=new T.Group();hip.position.set(s*.4,-.3,-.45);inner.add(hip);
-  const th=ink(new T.Mesh(FP.thigh,FP.skin));hip.add(th);const knee=new T.Group();knee.position.z=.7;hip.add(knee);
-  const sh=ink(new T.Mesh(FP.shin,FP.skin));knee.add(sh);const ank=new T.Group();ank.position.z=.72;knee.add(ank);
-  const ft=ink(new T.Mesh(FP.foot,FP.skin));ank.add(ft);legs.push({s,hip,knee,ank});}
+  const th=ink(new T.Mesh(FP.thigh,FP.skinP));hip.add(th);const knee=new T.Group();knee.position.z=.7;hip.add(knee);
+  const sh=ink(new T.Mesh(FP.shin,FP.skinP));knee.add(sh);const ank=new T.Group();ank.position.z=.72;knee.add(ank);
+  const ft=ink(new T.Mesh(FP.foot,FP.faceMat));ank.add(ft);legs.push({s,hip,knee,ank});}
  g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
  // e=0 sentado (pernas dobradas), e=1 esticado no pulo
  const pose=e=>{for(const L of legs){L.hip.rotation.order='YXZ';L.hip.rotation.y=L.s*lerp(.75,.22,e);L.hip.rotation.x=lerp(.12,2.55,e);L.knee.rotation.x=lerp(2.72,.35,e);L.ank.rotation.x=lerp(-2.78,.35,e);}};
