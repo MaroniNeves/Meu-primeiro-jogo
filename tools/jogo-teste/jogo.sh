@@ -5,7 +5,9 @@
 #   jogo.sh ir x z                         leva o personagem até o ponto
 #   jogo.sh vista arq.jpg x y z ax ay az [hora]   foto livre: olho x y z, mirando ax ay az
 #   jogo.sh tela arq.png                   foto da tela com menus e botões
+#   jogo.sh filme '{"pasta":"/tmp/f","quadros":60,"de":[x,y,z,ax,ay,az],"ate":[...],"hora":10}'   quadros a 30 por segundo
 #   jogo.sh erros | jogo.sh fechar
+# Para vídeo vertical, antes de abrir: export LARGURA=540 ALTURA=960 ESCALA=2 GRAMA=1 (RAIZ=pasta abre outra versão)
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"; export ATELIE_CACHE="${ATELIE_CACHE:-$HOME/.cache/atelie-teste}"; U=http://127.0.0.1:7788
 js(){ curl -s -m 480 --data-binary "$1" $U/js; }
@@ -36,7 +38,8 @@ t=sys.stdin.read()
 if t.startswith('ERRO') or 'base64,' not in t: sys.exit('foto falhou: '+t[:300])
 open(sys.argv[1],'wb').write(base64.b64decode(json.loads(t).split(',')[1]));print('salvo',sys.argv[1])" "$S";;
 tela) curl -s -m 480 --data-binary "$(realpath -m "$2")" $U/tela;;
+filme) curl -s -m 3600 --data-binary "$2" $U/filme;;
 erros) curl -s $U/erros;;
 fechar) curl -s -m 20 $U/fechar || echo "não estava aberto";;
-*) sed -n 2,9p "$0";;
+*) sed -n 2,11p "$0";;
 esac
