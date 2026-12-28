@@ -58,7 +58,7 @@ void main(){
 
  // composição: oclusão (a imagem interna já está em sRGB)
  const compMat=mk(`
-uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar,uPint,uDia,uCor;uniform vec2 uAORes,uPx;varying vec2 vUv;
+uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar,uPint,uDia,uCor,uQuente;uniform vec2 uAORes,uPx;varying vec2 vUv;
 float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
  vec3 c=texture2D(tColor,vUv).rgb;
@@ -71,7 +71,7 @@ void main(){
   vec3 longe=mix(vec3(.07,.10,.20),vec3(.50,.73,.76),uDia);
   c=mix(c,longe,smoothstep(25.,230.,z)*.30*(1.-ceu)*uPint);
   c=mix(c,c*vec3(.90,.97,1.03)+vec3(.0,.008,.014)*uDia,(1.-smoothstep(.0,.45,y))*.7*uPint);
-  c=mix(c,c*vec3(1.05,1.01,.90),smoothstep(.45,.95,y)*(1.-ceu)*uPint);
+  c=mix(c,c*mix(vec3(1.02,1.005,.965),vec3(1.05,1.01,.90),uQuente),smoothstep(.45,.95,y)*(1.-ceu)*uPint);
   // vibração: o que está apagado ganha mais cor do que o que já é forte; tons de pele ganham menos
   float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),cr=mx-mn,sa=cr/max(mx,.02);
   float mt=(c.g-c.b)/max(c.r-c.b,.01),pele=step(c.g,c.r)*step(c.b,c.g)*smoothstep(.18,.32,mt)*(1.-smoothstep(.55,.72,mt))*smoothstep(.18,.32,sa);
@@ -79,15 +79,20 @@ void main(){
   // cinza que puxava para o roxo na sombra (pedra, calçada) vira azul-acinzentado; roxo de verdade (telhado, toldo) fica
   float roxo=smoothstep(.0,.05,min(c.r,c.b)-c.g)*(1.-smoothstep(.13,.27,sa));
   c=mix(c,vec3(c.r*.93,mix(c.g,max(c.r,c.b),.55),c.b*.99),roxo*.9);
+  // site v117: branco neutro — tira o véu amarelo do sol dourado de tudo que não é céu (uQuente=1 volta ao tom antigo)
+  c*=mix(vec3(1.),vec3(.995,1.,1.025),(1.-ceu)*(1.-uQuente)*uDia);
   y=dot(c,vec3(.299,.587,.114));
   float forca=uCor*mix(.45,1.,uDia);
   c=max(mix(vec3(y),c,1.+forca*max(.95-1.05*sa,0.)*(1.-.55*pele)*(1.-.35*ceu)),0.);
-  c=mix(c,mix(c*vec3(.70,1.02,.86),c*mix(vec3(1.02,1.04,.64),vec3(.86,.88,.62),smoothstep(.45,.80,y)),smoothstep(.16,.50,y)),verde*min(forca,1.)*.85);
+  c=mix(c,mix(c*vec3(.70,1.02,.86),c*mix(mix(vec3(.84,1.01,.82),vec3(.70,.86,.84),smoothstep(.45,.80,y)),mix(vec3(1.02,1.04,.64),vec3(.86,.88,.62),smoothstep(.45,.80,y)),uQuente),smoothstep(.16,.50,y)),verde*min(forca,1.)*.85);
+  // copas cor de oliva (verde quase igual ao vermelho) voltam a ser verdes
+  float oliva=smoothstep(-.02,.05,c.g-c.r)*smoothstep(.08,.26,c.g-c.b)*(1.-smoothstep(.16,.30,c.g-c.r))*(1.-uQuente);
+  c=mix(c,c*vec3(.80,1.01,1.0)+vec3(0.,0.,.012),oliva*min(forca,1.));
   c=mix(c,c*vec3(.86,1.02,.93),azul*min(forca,1.)*.8);
   c=clamp(c*mix(1.,.93,min(uCor,1.)*uDia),0.,1.);c=mix(c,c*c*(3.-2.*c),.26*min(uCor,1.));}
  if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;c*=ao/9.;}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
+  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uQuente:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
 
  // FSR 1 · EASU (Edge Adaptive Spatial Upsampling), adaptado do código aberto da AMD (licença MIT)
  const easuMat=mk(`

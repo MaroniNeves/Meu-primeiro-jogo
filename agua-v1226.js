@@ -289,7 +289,7 @@ if(window.arcanoEstilo&&window.arcanoEstilo.ligado){light.shadow.camera.near=-95
 // Atmosfera 3D: céu físico estilizado, disco solar e nuvens procedurais animadas.
 // O mesmo céu é visível à câmera do jogador e capturado pelos cubemaps da água.
 const skySunDir=light.position.clone().normalize();
-const CEU_PINT=new T.Color('#b2cdf0'),CHAO_PINT=new T.Color('#d8cfae'),SOL_PINT=new T.Color('#ffe2b0');
+const CEU_PINT=new T.Color('#b2cdf0'),CHAO_PINT=new T.Color('#d2d2c6'),SOL_PINT=new T.Color('#fff1da');
 const skyM=new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,depthTest:true,fog:false,toneMapped:false,
  uniforms:{
