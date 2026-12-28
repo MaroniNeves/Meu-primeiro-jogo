@@ -21,23 +21,26 @@ function install(){
  setInterval(()=>scene.traverse(tag),2500);
  scene.traverse(tag);(window.__animeAddHooks=window.__animeAddHooks||[]).push(o=>{if(o)o.traverse?o.traverse(tag):tag(o);});
  const camLayers=()=>{const c=api.getMainCamera&&api.getMainCamera();if(c&&!c.layers.isEnabled(GL))c.layers.enable(GL);};camLayers();setInterval(camLayers,1000);
- const sigs=new WeakMap();let frame=0,sinceUpdate=0,lastPlayer=null,updates=0,reused=0;
+ const sigs=new WeakMap();let frame=0,sinceUpdate=0,sinceLonge=0,lastPlayer=null,updates=0,reused=0;
  const orig=r.render;
  r.render=function(s,c){
   if(s===scene&&(r.getRenderTarget()===null||r.getRenderTarget()===window.arcanoMainRT)){
-   frame++;sinceUpdate++;let dirty=false,playerOnly=false;
+   // site v118: cada mapa tem o seu ritmo — o de perto acompanha o personagem; o grande, que é o caro, só quando o sol ou o centro mudam
+   // (ou a cada ~2 s, pelo vento)
+   frame++;sinceUpdate++;sinceLonge++;let algum=false;const dois=lights.length>1,pertoL=window.arcanoLuzNova&&window.arcanoLuzNova.perto;
+   const pede=l=>{l.shadow.needsUpdate=true;algum=true;};
    for(const l of lights){
-    const p=l.position,t=l.target?l.target.position:p,sg=[p.x,p.y,p.z,t.x,t.y,t.z,l.intensity];
-    const old=sigs.get(l);
-    if(!old||Math.abs(sg[0]-old[0])>.08||Math.abs(sg[1]-old[1])>.08||Math.abs(sg[2]-old[2])>.08||
-       Math.abs(sg[3]-old[3])>.08||Math.abs(sg[4]-old[4])>.08||Math.abs(sg[5]-old[5])>.08||Math.abs(sg[6]-old[6])>.02){dirty=true;sigs.set(l,sg);}
+    l.shadow.autoUpdate=false;
+    const p=l.position,t=l.target?l.target.position:p,sg=[p.x,p.y,p.z,t.x,t.y,t.z,l.intensity],old=sigs.get(l);
+    if(!l.shadow.map||l.shadow.needsUpdate||!old||sg.some((q,k)=>Math.abs(q-old[k])>(k===6?.02:.08)&&!(k===6&&dois))){pede(l);sigs.set(l,sg);}
    }
-   const pl=api.getGrassPlayer&&api.getGrassPlayer();
+   const pl=api.getGrassPlayer&&api.getGrassPlayer();let andou=false;
    if(pl&&document.body.classList.contains('play-active')){const p=pl.position;
-    if(!lastPlayer||Math.abs(p.x-lastPlayer.x)+Math.abs(p.y-lastPlayer.y)+Math.abs(p.z-lastPlayer.z)>.01){if(!dirty)playerOnly=true;lastPlayer={x:p.x,y:p.y,z:p.z};}}
-   if(playerOnly&&frame%2===0)dirty=true;           // personagem andando: sombra dele a 30 quadros/s
-   if(sinceUpdate>=30)dirty=true;                     // o resto que se mexe (vento, bichos): ~2 vezes por segundo
-   if(dirty){r.shadowMap.needsUpdate=true;sinceUpdate=0;updates++;}else reused++;
+    if(!lastPlayer||Math.abs(p.x-lastPlayer.x)+Math.abs(p.y-lastPlayer.y)+Math.abs(p.z-lastPlayer.z)>.01){andou=true;lastPlayer={x:p.x,y:p.y,z:p.z};}}
+   const deQuem=dois&&pertoL?[pertoL]:lights;
+   if((andou&&frame%2===0)||sinceUpdate>=30)for(const l of deQuem)pede(l);
+   if(sinceLonge>=(dois?120:30))for(const l of lights)pede(l);
+   if(algum){r.shadowMap.needsUpdate=true;if(lights.some(l=>l!==pertoL&&l.shadow.needsUpdate))sinceLonge=0;sinceUpdate=0;updates++;}else reused++;
   }
   return orig.apply(this,arguments);
  };
@@ -59,7 +62,7 @@ function install(){
  let li=0;setInterval(()=>{const cam=api.getMainCamera&&api.getMainCamera();if(!cam||!pieces.length)return;const p=cam.position;
   const n=Math.min(pieces.length,1500);for(let k=0;k<n;k++){li=(li+1)%pieces.length;const q=pieces[li],d=q.c.distanceTo(p),off=d>q.lim;
    if(off!==q.off){q.off=off;if(off){q.o.layers.disable(0);q.o.layers.enable(FAR);}else{q.o.layers.enable(0);q.o.layers.disable(FAR);}}}},200);
- window.arcanoRenderCache={pecas:()=>({total:pieces.length,cortadas:pieces.filter(q=>q.off).length}),stats:()=>({sombrasRefeitas:updates,sombrasReaproveitadas:reused}),invalidate:()=>{r.shadowMap.needsUpdate=true;}};
+ window.arcanoRenderCache={pecas:()=>({total:pieces.length,cortadas:pieces.filter(q=>q.off).length}),stats:()=>({sombrasRefeitas:updates,sombrasReaproveitadas:reused}),invalidate:()=>{for(const l of lights)l.shadow.needsUpdate=true;r.shadowMap.needsUpdate=true;}};
 }
 install();
 })();

@@ -286,6 +286,7 @@ Object.assign(light.shadow.camera,{left:-69,right:69,top:69,bottom:-69,near:.5,f
 light.shadow.bias=-.00035;scene.add(light);
 // site v101: a luz fica a só 22 m do foco; com o plano próximo em .5, prédio e árvore mais longe que isso na direção do sol não faziam sombra
 if(window.arcanoEstilo&&window.arcanoEstilo.ligado){light.shadow.camera.near=-95;light.shadow.camera.far=125;light.shadow.normalBias=.05;light.shadow.camera.updateProjectionMatrix();}scene.add(light.target);
+if(window.arcanoLuzNova)window.arcanoLuzNova.liga(scene,light);   // site v118: segundo mapa de sombra, em volta do personagem
 // Atmosfera 3D: céu físico estilizado, disco solar e nuvens procedurais animadas.
 // O mesmo céu é visível à câmera do jogador e capturado pelos cubemaps da água.
 const skySunDir=light.position.clone().normalize();
@@ -1558,10 +1559,10 @@ function setGraphicsQuality(next){
   if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null;}
  }
  renderer.shadowMap.enabled=true;
- light.castShadow=graphicsQuality!=='low';
+ light.castShadow=window.arcanoLuzNova?true:graphicsQuality!=='low';if(window.arcanoLuzNova)window.arcanoLuzNova.qualidade(graphicsQuality);
  renderer.shadowMap.needsUpdate=true;
  for(const a of forestInstances)a.obj.traverse(obj=>{
-  if(obj.isMesh)obj.castShadow=graphicsQuality==='high'&&
+  if(obj.isMesh)obj.castShadow=(graphicsQuality==='high'||!!window.arcanoLuzNova)&&
    (a.type==='tree'||a.type==='pine');
  });
  applyForestVisibility();

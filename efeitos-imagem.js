@@ -14,8 +14,10 @@
 'use strict';
 const T=window.THREE;if(!T)return;
 const KEY='arcano.efeitos.v1';
-const cfg={fsr:'0',ssao:window.arcanoEstilo&&window.arcanoEstilo.ligado&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'s':'0',luz:'0',traco:'s',ouro:'n',cores:'v'};
+const cfg={fsr:'0',ssao:window.arcanoEstilo&&window.arcanoEstilo.ligado?'s':'0',luz:'0',traco:'s',ouro:'n',cores:'v',vol:'s',brilho:'s'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+if(cfg.v!=='118'){cfg.v='118';if(window.arcanoEstilo&&window.arcanoEstilo.ligado&&cfg.ssao==='0')cfg.ssao='s';}   // site v118: sombra de canto passa a vir ligada também no celular
+const VOL={'0':0,s:.8,f:1.3},BRI={'0':0,s:.75,f:1.25};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}};
 const FSR={'0':1,q:.77,e:.67,d:.5};
 const SSAO={'0':0,s:.75,f:1.25};
@@ -49,19 +51,20 @@ void main(){
  vec2 q=mod(floor(gl_FragCoord.xy),4.);float noise=(q.x*4.+q.y)/16.+.03;
  float occ=0.;
  for(int i=0;i<16;i++){float t=(float(i)+.6)/16.;float a=noise*6.2832+float(i)*2.39996;
-  vec3 S=vp(vUv+vec2(cos(a),sin(a))*rad*t);vec3 v=S-P;float vv=dot(v,v);
-  float f=max(0.,1.-vv/(uRadius*uRadius));occ+=max(0.,dot(v,n)-.012-.004*z)/(vv+.006)*f;}
- float ao=clamp(1.-uInt*occ*uRadius/16.*.9,0.,1.);
+  // metade das amostras procura cantos finos, metade procura encontros grandes (parede com chão, copa com tronco)
+  float g=i%2==0?1.:2.3;vec3 S=vp(vUv+vec2(cos(a),sin(a))*min(rad*g,vec2(.16))*t);vec3 v=S-P;float vv=dot(v,v),R=uRadius*g;
+  float f=max(0.,1.-vv/(R*R));occ+=max(0.,dot(v,n)-.012-.004*z)/(vv+.006)*f*mix(1.,g,.55);}
+ float ao=clamp(1.-uInt*occ*uRadius/16.*1.15,0.,1.);
  ao=mix(ao,1.,smoothstep(30.,85.,z));
  gl_FragColor=vec4(ao,ao,ao,1.);}`,
   {tDepth:{value:null},uProjInv:{value:new T.Matrix4()},uRes:{value:new T.Vector2()},uRadius:{value:.6},uInt:{value:1},uP00:{value:1},uP11:{value:1}});
 
  // composição: oclusão (a imagem interna já está em sRGB)
  const compMat=mk(`
-uniform sampler2D tColor,tAO,tDepth;uniform float uAO,uTraco,uNear,uFar,uPint,uDia,uCor,uQuente;uniform vec2 uAORes,uPx;varying vec2 vUv;
+uniform sampler2D tColor,tAO,tDepth,tVol,tBri;uniform vec3 uSolCor;uniform float uVol,uBri,uAO,uTraco,uNear,uFar,uPint,uDia,uCor,uQuente;uniform vec2 uAORes,uPx,uPxV;varying vec2 vUv;
 float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
- vec3 c=texture2D(tColor,vUv).rgb;
+ vec4 ca=texture2D(tColor,vUv);vec3 c=ca.rgb;float emite=clamp(1.-ca.a,0.,1.);
  if(uTraco>0.){float d0=texture2D(tDepth,vUv).r;if(d0<.99999){float z0=lz(vUv);
   float m=max(max(lz(vUv+vec2(uPx.x,0.)),lz(vUv-vec2(uPx.x,0.))),max(lz(vUv+vec2(0.,uPx.y)),lz(vUv-vec2(0.,uPx.y))));
   float e=smoothstep(.07,.15,(m-z0)/z0)*(1.-smoothstep(45.,110.,z0));c=mix(c,c*vec3(.2,.14,.22),e*uTraco);}}
@@ -92,9 +95,57 @@ void main(){
   c=mix(c,c*vec3(.80,1.01,1.0)+vec3(0.,0.,.012),oliva*min(forca,1.));
   c=mix(c,c*vec3(.86,1.02,.93),azul*min(forca,1.)*.8);
   c=clamp(c*mix(1.,.93,min(uCor,1.)*uDia),0.,1.);c=mix(c,c*c*(3.-2.*c),.26*min(uCor,1.));}
- if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;c*=ao/9.;}
+ if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;ao=mix(ao/9.,1.,emite);
+  // sombra de contato tingida (azul-arroxeada), não cinza; o claro do sol segura um pouco
+  float yl=dot(c,vec3(.299,.587,.114));ao=mix(ao,1.,.35*smoothstep(.55,.95,yl));c*=mix(vec3(.30,.31,.42),vec3(1.),ao);}
+ if(uVol>0.){float lv=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)lv+=texture2D(tVol,vUv+vec2(float(i),float(j))*uPxV).r;lv=clamp(lv/9.*uVol,0.,.75);c=c+(1.-c)*uSolCor*lv;}
+ if(uBri>0.){vec3 b=texture2D(tBri,vUv).rgb*uBri;c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b,0.,.95));}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uQuente:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
+  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},tVol:{value:null},tBri:{value:null},uSolCor:{value:new T.Color(1,.95,.86)},uVol:{value:0},uBri:{value:0},uPxV:{value:new T.Vector2()},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uQuente:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
+
+ // luz volumétrica (site v118): caminha do olho até o objeto perguntando aos mapas de sombra "aqui bate sol?".
+ // Campo aberto quase não muda; o feixe aparece onde o raio atravessa claro e sombra (mata, janela, fresta).
+ const volMat=mk(`
+uniform sampler2D tDepth,tP,tL;uniform mat4 uInv,uMP,uML;uniform vec3 uOlho,uSolDir,uSolTela;uniform float uForca,uTemP,uAsp;varying vec2 vUv;
+const vec4 UF=vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.);
+float sol(vec3 p){
+ vec3 q=(uMP*vec4(p,1.)).xyz;vec2 e=abs(q.xy-.5);
+ if(uTemP>.5&&max(e.x,e.y)<.49)return step(q.z-.0012,dot(texture2D(tP,q.xy),UF));
+ q=(uML*vec4(p,1.)).xyz;e=abs(q.xy-.5);if(max(e.x,e.y)>.495||q.z>1.)return 1.;
+ return step(q.z-.002,dot(texture2D(tL,q.xy),UF));}
+void main(){
+ float d=texture2D(tDepth,vUv).r;vec4 w=uInv*vec4(vUv*2.-1.,d*2.-1.,1.);vec3 P=w.xyz/w.w,D=P-uOlho;float L=length(D);D/=L;L=min(L,58.);
+ float j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+ float s=0.,pw=0.,a0=0.;
+ for(int i=0;i<PASSOS;i++){float t=(float(i)+j)/float(PASSOS);t=t*t*.65+t*.35;float a=t*L,dt=a-a0;a0=a;vec3 p=uOlho+D*a;
+  float dens=exp(-max(p.y-uOlho.y+1.5,0.)*.055)*dt;s+=sol(p)*dens;pw+=dens;}
+ float claro=s/max(pw,1e-3),mu=dot(D,uSolDir),g=.62,fase=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.18+.16;
+ float mistura=smoothstep(.02,.45,claro)*smoothstep(0.,.35,1.-claro);
+ float v=(1.-exp(-s*.052))*fase*(.07+1.35*mistura)*uForca;
+ // raios que saem do disco do sol pelos vãos das copas e telhados (caminha na tela em direção ao sol contando céu aberto)
+ if(uSolTela.z>.0){vec2 dv=uSolTela.xy-vUv;float r=0.,k=1.,tk=0.;for(int i=0;i<16;i++){vec2 u=vUv+dv*(float(i)+j)/16.*.92;float c=step(.99999,texture2D(tDepth,clamp(u,0.,1.)).r)*step(0.,u.x)*step(u.x,1.)*step(u.y,1.);r+=c*k;tk+=k;k*=.95;}
+  r/=tk;float perto=exp(-dot(dv*vec2(uAsp,1.),dv*vec2(uAsp,1.))*2.6);v+=r*r*perto*uSolTela.z*(d>=.99999?.15:.48)*uForca;}
+ gl_FragColor=vec4(clamp(v,0.,1.));}`,
+  {tDepth:{value:null},tP:{value:null},tL:{value:null},uInv:{value:new T.Matrix4()},uMP:{value:new T.Matrix4()},uML:{value:new T.Matrix4()},uOlho:{value:new T.Vector3()},uSolDir:{value:new T.Vector3()},uForca:{value:0},uTemP:{value:0},uSolTela:{value:new T.Vector3()},uAsp:{value:1}});
+ const SV=new T.Vector3();
+ volMat.defines={PASSOS:/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?12:18};
+
+ // alisa o grão sem vazar por cima de quem está na frente (compara a distância)
+ const alisaMat=mk(`uniform sampler2D tIn,tDepth;uniform vec2 uP;uniform float uNear,uFar;varying vec2 vUv;
+float z(vec2 u){return uNear*uFar/(uFar-texture2D(tDepth,u).r*(uFar-uNear));}
+void main(){float z0=z(vUv),t=0.,w=0.;for(int i=-3;i<=3;i++){float f=float(i);vec2 u=vUv+uP*f;float k=exp(-f*f*.11)/(1.+6.*abs(min(z(u),60.)-min(z0,60.))/min(z0,60.));t+=texture2D(tIn,u).r*k;w+=k;}gl_FragColor=vec4(t/w);}`,
+  {tIn:{value:null},tDepth:{value:null},uP:{value:new T.Vector2()},uNear:{value:.1},uFar:{value:1000}});
+
+ // brilho dos emissivos (site v118): só o que emite entra (alfa da imagem interna, luz-nova.js), espalhado em quatro tamanhos
+ const briMat=mk(`uniform sampler2D tIn;uniform vec2 uP;varying vec2 vUv;
+vec3 b(vec2 o){vec4 c=texture2D(tIn,vUv+o*uP);float m=clamp(1.-c.a,0.,1.)+clamp(c.a-1.,0.,1.)*.28;return clamp(c.rgb*c.rgb*(.5+c.rgb),0.,1.6)*m;}
+void main(){gl_FragColor=vec4((b(vec2(-1.))+b(vec2(1.,-1.))+b(vec2(-1.,1.))+b(vec2(1.)))*.25,1.);}`,{tIn:{value:null},uP:{value:new T.Vector2()}});
+ const desceMat=mk(`uniform sampler2D tIn;uniform vec2 uP;varying vec2 vUv;void main(){vec3 c=texture2D(tIn,vUv).rgb*4.;
+ c+=texture2D(tIn,vUv+uP*vec2(-1.,-1.)).rgb+texture2D(tIn,vUv+uP*vec2(1.,-1.)).rgb+texture2D(tIn,vUv+uP*vec2(-1.,1.)).rgb+texture2D(tIn,vUv+uP).rgb;gl_FragColor=vec4(c/8.,1.);}`,{tIn:{value:null},uP:{value:new T.Vector2()}});
+ const sobeMat=mk(`uniform sampler2D tIn,tMais;uniform vec2 uP;uniform float uK;varying vec2 vUv;void main(){vec3 c=vec3(0.);
+ c+=texture2D(tIn,vUv+uP*vec2(-1.,0.)).rgb*2.+texture2D(tIn,vUv+uP*vec2(1.,0.)).rgb*2.+texture2D(tIn,vUv+uP*vec2(0.,1.)).rgb*2.+texture2D(tIn,vUv+uP*vec2(0.,-1.)).rgb*2.;
+ c+=texture2D(tIn,vUv+uP*vec2(-1.,-1.)).rgb+texture2D(tIn,vUv+uP*vec2(1.,-1.)).rgb+texture2D(tIn,vUv+uP*vec2(-1.,1.)).rgb+texture2D(tIn,vUv+uP).rgb;
+ gl_FragColor=vec4(c/12.*uK+texture2D(tMais,vUv).rgb,1.);}`,{tIn:{value:null},tMais:{value:null},uP:{value:new T.Vector2()},uK:{value:1}});
 
  // FSR 1 · EASU (Edge Adaptive Spatial Upsampling), adaptado do código aberto da AMD (licença MIT)
  const easuMat=mk(`
@@ -154,6 +205,7 @@ void main(){
   {tIn:{value:null},uSize:{value:new T.Vector2()},uSharp:{value:Math.pow(2,-.25)}});
 
  // ---------- imagens internas ----------
+ let volRT=null,vol2=null,bri=[];const SOLC=new T.Color(),VP=new T.Matrix4();
  let mainRT=null,aoRT=null,ldrRT=null,upRT=null,grabLin=null;
  const rt=(w,h,o)=>new T.WebGLRenderTarget(w,h,Object.assign({minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o||{}));
  function ensure(fs){
@@ -166,6 +218,8 @@ void main(){
    mainRT.isXRRenderTarget=true;mainRT.texture.colorSpace=T.SRGBColorSpace;
    if(aoRT)aoRT.dispose();aoRT=rt(Math.max(8,w>>1),Math.max(8,h>>1));
    if(ldrRT)ldrRT.dispose();ldrRT=rt(w,h);
+   if(volRT)volRT.dispose();volRT=rt(Math.max(8,w/3|0),Math.max(8,h/3|0));if(vol2)vol2.dispose();vol2=rt(volRT.width,volRT.height);
+   for(const q of bri)q.dispose();bri=[1,2,3,4].map(k=>rt(Math.max(4,w>>k),Math.max(4,h>>k),{type:T.HalfFloatType}));bri.push(...[1,2,3].map(k=>rt(Math.max(4,w>>k),Math.max(4,h>>k),{type:T.HalfFloatType})));
   }
   if(fs<1&&(!upRT||upRT.width!==W||upRT.height!==H)){if(upRT)upRT.dispose();upRT=rt(W,H,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});}
   return {W,H,w,h};
@@ -191,7 +245,7 @@ void main(){
   if(inside||s!==scene||r.getRenderTarget()!==null||!active())return prev.apply(this,arguments);
   inside=true;
   try{
-   const fs=FSR[cfg.fsr],ao=SSAO[cfg.ssao],S=ensure(fs);
+   const fs=FSR[cfg.fsr],ao=window.arcanoLuzNova&&window.arcanoLuzNova.alivio>1?0:SSAO[cfg.ssao],S=ensure(fs);
    window.arcanoMainRT=mainRT;
    // polygonOffset cresce com a inclinação por pixel: em resolução menor a estrada cobriria as pedrinhas
    if(fs<1)for(const m of polys)m.polygonOffsetFactor*=fs;
@@ -199,7 +253,21 @@ void main(){
    const calls=r.info.render.calls,tris=r.info.render.triangles;
    if(ao>0){const u=aoMat.uniforms;u.tDepth.value=mainRT.depthTexture;u.uProjInv.value.copy(c.projectionMatrixInverse);u.uRes.value.set(S.w,S.h);
     u.uInt.value=ao;u.uP00.value=c.projectionMatrix.elements[0];u.uP11.value=c.projectionMatrix.elements[5];pass(aoMat,aoRT);}
-   const cu=compMat.uniforms;cu.tColor.value=mainRT.texture;cu.tAO.value=aoRT.texture;cu.uAO.value=ao>0?1:0;cu.uAORes.value.set(aoRT.width,aoRT.height);
+   const cu=compMat.uniforms,LN=window.arcanoLuzNova;
+   {const vf=LN&&LN.sol&&LN.sol.shadow.map&&LN.alivio<1?VOL[cfg.vol]||0:0,dia=window.arcanoEstilo?window.arcanoEstilo.uniforms.epDia.value:1,fs2=vf*Math.min(1,LN?LN.sol&&LN.sol.intensity/1.6:0)*dia*(1-(LN?LN.dentro:0));cu.uVol.value=0;
+    if(fs2>.02){const u=volMat.uniforms,L=LN.sol,P=LN.perto,sv=L.userData.sunVec;u.tDepth.value=mainRT.depthTexture;u.tL.value=L.shadow.map.texture;u.uML.value.copy(L.shadow.matrix);
+     const tp=P&&P.shadow.map;u.uTemP.value=tp?1:0;u.tP.value=tp?P.shadow.map.texture:L.shadow.map.texture;if(tp)u.uMP.value.copy(P.shadow.matrix);
+     u.uInv.value.multiplyMatrices(c.matrixWorld,c.projectionMatrixInverse);u.uOlho.value.setFromMatrixPosition(c.matrixWorld);if(sv)u.uSolDir.value.copy(sv).normalize();
+     {const w=u.uSolDir.value,f=c.matrixWorld.elements,fr=-(w.x*f[8]+w.y*f[9]+w.z*f[10]);SV.setFromMatrixPosition(c.matrixWorld).addScaledVector(w,500).project(c);const fora=Math.max(Math.abs(SV.x),Math.abs(SV.y));u.uSolTela.value.set(SV.x*.5+.5,SV.y*.5+.5,fr>.05?Math.max(0,1-Math.max(0,fora-1)/.7):0);u.uAsp.value=c.aspect||1.8;}
+     const baixo=1-Math.min(1,Math.max(0,u.uSolDir.value.y*1.35-.1));u.uForca.value=.85+1.1*baixo;pass(volMat,volRT);
+     {const a=alisaMat.uniforms;a.tDepth.value=mainRT.depthTexture;a.uNear.value=c.near;a.uFar.value=c.far;a.tIn.value=volRT.texture;a.uP.value.set(1/volRT.width,0);pass(alisaMat,vol2);a.tIn.value=vol2.texture;a.uP.value.set(0,1/volRT.height);pass(alisaMat,volRT);}cu.tVol.value=volRT.texture;cu.uPxV.value.set(1/volRT.width,1/volRT.height);cu.uVol.value=fs2;
+     cu.uSolCor.value.setRGB(1,.955-.10*baixo,.88-.30*baixo);}}
+   {const bf=LN?BRI[cfg.brilho]||0:0;cu.uBri.value=bf;if(bf>0){
+     briMat.uniforms.tIn.value=mainRT.texture;briMat.uniforms.uP.value.set(.75/S.w,.75/S.h);pass(briMat,bri[0]);
+     for(let k=1;k<4;k++){desceMat.uniforms.tIn.value=bri[k-1].texture;desceMat.uniforms.uP.value.set(1/bri[k-1].width,1/bri[k-1].height);pass(desceMat,bri[k]);}
+     let de=bri[3];for(let k=2;k>=0;k--){const u=sobeMat.uniforms;u.tIn.value=de.texture;u.tMais.value=bri[k].texture;u.uP.value.set(1.2/de.width,1.2/de.height);u.uK.value=1.35;pass(sobeMat,bri[4+k]);de=bri[4+k];}
+     cu.tBri.value=de.texture;cu.uBri.value=bf*.55;}}
+   cu.tColor.value=mainRT.texture;cu.tAO.value=aoRT.texture;cu.uAO.value=ao>0?1:0;cu.uAORes.value.set(aoRT.width,aoRT.height);
    {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);const ep=window.arcanoEstilo&&window.arcanoEstilo.ligado;cu.uTraco.value=ep?tr*.22:tr;cu.uPint.value=ep?1:0;cu.uCor.value=CORES[cfg.cores]!=null?CORES[cfg.cores]:1;cu.uDia.value=ep?window.arcanoEstilo.uniforms.epDia.value:1;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
    if(fs<1){
     pass(compMat,ldrRT);
@@ -223,6 +291,10 @@ void main(){
     <option value="0">Desligado</option><option value="q">Qualidade (77%)</option><option value="e">Equilibrado (67%)</option><option value="d">Desempenho (50%)</option></select></label>
    <label class="arcano-setting"><span>SSAO · sombra nos cantos e encontros</span><select id="efSsao">
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
+   <label class="arcano-setting"><span>Luz volumétrica · feixes de sol</span><select id="efVol">
+    <option value="0">Desligada</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
+   <label class="arcano-setting"><span>Brilho de janelas, lampiões e cristais</span><select id="efBrilho">
+    <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
    <label class="arcano-setting"><span>Contorno · traço anime nos objetos</span><select id="efTraco">
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
    <label class="arcano-setting"><span>Cores · saturação do mundo</span><select id="efCores">
@@ -234,7 +306,7 @@ void main(){
    <small id="efStatus" style="display:block;opacity:.8;margin-top:4px"></small></div>`;
   const fc=document.getElementById('arcanoQuickForecast');if(fc)panel.insertBefore(det,fc);else panel.appendChild(det);
   const sel=(id,k,fn)=>{const e=document.getElementById(id);e.value=cfg[k];e.addEventListener('change',()=>{cfg[k]=e.value;save();fn&&fn();status();});};
-  sel('efFsr','fsr');sel('efSsao','ssao');sel('efTraco','traco');sel('efCores','cores');sel('efOuro','ouro',()=>{window.arcanoLuzDourada=OURO[cfg.ouro];});sel('efLuz','luz',()=>LM.set(cfg.luz==='1',status));
+  sel('efFsr','fsr');sel('efSsao','ssao');sel('efVol','vol');sel('efBrilho','brilho');sel('efTraco','traco');sel('efCores','cores');sel('efOuro','ouro',()=>{window.arcanoLuzDourada=OURO[cfg.ouro];});sel('efLuz','luz',()=>LM.set(cfg.luz==='1',status));
   status();
  }
  function status(t){const e=document.getElementById('efStatus');if(!e)return;
@@ -243,7 +315,7 @@ void main(){
  ui();
  // calcula depois que o mundo está montado e o jogo começou (com o menu aberto parte do cenário ainda não existe)
  if(cfg.luz==='1'){const go=()=>{if(document.body.classList.contains('play-active'))setTimeout(()=>LM.set(true,status),4000);else setTimeout(go,1000);};go();}
- window.arcanoEfeitos={cfg,compMat,grab,set(k,v){cfg[k]=String(v);save();const m={fsr:'efFsr',ssao:'efSsao',luz:'efLuz'}[k],e=m&&document.getElementById(m);if(e)e.value=cfg[k];if(k==='luz')LM.set(cfg.luz==='1',status);status();},luz:LM,get mainRT(){return mainRT;}};
+ window.arcanoEfeitos={volMat,aoMat,cfg,compMat,grab,set(k,v){cfg[k]=String(v);save();const m={fsr:'efFsr',ssao:'efSsao',luz:'efLuz'}[k],e=m&&document.getElementById(m);if(e)e.value=cfg[k];if(k==='luz')LM.set(cfg.luz==='1',status);status();},luz:LM,get mainRT(){return mainRT;}};
 }
 
 // =====================================================================================================
