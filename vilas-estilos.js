@@ -126,16 +126,18 @@ function finishHollow(ctx,bg,Rc,opt){opt=opt||{};const M=ctx.M,B=Rc.base;
     cuts.push({u0:Math.max(-L/2+.15,u-hl.w/2),u1:Math.min(L/2-.15,u+hl.w/2),v0:v0<.05?0:v0,v1:v1>j.h-.05?(v0<.05?j.h:j.h-.06):v1});}
    const fg=new T.Group();fg.rotation.y=ry;bg.add(fg);
    for(const pc of wallPieces(L,j.h,cuts)){const g=new T.ExtrudeGeometry(pc.shape,{depth:WT,bevelEnabled:false});g.translate(pc.cx,0,0);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+pc.cx)/j.tile,uv.getY(i)/j.tile);
-    const m=new T.Mesh(g,j.m);m.position.set(0,j.y,off-WT);fg.add(m);}}}
+    const m=new T.Mesh(g,j.m);m.position.set(0,j.y,off-WT);fg.add(m);
+    // site v116: por dentro, as casas de madeira ganham reboco claro (antes piso, parede e forro eram a mesma tábua)
+    if(window.arcanoMoveis&&opt.style!=='oriental'&&[M.log,M.wood,M.woodH,M.woodDark,M.woodDarkT,M.deck].includes(j.m)){const r=new T.ExtrudeGeometry(pc.shape,{depth:.014,bevelEnabled:false});r.translate(pc.cx,0,0);const u2=r.attributes.uv;for(let i=0;i<u2.count;i++)u2.setXY(i,(u2.getX(i)+pc.cx)/2.4,u2.getY(i)/2.4);const q=new T.Mesh(r,M.plaster);q.position.set(0,j.y,off-WT-.016);fg.add(q);}}}}
  // friso da parede da frente: cortado nos vãos das portas (antes atravessava a porta)
  for(const bd of (Rc.bands||[])){const ds=doors.filter(h=>faceOf(h,W,D)===0&&bd.y<h.y1&&bd.y+bd.h>h.y0).sort((a,b)=>a.x-b.x);let u=-bd.w/2;
   for(const h of ds){const L=h.x-h.w/2-u;if(L>.02)box(bg,L,bd.h,bd.t,bd.m,u+L/2,bd.y,(bd.d-bd.t)/2,0,bd.tile);u=h.x+h.w/2;}const L=bd.w/2-u;if(L>.02)box(bg,L,bd.h,bd.t,bd.m,u+L/2,bd.y,(bd.d-bd.t)/2,0,bd.tile);}
  // piso, forro e vigas
  const iw=W-2*WT,id=D-2*WT;
- const AMv=window.arcanoMoveis,vv=AMv?(finishHollow.n=(finishHollow.n||0)+1):0;box(bg,iw,.08,id,AMv&&opt.style!=='oriental'?AMv.pisoDe(vv):M.deck,0,y0,0,0,2.4);box(bg,iw,.12,id,M.woodH,0,top-.12,0,0,1.6);
- {const nb=Math.max(1,Math.round(iw/1.4));for(let i=1;i<nb;i++)box(bg,.16,.16,id,M.woodDark,-iw/2+i*iw/nb,top-.28,0,0,1);}
+ const AMv=window.arcanoMoveis,vv=AMv?(finishHollow.n=(finishHollow.n||0)+1):0;box(bg,iw,.08,id,AMv&&opt.style!=='oriental'?AMv.pisoDe(vv):M.deck,0,y0,0,0,2.4);box(bg,iw,.12,id,AMv&&opt.style!=='oriental'?M.plaster:M.woodH,0,top-.12,0,0,2);
+ {const nb=Math.max(1,Math.round(iw/1.4));for(let i=1;i<nb;i++)box(bg,.16,.16,id,AMv?window.arcanoObjetos.mat('nogueira'):M.woodDark,-iw/2+i*iw/nb,top-.28,0,0,.8);}
  // móveis
- const dx=doors.length?doors[0].x:0,moveisCol=furnish(bg,M,iw,id,y0+.08,top,dx,opt.style,vv)||[];
+ const dx=doors.length?doors[0].x:0,moveisCol=AMv?[]:furnish(bg,M,iw,id,y0+.08,top,dx,opt.style,vv)||[];
  // colisão: paredes, com vão nas portas
  const cr=Math.cos(B.ry),sr=Math.sin(B.ry),Lc=(ox,oz)=>[B.x+ox*cr+oz*sr,B.z-ox*sr+oz*cr];
  const seg=(ax,az,hx,hz)=>{if(hx<=.02||hz<=.02)return;const [lx,lz]=Lc(ax,az);ctx.colBox(lx,lz,hx,hz,B.ry);};
@@ -146,6 +148,7 @@ function finishHollow(ctx,bg,Rc,opt){opt=opt||{};const M=ctx.M,B=Rc.base;
  const a=new T.Object3D();a.position.copy(bg.position);a.rotation.y=B.ry;ctx.live.add(a);a.name='Sala da casa';
  a.userData.rooms=[{x:0,z:0,hw:iw/2-.12,hd:id/2-.12,y:y0+.08,top:top-.2}];
  a.userData.floor={W,D,y:y0+.08,step:{x0:dx-.8,x1:dx+.8,z0:D/2-.35,z1:D/2+1.1,y:y0*.55}};
+ if(AMv)AMv.viva({a,R:Math.max(W,D)/2,nome:'Vila · móveis',poe:c=>seg(c.x,c.z,c.hw,c.hd),monta:(g,colisores)=>{const o={iw,id,y:y0+.08,top,s:dx>=0?-1:1,portas:[{x:dx,w:1.5}],v:vv,pequena:iw<4.2,colisores};opt.style==='oriental'?AMv.oriental(g,o):AMv.sala(g,o);}});
  // portas de verdade: a folha passa para a âncora (fora da malha fundida); fechada bloqueia a passagem
  const its=[],cen={};(Rc.leaves||[]).forEach((d,i)=>{const id=i+1;bg.remove(d.pv);a.add(d.pv);const it={id,kind:'door',tgt:0,cur:0,pv:d.pv};its.push(it);
   cen[id]={p:new T.Vector3(d.x,F+d.h/2,d.z-WT/2)};
