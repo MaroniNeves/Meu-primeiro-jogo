@@ -122,9 +122,9 @@ float sol(vec3 p){
 float nevoa(vec3 p){
  vec2 u=(p.xz-uHC.xy)*uHC.z+.5;if(max(abs(u.x-.5),abs(u.y-.5))>.5)return 0.;vec4 h=texture2D(tH,u);
  float alt=p.y-h.r;if(alt<-1.6)return 0.;alt=max(alt,0.);
- float cama=exp(-alt/(1.5+h.g*1.7)),fina=exp(-alt/11.);
+ float cama=exp(-alt/(1.7+h.g*2.6)),fina=exp(-alt/11.);
  float n=texture(tN3,p*vec3(.036,.075,.036)+uVento).r*.68+texture(tN3,p*vec3(.105,.17,.105)+uVento*2.3+.4).r*.32;
- return (h.g*uNevM*cama*smoothstep(.36,.68,n+cama*.10)+uNevB*fina*(.35+.95*smoothstep(.30,.72,n)));}
+ return (h.g*uNevM*cama*smoothstep(.42,.64,n+cama*.10)+uNevB*fina*(.35+.95*smoothstep(.30,.72,n)));}
 void main(){
  float d=texture2D(tDepth,vUv).r;vec4 w=uInv*vec4(vUv*2.-1.,d*2.-1.,1.);vec3 P=w.xyz/w.w,D=P-uOlho;float L=length(D);D/=L;L=min(L,76.);
  float j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));

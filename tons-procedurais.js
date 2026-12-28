@@ -76,7 +76,7 @@ const RUGA=(o,m,raiz)=>{const k=m.name||'',n=k+'|'+(o.name||'')+'|'+raiz;
  if(/nogueira|laca|marchetaria|piso(Parquet|Espinha)|claro/i.test(k))return [0,.24,.10,0];             // madeira encerada
  if(/marmore|mármore|granilite|azulejo|pastilha|piso|estátua/i.test(k))return [0,.20,.08,.3];
  if(/casca|bark|tronco/i.test(n)||MATA.test(raiz))return [.93,.08,0,.5];
- if(/roof|telha|ard[oó]sia/i.test(n))return [.60,.20,.24,1];                                            // barro queimado: umas vidradas, outras opacas
+ if(/roof|telha|ard[oó]sia/i.test(n))return [.60,.20,.24,.42];                                            // barro queimado: umas vidradas, outras opacas
  if(/rua|praca|praça|calçad|cobble|degrau|escad/i.test(n))return [.68,.24,.22,1];                        // pedra pisada, polida pelo uso
  if(/plank|deck|madeira|door|timber|casco|píer|ponte/i.test(n))return [.70,.24,.16,.9];
  if(/rock|pedra|stone|cantaria|tijol|muralha|castelo|ruína|seixo/i.test(n))return [.84,.18,.18,1];
