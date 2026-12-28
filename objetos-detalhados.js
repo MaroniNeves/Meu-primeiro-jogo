@@ -409,5 +409,7 @@ function matQuadros(){if(MQ)return MQ;const t=new T.TextureLoader().load('./asse
 function tela(w,h,i){const pe=h>w*1.05,n=pe?8+((i%3)+3)%3:[0,1,2,3,4,5,6,7,11][((i%9)+9)%9],g=new T.PlaneGeometry(w,h),uv=g.attributes.uv,a=w/h,A=4/3;let su=1,sv=1;if(a<A)su=a/A;else sv=A/a;const c0=n%4,l0=Math.floor(n/4),m=.004;
  for(let k=0;k<uv.count;k++){const u=.5+(uv.getX(k)-.5)*su*(1-2*m),v=.5+(uv.getY(k)-.5)*sv*(1-2*m);uv.setXY(k,(c0+u)/4,1-(l0+1-v)/3);}return new T.Mesh(g,matQuadros());}
 
-window.arcanoObjetos={comida,planta,movel,mat,tela,C,F,Folhas,matObjetos,matFolhas,matQuadros,cel,tubo,torno,almofada,por,sub,moldura,versao:1};
+window.arcanoObjetos={comida,planta,movel,mat,tela,C,F,Folhas,matObjetos,matFolhas,matQuadros,cel,tubo,torno,almofada,por,sub,moldura,versao:1,
+ // ferramentas internas, usadas por moveis-formas.js (site v116)
+ _:{RECEITA,sup,manchas,fio,damasco,laca,veios,capitone,caixa,cx,al,to,tb,perna,quatro,crista,tosca}};
 })();

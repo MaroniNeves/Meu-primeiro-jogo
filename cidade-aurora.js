@@ -793,16 +793,19 @@ function constroi(api,VM,AM,AT,O,I){
   if(p.cima==='reboco'&&['simples','taverna','pousada','padaria','cha','guilda','livraria','encantamentos','cartografo','alfaiataria','joalheria','pocoes'].includes(l.tipo))p.enx=true;
   p.quinas=l.tipo!=='estabulos'&&!p.enx;p.molduras=true;p.chamTij=false;p.arcos=l.tipo!=='estabulos';p.torre=['elegante','hotel','pousada','simples','taverna','livraria','cartografo','encantamentos'].includes(l.tipo)&&(l.andares||2)>1&&l.w>=7.6&&R3()<.34?(R3()<.5?-1:1):0;}
 
- // ---------- interior: piso, forro, móveis, sala, porta, colisão ----------
- function interior(l,o){const {w,d,WT,F0,hT,px,pw,ph}=o,iw=w-2*WT,id=d-2*WT,top=hT-.12,yb=l.yb??FY,yr=l.yb!=null?{ymin:yb-1.2,ymax:yb+hT+1}:null;matsDentro();
+const AGUA_TERMAS=new T.MeshStandardMaterial({name:'agua das termas',color:'#5fc8d8',transparent:true,opacity:.5,roughness:.12,metalness:.05,depthWrite:false});
+  // ---------- interior: piso, forro, móveis, sala, porta, colisão ----------
+ function interior(l,o){const {w,d,WT,F0,hT,px,pw,ph}=o,iw=w-2*WT,id=d-2*WT,ix2=iw/2,iz2=id/2,top=hT-.12,yb=l.yb??FY,yr=l.yb!=null?{ymin:yb-1.2,ymax:yb+hT+1}:null;matsDentro();
   const g=new T.Group();g.position.set(l.x,yb,l.z);g.rotation.y=l.ry;g.updateMatrixWorld(true);
   // piso e forro com vigas
-  const piso=l.tipo==='treino'?CM.areia:(['ferreiro','armas','templo','banco','termas','quartel'].includes(l.tipo)?AMM.pisoPedra:l.tipo==='estabulos'?AMM.pisoEscuro:AM.pisoDe(l.v));
-  const pm=new T.Mesh(new T.BoxGeometry(iw,.08,id),piso);pm.position.set(0,F0+.04,0);g.add(pm);
-  const ce=new T.Mesh(new T.BoxGeometry(iw,.12,id),M.woodH);ce.position.set(0,top+.06,0);g.add(ce);
-  {const nb=Math.max(2,Math.round(iw/1.5));for(let i=1;i<nb;i++){const b=new T.Mesh(new T.BoxGeometry(.18,.18,id),M.woodDark);b.position.set(-iw/2+i*iw/nb,top-.09,0);g.add(b);}}
+  const piso=l.tipo==='treino'?CM.areia:(['ferreiro','armas','templo','banco','termas','quartel'].includes(l.tipo)?AMM.pisoPedra:l.tipo==='estabulos'?OX.mat('pisoHex'):AM.pisoDe(l.v));
+  const pg=new T.BoxGeometry(iw,.08,id);{const uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*iw/2.4,uv.getY(i)*id/2.4);}   // antes o desenho do piso esticava com a sala
+  const pm=new T.Mesh(pg,piso);pm.position.set(0,F0+.04,0);g.add(pm);
+  const cg=new T.BoxGeometry(iw,.12,id);{const uv=cg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*iw/3,uv.getY(i)*id/3);}
+  const ce=new T.Mesh(cg,REB_DENTRO);ce.position.set(0,top+.06,0);g.add(ce);
+  {const nb=Math.max(2,Math.round(iw/1.5));for(let i=1;i<nb;i++){const b=new T.Mesh(new T.CylinderGeometry(.105,.105,id,8).rotateX(PI/2),OX.mat('nogueira'));b.position.set(-iw/2+i*iw/nb,top-.09,0);g.add(b);}}
   // site v75: paredes de dentro quentes — reboco claro com madeira aparente (montantes e frechal) e archotes acesos
-  if(!['templo','banco','termas','ferreiro','armas','treino','estabulos','observatorio'].includes(l.tipo)){const H=top-F0,FR=[0,PI,PI/2,-PI/2];
+  if(!['templo','banco','termas','ferreiro','armas','treino','observatorio'].includes(l.tipo)){const H=top-F0,FR=[0,PI,PI/2,-PI/2];
    for(let fi=0;fi<4;fi++){const L=fi<2?w:d-2*WT,off=fi<2?d/2:w/2,cuts=[];
     for(const h of o.furos){if(h.f!==fi)continue;const v0=Math.max(0,h.y0),v1=Math.min(H,h.y1);cuts.push({u0:Math.max(-L/2+.2,h.u-h.w/2),u1:Math.min(L/2-.2,h.u+h.w/2),v0:v0<.05?0:v0,v1});}
     for(const pc of wallPieces(L,H,cuts)){const gg=new T.ExtrudeGeometry(pc.shape,{depth:.02,bevelEnabled:false}),uv=gg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.45,uv.getY(i)*.45);
@@ -812,8 +815,7 @@ function constroi(api,VM,AM,AT,O,I){
     viga(L,.16,0,top-.22);}
    {const n=Math.max(1,Math.floor(w/3.2)),us=[];for(let k=1;k<n;k++)us.push(-w/2+k*w/n);if(n===1)us.push(-iw/2+.55,iw/2-.55);
     for(const u of us)if(Math.abs(u)>.9&&Math.abs(u)<iw/2-.25)archote(g,-u,F0+.08+1.8,-id/2+.03);}}
-  const colis=[];const y=F0+.08,s=px<=0?1:-1;
-  const ok=mobilia(l,g,{iw,id,y,top,s,px,pw,colis,Rr:o.Rr});
+  const y=F0+.08,s=px<=0?1:-1;
   const merged=fundeGrupo(g,'Cidade Aurora · interior · '+(l.nome||l.tipo));merged.position.copy(g.position);merged.rotation.copy(g.rotation);merged.visible=false;raiz.add(merged);
   // âncora da sala (vilas-mundo.js: chão de dentro, câmera, porta com E)
   const a=new T.Object3D();a.position.set(l.x,yb,l.z);a.rotation.y=l.ry;a.name='Sala da casa';raiz.add(a);a.updateMatrixWorld(true);
@@ -835,7 +837,10 @@ function constroi(api,VM,AM,AT,O,I){
   const seg=(ax,az,hx,hz)=>{if(hx<=.02||hz<=.02)return;const [wx,wz]=Lw(ax,az);O.addBox(Object.assign({x:wx,z:wz,hw:hx,hd:hz,rot:l.ry},yr||{}));};
   {const u0=px-pw/2,u1=px+pw/2;seg((-w/2+u0)/2,d/2-WT/2,(u0+w/2)/2,WT/2+.05);seg((u1+w/2)/2,d/2-WT/2,(w/2-u1)/2,WT/2+.05);}
   seg(0,-d/2+WT/2,w/2,WT/2+.05);seg(w/2-WT/2,0,WT/2+.05,d/2);seg(-w/2+WT/2,0,WT/2+.05,d/2);
-  for(const q of colis)seg(q.x,q.z,q.hw,q.hd);
+  // site v116: os móveis são montados quando o jogador chega perto (moveis-anime.js)
+  const semCompletar=['simples','elegante','mansao','alfaiataria','templo','termas','treino','estabulos','ferreiro','armas','quartel'].includes(l.tipo);
+  AM.viva({a,R:Math.max(w,d)/2,nome:'Cidade Aurora · interior · '+(l.nome||l.tipo),poe:q=>seg(q.x,q.z,q.hw,q.hd),monta:(h,colis)=>{AM.linha(l.v);const fundo=h.children.length;mobilia(l,h,{iw,id,y,top,s,px,pw,colis,Rr:o.Rr});
+   if(!semCompletar){const n1=h.children.length;AM.linha(l.v);AM.completa(h,{iw,id,y,top,v:l.v,portas:[{x:px,w:1.6}]},fundo);colisoesDe(h,n1,colis,y,ix2,iz2);}}});
   salas.push({l,merged,a,x:l.x,z:l.z,R:Math.max(w,d)/2});}
 
  // ---------- coisas de taverna (site v75): archote, mesa posta (caneca, prato com comida, garrafa, vela), carnes e ervas penduradas ----------
@@ -862,7 +867,7 @@ function constroi(api,VM,AM,AT,O,I){
 
  // ---------- móveis por tipo ----------
  function mobilia(l,g,o){const {iw,id,y,top,s,px,colis}=o,ix=iw/2,iz=id/2,Rm=AM.rng(l.seed+7);
-  const sala=(tema,extra)=>{AM.sala(g,Object.assign({iw,id,y,top,s,portas:[{x:px,w:1.6}],v:l.v,tema,colisores:colis},extra||{}));};
+  const sala=(tema,extra)=>{AM.sala(g,Object.assign({iw,id,y,top,s,portas:[{x:px,w:1.6}],v:l.v,tema,colisores:colis,completa:['simples','elegante','mansao','alfaiataria'].includes(l.tipo)},extra||{}));};
   if(l.tipo==='simples'){sala(null,{pequena:iw<4.2});return true;}
   if(l.tipo==='elegante'){sala(['estudo','quarto','alfaiataria'][l.v%3]);return true;}
   if(l.tipo==='taverna'){sala('taverna');const n0=g.children.length,Rt=AM.rng(l.seed+31);
@@ -884,6 +889,9 @@ function constroi(api,VM,AM,AT,O,I){
    for(const sd of [-1,1])for(let k=0;k<Math.floor((id-1)/1.8);k++)rackArmas(g,sd*(ix-.3),y,-iz+1.4+k*1.8,-sd*PI/2,k+3);
    armadura(g,s*(ix-1.2),y,iz-1.4);armadura(g,-s*(ix-1.2),y,iz-1.4);AM.lampiao(g,0,top-.12,0);colisoesDe(g,n0,colis,y,ix,iz);return true;}
   if(l.tipo==='ferreiro'){const n0=g.children.length;AM.bancada(g,y,-s*(ix-1.4),-iz+.4,2.2,0,Rm);AM.painelFerramentas(g,y+1.2,-s*(ix-1.4),-iz,0);
+   {   // site v116: a forja estava vazia — bancada de armas, tina de têmpera, carvão, mostruário e tapete de couro
+    AM.balcao(g,y,s*(ix*.3),iz-2.3,Math.min(3,iw*.3),0,Rm);for(let k=0;k<Math.max(1,Math.floor((iw-6.2)/1.7));k++)rackArmas(g,-s*(ix-3.6-k*1.7),y,-iz+.3,0,k+2);for(let k=0;k<Math.max(1,Math.floor((id-3)/1.8));k++)rackArmas(g,-s*(ix-.3),y,-iz+1.9+k*1.8,s*PI/2,k+4);armadura(g,s*(ix-1.9),y,iz-.8);armadura(g,s*(ix-3.1),y,iz-.8);AM.loja('bigorna',g,-s*2.2,y,-iz*.35,.5,1);
+    const tn=(P,m,x,z)=>mesh(g,new T.LatheGeometry(P.map(a=>new T.Vector2(a[0],a[1])),22),m,x,y,z);tn([[0,0],[.42,0],[.5,.3],[.52,.62],[.47,.64],[.44,.5],[0,.48]],OX.mat('cobre'),s*1.7,.55);mesh(g,new T.CircleGeometry(.46,22).rotateX(-PI/2),AGUA_TERMAS,s*1.7,y+.54,.55);tn([[.72,0],[.6,.14],[.4,.3],[.18,.42],[0,.45]],OX.mat('ardosia'),s*(ix-.9),1.0);AM.tapete(g,y,0,.2,3.4,2.6,1);}
    bigorna(g,0,y,0);forja(g,s*(ix-1.0),y,-iz+1.2,o.top);for(let k=0;k<2;k++)rackArmas(g,s*(ix-.3),y,iz-1.2-k*1.7,-s*PI/2,k);AM.barril(g,y,-s*.9,.9);AM.lampiao(g,0,top-.12,1);colisoesDe(g,n0,colis,y,ix,iz);return true;}
   if(l.tipo==='hotel'||l.tipo==='pousada'){const n0=g.children.length;AM.balcao(g,y,s*(ix-2),-iz+1.6,2.6,0,Rm);quadroChaves(g,s*(ix-2),y+1.3,-iz+.05);
    for(const k of [-1,1])AM.poltrona(g,y,-s*(ix-1.6),k*1.1,s*PI/2,AMM.tecidos[(l.v+k+2)%AMM.tecidos.length]);AM.mesa(g,y,-s*(ix-2.8),0,l.v);
@@ -916,15 +924,14 @@ function constroi(api,VM,AM,AT,O,I){
   if(l.tipo==='academia'){const n0=g.children.length;
    // carteiras em fileiras de frente para a lousa, estantes nas paredes e a grande orbe num pedestal
    const nx=Math.max(2,Math.floor((iw-3)/2.2)),nz=Math.max(1,Math.floor((id-4.4)/1.7));for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){const xx=-((nx-1)*2.2)/2+a*2.2,zz=-iz+3.2+b*1.7;AM.escrivaninha(g,y,xx,zz,PI,l.v+a);AM.cadeira(g,y,xx,zz+.75,PI);}
-   mesh(g,new T.BoxGeometry(3.2,1.5,.08),M.woodDark,0,y+1.6,-iz+.06);mesh(g,new T.BoxGeometry(3.0,1.32,.04),AMM.escuro,0,y+1.6,-iz+.11);
+   AM.loja('lousa',g,0,y+1.75,-iz+.04,0,0);
    for(let k=0;k<Math.floor((id-2.2)/1.6);k++){AM.estante(g,y,-ix+.26,-iz+1.4+k*1.6,PI/2,l.v+k);AM.estante(g,y,ix-.26,-iz+1.4+k*1.6,-PI/2,l.v+k+4);}
    mesh(g,new T.CylinderGeometry(.35,.45,.9,12),AMM.pedra,s*(ix-1.6),y+.45,iz-1.5);mesh(g,new T.SphereGeometry(.42,18,12),M.rune,s*(ix-1.6),y+1.36,iz-1.5);
    const an=mesh(g,new T.TorusGeometry(.62,.025,6,32),M.gold,s*(ix-1.6),y+1.36,iz-1.5);an.rotation.x=1.1;
    AM.lampiao(g,-iw/4,top-.12,0);AM.lampiao(g,iw/4,top-.12,0);return fim(n0);}
   if(l.tipo==='guilda'){const n0=g.children.length;
    // quadro de missões, balcão, mesa longa com bancos, escudos-troféu e barris
-   mesh(g,new T.BoxGeometry(2.6,1.6,.08),AMM.movel,-s*(ix-2.2),y+1.55,-iz+.06);
-   for(let k=0;k<9;k++)mesh(g,new T.BoxGeometry(.42,.52,.02),AMM.papel,-s*(ix-2.2)-.95+(k%3)*.95,y+2.05-Math.floor(k/3)*.52,-iz+.11);
+   AM.loja('missoes',g,-s*(ix-2.2),y+1.75,-iz+.04,0,0);
    AM.balcao(g,y,s*(ix-2.2),-iz+1.6,2.4,0,Rm);
    AM.mesaLonga(g,y,0,iz*.15,Math.min(4,iw*.4),l.v);AM.banco(g,y,0,iz*.15-.65,Math.min(3.8,iw*.38),0);AM.banco(g,y,0,iz*.15+.65,Math.min(3.8,iw*.38),0);
    for(const sd of [-1,1])for(let k=0;k<2;k++){const sh=mesh(g,new T.CylinderGeometry(.36,.36,.05,16),[M.red,M.blue][k],sd*(ix-.05),y+2.1,-iz*.3+k*iz*.6,0,0,PI/2);sh.rotation.set(0,0,PI/2);mesh(g,new T.SphereGeometry(.07,8,6),M.gold,sd*(ix-.1),y+2.1,-iz*.3+k*iz*.6);}
@@ -936,7 +943,7 @@ function constroi(api,VM,AM,AT,O,I){
    for(let k=0;k<6;k++){const r=mesh(g,new T.BoxGeometry(.06,.6,.04),M.gold,s*(ix-1.4),y+1.2,-iz+.27);r.rotation.z=k/6*PI;}
    AM.bau(g,y,-s*(ix-.7),-iz+.7,0);AM.bau(g,y,-s*(ix-1.6),-iz+.7,0);
    for(let k=0;k<4;k++)mesh(g,new T.CylinderGeometry(.12,.12,.08+k*.05,12),M.gold,-.9+k*.5,y+1.09+(.08+k*.05)/2,-iz+2.2);
-   for(const k of [-1,1])AM.poltrona(g,y,k*(ix-1.4),iz-1.4,PI,AMM.tecidos[(l.v+k+3)%AMM.tecidos.length]);AM.vaso(g,y,0,iz-.6);
+   for(const k of [-1,1])AM.poltrona(g,y,k*(ix-1.4),iz-1.4,PI,AMM.tecidos[(l.v+k+3)%AMM.tecidos.length]);AM.vaso(g,y,-s*(ix-.5),-.4);
    AM.lampiao(g,-iw/4,top-.12,0);AM.lampiao(g,iw/4,top-.12,0);return fim(n0);}
   if(l.tipo==='observatorio'){const n0=g.children.length;
    // luneta no tripé apontada para a janela, globo celeste, mesa de cálculos e mapas das estrelas
@@ -945,30 +952,45 @@ function constroi(api,VM,AM,AT,O,I){
    AM.escrivaninha(g,y,0,.4,0,l.v);AM.cadeira(g,y,0,1.05,0);AM.estante(g,y,s*(ix-.26),iz-1.4,-s*PI/2,l.v);
    for(const k of [-1,1])AM.quadro(g,y+1.5,k*iw/4,-iz+.05,0);AM.lampiao(g,0,top-.12,0);return fim(n0);}
   if(l.tipo==='termas'){const n0=g.children.length;
-   // piscina com borda de pedra, bancos, toalhas e plantas
-   const pw2=iw-3.2,pd=id-3.4;mesh(g,new T.BoxGeometry(pw2+.6,.32,pd+.6),AMM.pedra,0,y+.16,-.2);mesh(g,new T.BoxGeometry(pw2,.05,pd),M.water,0,y+.31,-.2);
-   for(const sd of [-1,1])AM.banco(g,y,sd*(ix-.55),-.2,Math.min(2.6,id-2.2),PI/2);
-   for(let k=0;k<4;k++)mesh(g,new T.BoxGeometry(.5,.08,.4),AMM.tecidos[(l.v+k)%AMM.tecidos.length],-1.2+k*.8,y+.04+.04,iz-.5);
+   // site v116: piscina de cantos arredondados com borda de mármore, fundo de azulejo, água transparente, bica de cobre em
+   // arco, colunas com vasos e cestos de toalhas enroladas (era uma placa azul chapada)
+   const pw2=iw-4.7,pd=id-4.2,zc=-.2,arr=(w,d,r)=>{const q=new T.Shape(),a=w/2,b=d/2;q.moveTo(-a+r,-b);q.lineTo(a-r,-b);q.quadraticCurveTo(a,-b,a,-b+r);q.lineTo(a,b-r);q.quadraticCurveTo(a,b,a-r,b);q.lineTo(-a+r,b);q.quadraticCurveTo(-a,b,-a,b-r);q.lineTo(-a,-b+r);q.quadraticCurveTo(-a,-b,-a+r,-b);return q;};
+   const deita=(sh,h,yy,m,k)=>{const q=h?new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:h>.1,bevelSize:.05,bevelThickness:.04,bevelSegments:3,curveSegments:10}):new T.ShapeGeometry(sh,10),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/k,u.getY(i)/k);q.rotateX(-PI/2);return mesh(g,q,m,0,yy,zc);};
+   {const fora=arr(pw2+.8,pd+.8,1.5),furo=arr(pw2,pd,1.25);fora.holes.push(new T.Path(furo.getPoints(10)));deita(fora,.34,y,OX.mat('marmore'),1.6);deita(furo,0,y+.05,OX.mat('azulejo'),1.1);deita(furo,0,y+.3,AGUA_TERMAS,2);
+    for(const e of [.33,.66]){const P=arr(pw2*e,pd*e,1.1*e).getPoints(12).map(a=>new T.Vector3(a.x,y+.31,a.y+zc));mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(P,true),70,.012,4,true),OX.mat('claro'),0,0,0);}}
+   {const zz=-iz+.45,P=[[0,0,0],[0,1.25,0],[0,1.6,.12],[0,1.68,.4],[0,1.5,.62],[0,1.38,.66]].map(a=>new T.Vector3(a[0],y+a[1],zz+a[2]));mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(P),24,.07,10),OX.mat('cobre'),0,0,0);mesh(g,new T.CylinderGeometry(.045,.09,1.1,10),AGUA_TERMAS,0,y+.83,zz+.67);mesh(g,new T.CylinderGeometry(.2,.26,.16,18),OX.mat('marmore'),0,y+.08,zz);}
+   for(const sx of [-1,1])for(const sz of [-1,1]){const X=sx*(ix-.5),Z=sz>0?iz*.38:-iz*.62;mesh(g,new T.LatheGeometry([[0,0],[.26,0],[.26,.1],[.19,.16],[.15,.3],[.14,1.15],[.18,1.24],[.24,1.3],[.24,1.38],[0,1.38]].map(a=>new T.Vector2(a[0],a[1])),20),OX.mat('marmore'),X,y,Z);OX.planta.qualquer(OX.sub(g,X,y+1.38,Z,0),l.v+sx+sz*2+5);}
+   for(const sd of [-1,1])AM.banco(g,y,sd*(ix-.5),-.45,1.5,PI/2);
+   for(const sd of [-1,1]){const X=sd*1.9;mesh(g,new T.LatheGeometry([[0,0],[.3,0],[.36,.18],[.38,.4],[.35,.42],[.33,.36],[0,.34]].map(a=>new T.Vector2(a[0],a[1])),18),OX.mat('vime'),X,y,iz-.55);for(let k=0;k<4;k++)mesh(g,new T.CylinderGeometry(.075,.075,.42,12).rotateX(PI/2),OX.mat(['linho','azul','linhoAz','verde'][k]),X-.15+(k%2)*.17+(k===3?.05:0),y+.42+(k>1?.13:0),iz-.55);}
    for(const sd of [-1,1]){AM.vaso(g,y,sd*(ix-.5),iz-.5);AM.vaso(g,y,sd*(ix-.5),-iz+.5);}
    AM.lampiao(g,-iw/4,top-.12,0);AM.lampiao(g,iw/4,top-.12,0);
    colisoesDe(g,n0,colis,y,ix,iz);return true;}
   if(l.tipo==='quartel'){const n0=g.children.length;
    // beliches nos fundos, suportes de armas, armaduras, mesa com bancos e baú
-   const nb=Math.max(1,Math.floor((iz-.4)/1.5));for(const sd of [-1,1])for(let k=0;k<nb;k++){const xx=sd*(ix-1.12),zz=-iz+.8+k*1.5;AM.cama(g,y,xx,zz,sd,l.v+k);AM.cama(g,y+1.25,xx,zz,sd,l.v+k+1);
+   const nb=Math.max(1,Math.floor((iz-.4)/1.5));for(const sd of [-1,1])for(let k=0;k<nb;k++){const xx=sd*(ix-1.12),zz=-iz+.8+k*1.5;AM.beliche(g,y,xx,zz,sd,l.v+k);AM.beliche(g,y+1.25,xx,zz,sd,l.v+k+1);
     for(const q of [[-.98,-.55],[.98,-.55],[-.98,.55],[.98,.55]])mesh(g,new T.BoxGeometry(.07,2.05,.07),AMM.escuro,xx+q[0],y+1.02,zz+q[1]);}
    for(let k=0;k<2;k++)rackArmas(g,(k?1:-1)*1.2,y,-iz+.3,0,k);armadura(g,s*(ix-1.0),y,iz-1.2);
    AM.mesa(g,y,0,.9,l.v);AM.banco(g,y,0,1.55,1.4,0);AM.bau(g,y,-s*(ix-.7),iz-.8,0);AM.lampiao(g,-iw/4,top-.12,0);AM.lampiao(g,iw/4,top-.12,0);return fim(n0);}
   if(l.tipo==='estabulos'){const n0=g.children.length;
-   // baias com divisórias, feno, cocho, sela no cavalete e barris
-   const nb=Math.max(2,Math.floor(iw/2.6));for(let k=0;k<=nb;k++){const xx=-ix+k*iw/nb;mesh(g,new T.BoxGeometry(.1,1.3,2.4),AMM.movel,xx,y+.65,-iz+1.2);}
-   for(let k=0;k<nb;k++){const xx=-ix+(k+.5)*iw/nb;mesh(g,new T.BoxGeometry(iw/nb-.3,.1,.1),AMM.escuro,xx,y+1.1,-iz+2.38);mesh(g,new T.BoxGeometry(.9,.35,.7),M.hay,xx,y+.18,-iz+.6);mesh(g,new T.BoxGeometry(1.0,.4,.4),AMM.movel,xx,y+.5,-iz+.24);}
-   mesh(g,new T.BoxGeometry(.8,.12,.5),AMM.escuro,s*(ix-1.2),y+.95,iz-1.0);for(const q of [-.3,.3])mesh(g,new T.BoxGeometry(.06,.9,.45),AMM.movel,s*(ix-1.2)+q,y+.45,iz-1.0);mesh(g,new T.BoxGeometry(.6,.3,.55),M.red,s*(ix-1.2),y+1.15,iz-1.0);
-   for(let k=0;k<3;k++)mesh(g,new T.BoxGeometry(.9,.5,.6),M.hay,-s*(ix-.7),y+.25+(k===2?.5:0),iz-.7-(k%2)*.65);
+   // site v116: baias com divisória em curva e corrimão de latão, cochos de pedra redondos, rolos e montes de feno, sela curva
+   // no cavalete, escovas e arreios na parede (era tudo caixa e tábua)
+   const nb=Math.max(2,Math.floor(iw/2.8)),lb=iw/nb,FL=OX.mat('ocre'),tubo=(P,r,m,n)=>mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(P.map(a=>new T.Vector3(a[0],a[1],a[2]))),n||20,r,8),m,0,0,0);
+   const torno=(P,m,x,yy,z,n)=>mesh(g,new T.LatheGeometry(P.map(a=>new T.Vector2(a[0],a[1])),n||20),m,x,yy,z);
+   for(let k=1;k<nb;k++){const xx=-ix+k*lb,sh=new T.Shape();sh.moveTo(0,.12);sh.lineTo(0,1.75);sh.bezierCurveTo(.7,1.75,.9,1.05,1.5,1.05);sh.bezierCurveTo(1.95,1.05,2.1,1.2,2.4,1.2);sh.lineTo(2.4,.12);sh.closePath();const q=new T.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,bevelSegments:2,curveSegments:10}),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/1.2,u.getY(i)/1.2);q.rotateY(-PI/2);mesh(g,q,OX.mat(['lacaVerde','lacaVermelha','lacaAzul'][k%3]),xx+.035,y,-iz);
+    const C=[];for(let t=0;t<=8;t++){const a=t/8,z=2.4*a,h=a<.62?1.75-.7*(1-Math.cos(Math.min(1,a/.62)*PI))/2:1.05+.15*(1-Math.cos((a-.62)/.38*PI))/2;C.push([xx,y+h+.03,-iz+z]);}tubo(C,.032,OX.mat('latao'));
+    torno([[0,0],[.1,0],[.1,.06],[.06,.1],[.06,1.28],[.1,1.33],[.07,1.42],[0,1.5]],OX.mat('nogueira'),xx,y,-iz+2.45,14);}
+   for(let k=0;k<nb;k++){const xx=-ix+(k+.5)*lb;torno([[0,0],[.3,0],[.36,.1],[.44,.42],[.47,.46],[.42,.48],[.37,.42],[.3,.3],[0,.28]],OX.mat('ardosia'),xx-.55,y,-iz+.55,22);mesh(g,new T.CircleGeometry(.39,20).rotateX(-PI/2),k%2?M.hay:AGUA_TERMAS,xx-.55,y+.42,-iz+.55);
+    torno([[0,.5],[.12,.48],[.3,.36],[.46,.2],[.58,.06],[.6,0]].reverse(),M.hay,xx+.5,y,-iz+.65,14);for(let t=0;t<9;t++){const a=t*2.4,r=.2+.045*t;tubo([[xx+.5+Math.cos(a)*r,y+.42-r*.55,-iz+.65+Math.sin(a)*r],[xx+.5+Math.cos(a)*(r+.14),y+.5-r*.6,-iz+.65+Math.sin(a)*(r+.14)],[xx+.5+Math.cos(a)*(r+.26),y+.3-r*.4,-iz+.65+Math.sin(a+.3)*(r+.26)]],.012,FL,6);}
+    if(k!==(nb>>1)){tubo([[xx-lb/2+.12,y+1.0,-iz+2.45],[xx,y+.86,-iz+2.5],[xx+lb/2-.12,y+1.0,-iz+2.45]],.028,OX.mat('corda'in OX._.RECEITA?'corda':'vime'),16);}
+    const F=[];for(let t=0;t<=12;t++){const a=-.6+t/12*(PI+1.2);F.push([xx+Math.cos(a)*.13,y+1.5+Math.sin(a)*.16,-iz+.06]);}tubo(F,.026,OX.mat('ferro'));}
+   {const X=s*(ix-1.15),Z=iz-1.1;for(const e of [-.32,.32]){tubo([[X+e,y,Z-.32],[X+e,y+.5,Z-.12],[X+e,y+.86,Z]],.035,OX.mat('nogueira'));tubo([[X+e,y,Z+.32],[X+e,y+.5,Z+.12],[X+e,y+.86,Z]],.035,OX.mat('nogueira'));}mesh(g,new T.CylinderGeometry(.09,.09,.95,12).rotateZ(PI/2),OX.mat('nogueira'),X,y+.9,Z);
+    const q=new T.CylinderGeometry(.27,.27,.78,20,10,true,-PI*.58,PI*1.16);q.rotateZ(PI/2);{const p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setY(i,p.getY(i)+.32*x*x*(1)+(x>.3?.05:0));}q.computeVertexNormals();}const sela=mesh(g,q,OX.mat('couro'),X,y+.86,Z);sela.material=OX.mat('couro');
+    for(const e of [-1,1]){tubo([[X,y+.9,Z+e*.27],[X,y+.62,Z+e*.32],[X,y+.45,Z+e*.32]],.014,OX.mat('nogueira'),8);mesh(g,new T.TorusGeometry(.07,.014,6,14),OX.mat('latao'),X,y+.38,Z+e*.32);}}
+   for(let k=0;k<3;k++){const r=.36,X=-s*(ix-.65-(k%2)*.02),Z=iz-.6-(k===2?.37:k*.75),q=new T.CylinderGeometry(r,r,.75,20).rotateZ(PI/2);mesh(g,q,M.hay,X,y+r+(k===2?.62:0),Z);for(const e of [-.2,.2])mesh(g,new T.TorusGeometry(r+.005,.014,5,20).rotateY(PI/2),OX.mat('vime'),X+e,y+r+(k===2?.62:0),Z);}
    AM.barril(g,y,s*(ix-.5),.3);AM.lampiao(g,0,top-.12,.5);return fim(n0);}
   if(l.tipo==='joalheria'){const n0=g.children.length;
    // vitrines com tampo de vidro e pedras brilhantes, cofre e espelho
-   for(const sd of [-1,1]){const xx=sd*(ix*.45);mesh(g,new T.BoxGeometry(1.6,.85,.6),AMM.movel,xx,y+.42,-iz+1.4);mesh(g,new T.BoxGeometry(1.6,.05,.6),M.glass,xx,y+.88,-iz+1.4);
-    for(let k=0;k<6;k++){const gm=mesh(g,new T.OctahedronGeometry(.07,0),AMM.frascos[(k+l.v)%AMM.frascos.length],xx-.6+k*.24,y+.95,-iz+1.4);gm.scale.y=1.4;}}
+   for(const sd of [-1,1])AM.loja('vitrine',g,sd*(ix*.45),y,-iz+1.4,0,l.v+sd+1);
    AM.balcao(g,y,s*(ix-1.6),iz-1.2,1.8,PI,Rm);AM.bau(g,y,-s*(ix-.6),-iz+.6,0);mesh(g,new T.BoxGeometry(.9,1.6,.05),M.glass,-s*(ix-.05),y+1.4,0,-s*PI/2);
    AM.lampiao(g,0,top-.12,0);return fim(n0);}
   if(l.tipo==='padaria'){sala('cozinha');const n0=g.children.length;
@@ -997,16 +1019,9 @@ function constroi(api,VM,AM,AT,O,I){
   for(let i=n0;i<g.children.length;i++){b.makeEmpty();g.children[i].traverse(q=>{if(!q.isMesh||!q.geometry)return;if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();m4.multiplyMatrices(inv,q.matrixWorld);t.copy(q.geometry.boundingBox).applyMatrix4(m4);b.union(t);});
    if(b.isEmpty())continue;const sy=b.max.y-b.min.y;if(sy<.15||b.min.y>y+.7)continue;const hw=(b.max.x-b.min.x)/2,hd=(b.max.z-b.min.z)/2;if(hw*hd<.02)continue;out.push({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,hw:hw+.04,hd:hd+.04});}}
  // peças próprias da cidade (caixas simples com os materiais dos móveis)
- function rackArmas(g,x,y,z,ry,v){const p=new T.Group();p.position.set(x,y,z);p.rotation.y=ry;g.add(p);const W=1.5;
-  mesh(p,new T.BoxGeometry(W,.08,.32),AMM.movel,0,.35,0);mesh(p,new T.BoxGeometry(W,.08,.14),AMM.movel,0,1.6,-.08);for(const s of [-1,1])mesh(p,new T.BoxGeometry(.08,1.75,.3),AMM.movel,s*W/2,.88,-.01);
-  for(let k=0;k<5;k++){const xx=-W/2+.22+k*(W-.44)/4,tipo=(k+v)%3;
-   if(tipo===0){mesh(p,new T.BoxGeometry(.06,.95,.02),M.iron,xx,1.0,-.04);mesh(p,new T.BoxGeometry(.24,.05,.06),M.gold,xx,.5,-.04);mesh(p,new T.CylinderGeometry(.025,.025,.22,6),AMM.escuro||M.woodDark,xx,.36,-.04);}
-   else if(tipo===1){mesh(p,new T.CylinderGeometry(.02,.02,1.7,6),M.woodDark,xx,.95,-.06);mesh(p,new T.ConeGeometry(.05,.22,4),M.iron,xx,1.9,-.06);}
-   else{mesh(p,new T.CylinderGeometry(.025,.025,1.0,6),M.woodDark,xx,.85,-.05);mesh(p,new T.BoxGeometry(.3,.22,.04),M.iron,xx+.1,1.25,-.05);}}
-  const sh=mesh(p,new T.CylinderGeometry(.32,.32,.05,16),[M.red,M.blue,M.green][v%3],0,1.25,-.17,0,PI/2);mesh(p,new T.SphereGeometry(.07,8,6),M.gold,0,1.25,-.2);}
- function armadura(g,x,y,z){const p=new T.Group();p.position.set(x,y,z);g.add(p);mesh(p,new T.CylinderGeometry(.25,.3,.06,12),AMM.movel,0,.03,0);mesh(p,new T.CylinderGeometry(.03,.03,1.1,6),M.woodDark,0,.6,0);
-  mesh(p,new T.CylinderGeometry(.2,.26,.55,10),M.iron,0,1.25,0);mesh(p,new T.SphereGeometry(.16,10,8),M.iron,0,1.7,0);for(const s of [-1,1])mesh(p,new T.SphereGeometry(.11,8,6),M.iron,s*.28,1.45,0);mesh(p,new T.BoxGeometry(.18,.05,.03),M.gold,0,1.72,.14);}
- function bigorna(g,x,y,z){mesh(g,new T.CylinderGeometry(.28,.34,.5,10),AMM.movel,x,y+.25,z);mesh(g,new T.BoxGeometry(.7,.18,.26),M.iron,x,y+.6,z);mesh(g,new T.ConeGeometry(.12,.3,6),M.iron,x+.48,y+.62,z,0,0,-PI/2);mesh(g,new T.BoxGeometry(.32,.16,.2),M.iron,x,y+.43,z);}
+ function rackArmas(g,x,y,z,ry,v){AM.loja('rack',g,x,y,z,ry,v);}
+ function armadura(g,x,y,z){AM.loja('armadura',g,x,y,z,0,0);}
+ function bigorna(g,x,y,z){AM.loja('bigorna',g,x,y,z,0,0);}
  function forja(g,x,y,z,top){mesh(g,new T.BoxGeometry(1.4,.8,1.2),M.stone,x,y+.4,z);mesh(g,new T.BoxGeometry(1.0,.08,.8),M.lantern,x,y+.82,z);mesh(g,new T.BoxGeometry(1.5,.5,1.3),M.stoneDark||M.stone,x,top-.6,z);mesh(g,new T.CylinderGeometry(.35,.6,.6,8),M.stone,x,top-1.1,z);}
  function caldeirao(g,x,y,z){mesh(g,new T.SphereGeometry(.5,14,10,0,TAU,PI*.35,PI*.65),M.iron,x,y+.5,z);mesh(g,new T.CylinderGeometry(.42,.42,.04,16),M.rune,x,y+.62,z);for(let k=0;k<3;k++){const a=k/3*TAU;mesh(g,new T.CylinderGeometry(.04,.04,.3,6),M.iron,x+Math.cos(a)*.35,y+.12,z+Math.sin(a)*.35);}}
  function quadroChaves(g,x,y,z){mesh(g,new T.BoxGeometry(1.2,.7,.05),AMM.movel,x,y+.35,z);for(let i=0;i<10;i++)mesh(g,new T.BoxGeometry(.05,.12,.02),M.gold,x-.5+(i%5)*.25,y+.5-Math.floor(i/5)*.25,z+.04);}

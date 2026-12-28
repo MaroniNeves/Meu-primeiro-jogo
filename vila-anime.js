@@ -102,13 +102,15 @@ function shell(g,W,D,y0,h,m,holes,tile){const RY=[0,Math.PI,Math.PI/2,-Math.PI/2
   for(const hl of holes){if(hl.f!==fi)continue;const v0=Math.max(0,hl.y0-y0),v1=Math.min(h,hl.y1-y0);if(v1-v0<.05)continue;cuts.push({u0:Math.max(-L/2+.15,hl.u-hl.w/2),u1:Math.min(L/2-.15,hl.u+hl.w/2),v0:v0<.05?0:v0,v1:v1>h-.05?(v0<.05?h:h-.06):v1});}
   const fg=new T.Group();fg.rotation.y=RY[fi];g.add(fg);
   for(const pc of wallPieces(L,h,cuts)){const geo=new T.ExtrudeGeometry(pc.shape,{depth:WT,bevelEnabled:false});geo.translate(pc.cx,0,0);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+pc.cx)/(tile||2.5),uv.getY(i)/(tile||2.5));
-   const mm=new T.Mesh(geo,m);mm.position.set(0,y0,off-WT);fg.add(mm);}}}
+   const mm=new T.Mesh(geo,m);mm.position.set(0,y0,off-WT);fg.add(mm);
+   // site v116: parede de tábua ou tora ganha reboco claro do lado de dentro
+   if(m!==M.stone&&m!==M.plaster&&window.arcanoMoveis){const q=new T.ExtrudeGeometry(pc.shape,{depth:.014,bevelEnabled:false});q.translate(pc.cx,0,0);const u2=q.attributes.uv;for(let i=0;i<u2.count;i++)u2.setXY(i,(u2.getX(i)+pc.cx)/2.4,u2.getY(i)/2.4);const r=new T.Mesh(q,M.plaster);r.position.set(0,y0,off-WT-.016);fg.add(r);}}}}
 // interior: piso, forro com vigas e móveis (porta na frente, em x=0)
 function interior(g,W,D,y,top){const iw=W-2*WT,id=D-2*WT,ix=iw/2,iz=id/2;
- const AM=window.arcanoMoveis,vv=AM?(interior.n=(interior.n||0)+1):0;box(g,iw,.08,id,AM?AM.pisoDe(vv):M.wood,0,y+.04,0,0,AM?2.4:1.6);box(g,iw,.12,id,M.wood,0,top-.06,0,0,1.6);
- {const nb=Math.max(2,Math.round(iw/1.4));for(let i=1;i<nb;i++)box(g,.16,.16,id,M.timber,-ix+i*iw/nb,top-.2,0);}
+ const AM=window.arcanoMoveis,vv=AM?(interior.n=(interior.n||0)+1):0;box(g,iw,.08,id,AM?AM.pisoDe(vv):M.wood,0,y+.04,0,0,AM?2.4:1.6);box(g,iw,.12,id,AM?M.plaster:M.wood,0,top-.06,0,0,2.4);
+ {const nb=Math.max(2,Math.round(iw/1.4));for(let i=1;i<nb;i++)box(g,.16,.16,id,AM?OX().mat('nogueira'):M.timber,-ix+i*iw/nb,top-.2,0,0,.8);}
  const yf=y+.08;
- if(AM){const cm=[];AM.sala(g,{iw,id,y:yf,top,s:-1,portas:[{x:0,w:1.5}],v:vv,colisores:cm});g.userData.colisoresMoveis=cm;return;}
+ if(AM){g.userData.mobilia=(h,cm)=>AM.sala(h,{iw,id,y:yf,top,s:-1,portas:[{x:0,w:1.5}],v:vv,colisores:cm});return;}   // montada sob demanda (site v116)
  box(g,Math.min(2.6,iw*.42),.02,Math.min(1.7,id*.36),M.clothR,0,yf+.01,.2);box(g,Math.min(2.2,iw*.35),.025,Math.min(1.3,id*.27),M.clothY,0,yf+.015,.2);
  // cama no canto do fundo à esquerda, baú ao pé
  const bx=-ix+1.05,bz=-iz+.62;box(g,2.0,.32,1.15,M.wood,bx,yf+.16,bz);box(g,1.9,.16,1.05,M.clothW,bx,yf+.4,bz);box(g,1.25,.07,1.08,M.clothB,bx+.3,yf+.5,bz);box(g,.45,.12,.75,M.clothW,bx-.7,yf+.54,bz);box(g,.1,.9,1.15,M.wood,bx-1.0,yf+.45,bz);
@@ -265,7 +267,7 @@ function build(api,V){
     const wb=(lx,lz,hw,hd)=>{const q=L2(lx,lz);O.addBox({x:q.x,z:q.z,hw,hd,rot:p.rot,...yr});};
     wb(0,-D2+t,W2,t);wb(W2-t,0,t,D2);wb(-W2+t,0,t,D2);wb(-(W2+.68)/2,D2-t,(W2-.68)/2,t);wb((W2+.68)/2,D2-t,(W2-.68)/2,t);
     if(p.portas&&p.portas[0]){const it=p.portas[0],q=L2(0,D2-t);O.addBox({x:q.x,z:q.z,hw:.7,hd:t,rot:p.rot,...yr,enabled:()=>it.cur<.35});}
-    for(const cm of house.userData.colisoresMoveis||[])wb(cm.x,cm.z,cm.hw,cm.hd);   // móveis (antes atravessáveis)
+    if(house.userData.mobilia&&window.arcanoMoveis)window.arcanoMoveis.viva({a:anchors[anchors.length-1],R:Math.max(p.w,p.d)/2,nome:'Vila da Montanha · móveis',monta:house.userData.mobilia,poe:cm=>wb(cm.x,cm.z,cm.hw,cm.hd)});
    }
    else O.addBox({x:p.x,z:p.z,hw:p.w/2+.25+(r?.3:0),hd:p.d/2+.32,rot:p.rot,ymin:lo-2,ymax:p.y+12});
    // Vaso de flores ao lado da porta.

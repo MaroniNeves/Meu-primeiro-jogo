@@ -94,7 +94,7 @@ function mats(S){
 const TILE={ceil:1.5,plank:1.4,cloth:1,lamp:1,plaster:2.4,timber:1.5,timberH:1.5,door:1.2,stone:1.8,roof:0,glass:0,iron:1,cap:1,leaf:0};
 function Builder(){
  const buckets={},stack=[new T.Matrix4()],V=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),Sc=new T.Vector3(),N=new T.Vector3(),A=new T.Vector3(),Bv=new T.Vector3(),Cv=new T.Vector3();
- const B={
+ const B={buckets,
   push(x,y,z,ry){const m=new T.Matrix4().compose(V.set(x,y,z),Q.setFromEuler(E.set(0,ry||0,0)),Sc.set(1,1,1));stack.push(stack[stack.length-1].clone().multiply(m));},
   pop(){stack.pop();},
   mat(){return stack[stack.length-1].clone();},
@@ -189,15 +189,25 @@ function slab(B,key,w,d,y,t,hole){const sh=new T.Shape();sh.moveTo(-w/2,-d/2);sh
  const g=new T.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false});g.rotateX(-PI/2);B.add(key,g,0,y,0,0);}
 function framePos(w,step,odd){let nx=Math.max(1,Math.round(w/step));if(odd&&nx%2===0)nx=nx>1?nx-1:nx+1;const xs=[];for(let i=0;i<=nx;i++)xs.push(-w/2+w*i/nx);return xs;}
 const col=h=>new T.Color(h);
+/* site v116: piso da linha da sala (mosaico, ladrilho, espinha…) e forro de reboco claro com vigas roliças, no lugar das
+   tábuas em cima e embaixo; os dois respeitam o vão da escada */
+function revestePisoTeto(g,w,d,y,yt,piso,furoP,furoT,sx,W){const OJ=window.arcanoObjetos,h={x0:sx*(W/2-1.1)-.6,x1:sx*(W/2-1.1)+.6,z0:-2.75,z1:.3};
+ const folha=(yy,cima,mat,furo)=>{const s=cima?-1:1,sh=new T.Shape();sh.moveTo(-w/2,-d/2);sh.lineTo(w/2,-d/2);sh.lineTo(w/2,d/2);sh.lineTo(-w/2,d/2);sh.closePath();
+  if(furo){const a=Math.min(s*h.z0,s*h.z1),b=Math.max(s*h.z0,s*h.z1),p=new T.Path();p.moveTo(h.x0,a);p.lineTo(h.x0,b);p.lineTo(h.x1,b);p.lineTo(h.x1,a);p.closePath();sh.holes.push(p);}
+  const q=new T.ShapeGeometry(sh),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/2.4,u.getY(i)/2.4);q.rotateX(cima?-PI/2:PI/2);const m=new T.Mesh(q,mat);m.position.y=yy;g.add(m);};
+ folha(y+.012,true,OJ.mat(piso),furoP);folha(yt-.012,false,OJ.mat('gesso'),furoT);
+ for(const k of[-.4,-.14,.12]){const c=new T.CylinderGeometry(.085,.085,d,9);c.rotateX(PI/2);const u=c.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*.5,u.getY(i)*d/1.6);const m=new T.Mesh(c,OJ.mat('nogueira'));m.position.set(sx*k*w,yt-.05,0);g.add(m);}}
 /* mobília do interior */
+let NCASA=0;
 function furnish(B,R,W,D,floors,fh,Y0,sx,X){
  const AM=window.arcanoMoveis;
- if(AM){X=X||{};const iw=W-.62,id=D-.62,g=B.xg;let v=Math.floor(R()*3);
+ if(AM){X=X||{};const iw=W-.62,id=D-.62,g=B.xg;R();const v=NCASA++;   // site v116: cada casa com a sua linha de decoração
   for(let f=0;f<floors;f++){const y=f?Y0+f*fh+.12:Y0+.1,top=(f<floors-1?Y0+(f+1)*fh-.12:Y0+floors*fh-.2)+.12;
+   revestePisoTeto(f?B.xg1:g,W-.55,D-.55,y,(f<floors-1?Y0+(f+1)*fh-.12:Y0+floors*fh-.2),AM.linha(v+f).piso,f>0,f<floors-1,sx,W);
    const portas=f===0?[{x:0,w:1.7}]:(X.bay?[{x:0,w:(X.Wc||4.6)-.4}]:[]);
    const lados=[];if(f===0&&X.innerDoor)lados.push({lado:X.annexSide,z:X.innerDoor.hz,w:1.2});
    // escada do lado sx: sem estante e prateleira desse lado; térreo é sala de estar (armário no lugar da cama)
-   const cm=[];AM.sala(f?B.xg1:g,{iw,id,y,top,s:-sx,portas,lados,v:v+f,sem:{cama:f===0&&!X.cama,estante:true,prateleira:true,lareira:f>0},colisores:f===0?cm:null});
+   const cm=[];AM.sala(f?B.xg1:g,{iw,id,y,top,s:-sx,portas,lados,v:v+f,sem:{cama:f===0&&!X.cama,estante:true,prateleira:true,lareira:f>0},colisores:f===0?cm:null,evita:[sx>0?[iw*.12,iw/2,-id/2,id/2]:[-iw/2,-iw*.12,-id/2,id/2]]});
    if(X.colls)for(const c of cm)X.colls.push({b:[c.x,c.z,c.hw,c.hd]});}
   return;}
  const top=f=>Y0+f*fh+.12;
@@ -422,8 +432,11 @@ function build(o){o=o||{};
   let d=0;{const f=dd=>roof.yAt(dd)-ridgeY;let lo=0,hi=sMain+.95;for(let i=0;i<30;i++){const mid=(lo+hi)/2;f(mid)>0?lo=mid:hi=mid;}d=(lo+hi)/2;}
   const frontEdge=zf+.7,lenC=frontEdge-d+.1;
   B.push(0,0,(frontEdge+d)/2-.35,PI/2);
+  const ini={};for(const k in B.buckets)ini[k]=B.buckets[k].P.length;
   roofGable(B,S,lenC,sc,.8,Hrc,1.55,wallTop,.3,{noGable:true});
   B.pop();
+  // site v116: as abas do fundo deste telhado desciam para dentro da sala e furavam o forro
+  for(const k in B.buckets){const P=B.buckets[k].P;for(let i=ini[k]||0;i<P.length;i+=3)if(P[i+1]<wallTop+.04&&Math.abs(P[i])<W/2-.1&&Math.abs(P[i+2])<D/2-.1)P[i+1]=wallTop+.04;}
   B.push(0,0,zf-.05,0);
   {const sh=new T.Shape(),y0=wallTop-.4,prof=[];for(let i=0;i<=18;i++){const dd=Dc*i/18;prof.push([dd,yprof(dd,Dc,Hrc,1.55)]);}
    sh.moveTo(-sc,y0);sh.lineTo(sc,y0);for(let i=18;i>=0;i--){const [dd,y]=prof[i];if(dd<=sc+1e-6)sh.lineTo(dd,baseC+y-.2);}for(let i=1;i<=18;i++){const [dd,y]=prof[i];if(dd<=sc+1e-6)sh.lineTo(-dd,baseC+y-.2);}

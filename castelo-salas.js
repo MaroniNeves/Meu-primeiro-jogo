@@ -28,6 +28,8 @@ const salaEm=(x,z)=>x<-6?(z<-4?'OB':'OF'):x>6?(z<-4?'LB':'LF'):(z<-4?'CB':'CF');
 const DE_SALA=[{OB:'biblio',OF:'estudo',LB:'jantar'},{OB:'estudo',OF:'biblio',CF:'azul',CB:'vinho',LB:'salao'},{OB:'vinho',OF:'azul',CF:'azul',CB:'salao',LB:'verde'},{OB:'vinho',OF:'biblio',CF:'vinho',CB:'estudo',LB:'estudo'}];
 const estilo=()=>ESTILO[DE_SALA[K.k][salaEm(LUGAR[0],LUGAR[1])]||'salao'];
 const MC=()=>OJ?OJ.mat(estilo().mc):M.wood,MD=()=>OJ?OJ.mat(estilo().md):M.woodDark;
+// site v116: mesas, escrivaninhas, armeiros, bancos e baús com as formas curvas de moveis-formas.js, na linha que combina com a sala
+const FO=()=>window.arcanoFormas,LC=()=>FO().LINHA[{biblio:3,estudo:6,azul:0,vinho:3,verde:1,jantar:0,salao:3}[DE_SALA[K.k][salaEm(LUGAR[0],LUGAR[1])]||'salao']??3];
 function rng(s){s=(s>>>0)||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h||w;return c;}
 function tx(c,srgb){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb!==false)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
@@ -244,13 +246,13 @@ function poltrona(p,est){if(OJ){const e=estilo();if(e.couro&&!est)OJ.movel.couro
  Ms(p,new T.CylinderGeometry(.09,.09,.8,10),est,0,.92,-.3,0,0,PI/2);
  for(const e of [-1,1]){Bb(p,.13,.3,.7,est,e*.335,.3,.02);Ms(p,new T.CylinderGeometry(.072,.072,.7,10),est,e*.335,.62,.02,PI/2,0,0);}
  for(let i=0;i<5;i++)Sp(p,.012,M.gold,-.3+i*.15,.75,-.205,5,4);}
-function mesa(p,L,D,o){o=o||{};const h=o.h||.78;Bb(p,L,.06,D,MC(),0,h-.06,0);Bb(p,L+.04,.025,D+.04,MD(),0,h-.09,0);Bb(p,L-.24,.12,D-.24,MD(),0,h-.21,0);
+function mesa(p,L,D,o){if(FO()){FO().mesa(p,LC(),{w:L,d:D,h:(o&&o.h)||.78,n:6,s:1});return;}o=o||{};const h=o.h||.78;Bb(p,L,.06,D,MC(),0,h-.06,0);Bb(p,L+.04,.025,D+.04,MD(),0,h-.09,0);Bb(p,L-.24,.12,D-.24,MD(),0,h-.21,0);
  const xs=L>2.6?[-L/2+.12,0,L/2-.12]:[-L/2+.12,L/2-.12];for(const x of xs)for(const e of [-1,1])Lt(p,PERNA(h-.09),MD(),x,0,e*(D/2-.12),6);
  if(L>2.2)Bb(p,L-.3,.05,.06,MD(),0,.14,0);}
 function mesaRedonda(p,r,h,m){if(OJ&&r<1){OJ.movel.mesaRedonda(p,{r,h:h||.76,tampo:estilo().tampo});return;}h=h||.76;Cy(p,r,r,.05,m||MC(),0,h-.05,0,Math.max(14,Math.round(r*16)));Cy(p,r-.03,r-.06,.06,MD(),0,h-.11,0,14);
  Lt(p,[[0,0],[.16,0],[.16,.03],[.06,.08],[.05,h*.5],[.08,h*.62],[.05,h-.11],[0,h-.11]],MD(),0,0,0,10);
  for(let i=0;i<4;i++){const a=i/4*PI*2+PI/4;haste(p,0,.06,0,Math.cos(a)*.34,.02,Math.sin(a)*.34,.03,MD(),5);}}
-function escrivaninha(p,w,d){w=w||1.8;d=d||.9;const h=.78;Bb(p,w,.06,d,MC(),0,h-.06,0);Bb(p,w-.12,.006,d-.2,M.velvetGreen,0,h,0);
+function escrivaninha(p,w,d){if(FO()){const q=OJ.sub(p,0,0,0);q.scale.set((w||1.8)/1.34,.78/.76,(d||.9)/.68);FO().escrivaninha(q,LC(),null,0);return;}w=w||1.8;d=d||.9;const h=.78;Bb(p,w,.06,d,MC(),0,h-.06,0);Bb(p,w-.12,.006,d-.2,M.velvetGreen,0,h,0);
  for(const e of [-1,1]){const cx=e*(w/2-.27);Bb(p,.5,h-.08,d-.06,MD(),cx,0,0);for(let i=0;i<3;i++){Bb(p,.42,.18,.02,MC(),cx,.08+i*.22,d/2-.02);Sp(p,.017,M.gold,cx,.17+i*.22,d/2,5,4);}}
  Bb(p,w-1.12,.12,.03,MD(),0,h-.2,d/2-.04);}
 function livrosPilha(p,x,y,z,n,seed){const r=rng(seed);let yy=y;for(let i=0;i<n;i++){const w=.2+r()*.08,d=.15+r()*.05,h=.035+r()*.025;Bb(p,w,h,d,R.livro[Math.floor(r()*R.livro.length)],x+(r()-.5)*.03,yy,z+(r()-.5)*.03,(r()-.5)*.5);yy+=h;}return yy;}
@@ -286,7 +288,7 @@ function armario(p,w,h){if(OJ){const e=estilo();OJ.movel.guardaRoupa(p,{w:w||1.6
 function comoda(p,w){if(OJ){const e=estilo();OJ.movel.aparador(p,{w:w||1.4,c:e.laca,tampo:e.tampo,marchet:e.marchet,h:.92});return;}w=w||1.4;const d=.5,h=.9;Bb(p,w,h-.1,d,M.woodDark,0,.1,0);Bb(p,w+.06,.05,d+.04,M.wood,0,h,0);
  for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]])Lt(p,[[0,0],[.04,0],[.045,.05],[.03,.1],[0,.1]],M.woodDark,x*(w/2-.06),0,z*(d/2-.06),6);
  for(let i=0;i<3;i++){Bb(p,w-.1,.2,.02,M.wood,0,.16+i*.24,d/2);for(const e of [-1,1])Sp(p,.018,M.gold,e*w*.25,.26+i*.24,d/2+.02,5,4);}}
-function bau(p,w,o){o=o||{};w=w||1.0;const d=.55,h=.45,r=d/2;Bb(p,w,h,d,M.wood,0,0,0);
+function bau(p,w,o){if(FO()&&!(o&&(o.aberto||o.ouro||o.conteudo))){const q=OJ.sub(p,0,0,0,0,(w||1)/.9);FO().bau(q,LC());return;}o=o||{};w=w||1.0;const d=.55,h=.45,r=d/2;Bb(p,w,h,d,M.wood,0,0,0);
  for(const x of [-w/2+.12,0,w/2-.12])if(w>.7||x)Bb(p,.05,h+.01,d+.02,M.iron,x,0,0);
  const lid=new T.Group();lid.position.set(0,h,-r);p.add(lid);
  const t=new T.Mesh(new T.CylinderGeometry(r,r,w,12,1,false,0,PI),M.wood);t.rotation.z=PI/2;t.position.set(0,0,r);lid.add(t);Bb(lid,w,.02,d,M.woodDark,0,-.02,r);
@@ -380,17 +382,17 @@ function altar(p){Bb(p,2.2,.92,.8,M.trim,0,0,0);Bb(p,2.4,.1,.95,M.trim,0,.92,0);
  Lt(p,[[0,0],[.12,0],[.12,.05],[.04,.1],[.04,.55],[0,.55]],M.goldM,0,1.032,-.18,10);sol(p,0,1.82,-.18,.32);livroAberto(p,0,1.04,.2,0,.9);}
 function sol(p,x,y,z,r){const s=new T.Shape();for(let k=0;k<32;k++){const rr=k%2?r*.55:r*(k%4?.85:1),a=k/32*PI*2;k?s.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):s.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}s.closePath();
  ext(p,s,.04,.01,M.goldM,x,y,z);Ms(p,new T.CylinderGeometry(r*.32,r*.32,.07,16),R.cristal[1],x,y,z+.01,PI/2,0,0);}
-function bancoCapela(p,L){Bb(p,L,.06,.42,MC(),0,.44,.03);Bb(p,L,.55,.05,MC(),0,.5,-.2);Bb(p,L+.04,.06,.09,MD(),0,1.05,-.2);
+function bancoCapela(p,L){if(FO()){FO().loja.capela(p,FO().LINHA[3],0,L);return;}Bb(p,L,.06,.42,MC(),0,.44,.03);Bb(p,L,.55,.05,MC(),0,.5,-.2);Bb(p,L+.04,.06,.09,MD(),0,1.05,-.2);
  for(const e of [-1,1]){const s=new T.Shape();s.moveTo(-.27,0);s.lineTo(.27,0);s.lineTo(.27,.92);s.quadraticCurveTo(.15,1.14,0,1.17);s.quadraticCurveTo(-.22,1.06,-.27,.95);s.closePath();
   ext(p,s,.06,.01,MD(),e*(L/2+.01),0,0,0,PI/2,0,6);}
  Bb(p,L-.1,.08,.16,MD(),0,.1,-.44);for(const e of [-1,1])Bb(p,.05,.1,.16,MD(),e*(L/2-.1),0,-.44);}
-function armeiro(p,w){w=w||2.6;const h=2.15;Bb(p,w,.1,.42,M.woodDark,0,0,0);Bb(p,w,.08,.1,M.woodDark,0,h,-.14);for(const e of [-1,0,1])Bb(p,.08,h,.08,M.woodDark,e*(w/2-.05),0,-.14);
+function armeiro(p,w){if(FO()){w=w||2.6;const n=Math.max(1,Math.round(w/1.5));for(let i=0;i<n;i++)FO().loja.rack(OJ.sub(p,(i-(n-1)/2)*1.55,0,0),LC(),i);return;}w=w||2.6;const h=2.15;Bb(p,w,.1,.42,M.woodDark,0,0,0);Bb(p,w,.08,.1,M.woodDark,0,h,-.14);for(const e of [-1,0,1])Bb(p,.08,h,.08,M.woodDark,e*(w/2-.05),0,-.14);
  Bb(p,w,.06,.16,M.woodDark,0,1.12,-.07);const n=Math.max(4,Math.floor(w/.3));
  for(let i=0;i<n;i++){const x=-w/2+.2+i*(w-.4)/(n-1);
   if(i%3===1){haste(p,x,.1,.02,x,2.4,-.08,.017,M.woodDark,6);Ms(p,new T.ConeGeometry(.035,.26,4),M.steel,x,2.53,-.085);Bb(p,.08,.05,.02,M.velvet,x,2.33,-.08);}
   else if(i%3===2){haste(p,x,.1,.02,x,1.7,-.06,.016,M.woodDark,6);const s=new T.Shape();s.moveTo(0,0);s.quadraticCurveTo(.2,-.02,.24,.12);s.quadraticCurveTo(.2,.26,0,.24);s.closePath();ext(p,s,.012,.004,M.steel,x+.01,1.5,-.06);}
   else{Bb(p,.05,.95,.012,M.steel,x,1.16,-.05);Bb(p,.2,.035,.04,M.goldM,x,1.13,-.05);Cy(p,.017,.017,.2,M.leather,x,.93,-.05,6);Sp(p,.03,M.goldM,x,.92,-.05,6,4);}}}
-function bigorna(p){Bb(p,.5,.38,.5,M.woodDark,0,0,0);Bb(p,.3,.1,.22,M.iron,0,.38,0);Bb(p,.17,.14,.14,M.iron,0,.48,0);Bb(p,.5,.12,.18,M.iron,0,.62,0);Ms(p,new T.ConeGeometry(.075,.3,8),M.iron,.39,.68,0,0,0,PI/2);
+function bigorna(p){if(FO()){FO().loja.bigorna(p,LC(),0);return;}Bb(p,.5,.38,.5,M.woodDark,0,0,0);Bb(p,.3,.1,.22,M.iron,0,.38,0);Bb(p,.17,.14,.14,M.iron,0,.48,0);Bb(p,.5,.12,.18,M.iron,0,.62,0);Ms(p,new T.ConeGeometry(.075,.3,8),M.iron,.39,.68,0,0,0,PI/2);
  Bb(p,.04,.02,.2,M.woodDark,-.05,.74,.0,.4);Bb(p,.08,.06,.06,M.iron,-.05,.74,.08);}
 function amolador(p){for(const e of [-1,1])Bb(p,.06,.7,.06,M.woodDark,e*.22,0,0);Bb(p,.5,.06,.3,M.woodDark,0,.25,0);
  Ms(p,new T.CylinderGeometry(.26,.26,.1,16),M.base,0,.72,0,0,0,PI/2);haste(p,-.25,.72,0,.25,.72,0,.02,M.iron,4);haste(p,.25,.72,0,.25,.62,.12,.015,M.iron,4);Bt(p,.4,.12,.25,M.wood,0,.02,.3);}
@@ -440,13 +442,13 @@ function gaiola(p){Lt(p,[[0,0],[.2,0],[.2,.03],[.04,.06],[0,.06]],M.goldM,0,0,0,
 function manequim(p,m){Lt(p,[[0,0],[.2,0],[.2,.03],[.03,.06],[0,.06]],M.woodDark,0,0,0,8);haste(p,0,.05,0,0,1.0,0,.02,M.woodDark,5);
  Lt(p,[[0,0],[.5,0],[.48,.1],[.32,.6],[.2,.92],[.17,1.0],[0,1.0]],m,0,.15,0,14);Lt(p,[[0,0],[.17,0],[.2,.12],[.2,.3],[.14,.42],[.05,.46],[0,.46]],m,0,1.15,0,12);
  Ms(p,new T.TorusGeometry(.18,.015,4,16),M.gold,0,1.16,0,PI/2,0,0);Cy(p,.05,.05,.1,M.woodDark,0,1.61,0,6);Sp(p,.06,M.woodDark,0,1.75,0,6,4);}
-function biombo(p){for(let i=0;i<3;i++){const q=new T.Group();q.position.set((i-1)*.58,0,(i%2)*.18);q.rotation.y=(i%2?.5:-.5);p.add(q);
+function biombo(p){if(FO()){FO().extra.biombo(p,LC(),0);return;}for(let i=0;i<3;i++){const q=new T.Group();q.position.set((i-1)*.58,0,(i%2)*.18);q.rotation.y=(i%2?.5:-.5);p.add(q);
  Bb(q,.56,1.7,.04,M.woodDark,0,.06,0);Bb(q,.46,1.3,.045,M.drape[1],0,.24,0);Sp(q,.03,M.gold,0,1.8,0,5,4);}}
 function penteadeira(p){mesa(p,1.2,.5,{h:.76});Bb(p,1.0,.04,.06,MD(),0,.76,-.2);const e2=Ms(p,new T.TorusGeometry(.33,.035,6,24),M.goldM,0,1.32,-.21);e2.scale.set(1,1.3,1);
  Ms(p,new T.CircleGeometry(.32,24),M.steel,0,1.32,-.2).scale.set(1,1.3,1);for(const e of [-1,1])haste(p,e*.38,.78,-.21,e*.33,1.25,-.21,.02,M.goldM,4);
  vaso(p,-.38,.78,.05,true,R.ceramica);for(let i=0;i<3;i++)Lt(p,[[0,0],[.03,0],[.035,.05],[.012,.08],[.012,.1],[0,.1]],R.cristal[i],.15+i*.09,.78,.0,8);
  const bq=new T.Group();bq.position.set(0,0,.55);p.add(bq);Cy(bq,.22,.22,.12,M.velvet,0,.38,0,12);Lt(bq,PERNA(.38),MD(),0,0,0,6);}
-function espelhoPe(p){for(const e of [-1,1]){Bb(p,.08,.05,.5,MD(),e*.4,0,0);haste(p,e*.4,.05,0,e*.4,1.6,0,.025,MD(),6);Sp(p,.04,M.gold,e*.4,1.63,0,5,4);}
+function espelhoPe(p){if(FO()){FO().extra.espelho(p,LC(),0);return;}for(const e of [-1,1]){Bb(p,.08,.05,.5,MD(),e*.4,0,0);haste(p,e*.4,.05,0,e*.4,1.6,0,.025,MD(),6);Sp(p,.04,M.gold,e*.4,1.63,0,5,4);}
  const q=new T.Group();q.position.set(0,1.0,0);q.rotation.x=-.08;p.add(q);const fr=Ms(q,new T.TorusGeometry(.36,.035,6,24),M.goldM,0,0,0);fr.scale.set(1,2.0,1);Ms(q,new T.CircleGeometry(.35,24),M.steel,0,0,.01).scale.set(1,2.0,1);}
 function lavatorio(p){Bb(p,.7,.85,.45,MC(),0,0,0);Bb(p,.76,.04,.5,M.trim,0,.85,0);Lt(p,[[0,0],[.08,0],[.2,.08],[.24,.12],[0,.06]],R.ceramica,0,.89,0,14);
  Lt(p,[[0,0],[.07,0],[.09,.08],[.06,.2],[.04,.26],[.06,.3],[0,.3]],R.ceramica,.25,.89,.1,10);Bb(p,.04,.4,.3,R.linho,-.37,.45,0);Bb(p,.04,.02,.3,MD(),-.37,.86,0);}
