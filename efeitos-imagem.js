@@ -81,6 +81,8 @@ void main(){
   c=mix(c,vec3(c.r*.93,mix(c.g,max(c.r,c.b),.55),c.b*.99),roxo*.9);
   // site v117: branco neutro — tira o véu amarelo do sol dourado de tudo que não é céu (uQuente=1 volta ao tom antigo)
   c*=mix(vec3(1.),vec3(.995,1.,1.025),(1.-ceu)*(1.-uQuente)*uDia);
+  // pedra, areia e parede clara ao sol: quanto mais clara e amarelada, mais volta para o branco (o que já é neutro não muda)
+  {float am=c.r-c.b,cl=smoothstep(.42,.78,y)*smoothstep(.05,.16,am)*(1.-smoothstep(.40,.60,am))*step(c.g,c.r+.01);c+=vec3(-.10,.02,.42)*am*cl*(1.-ceu)*(1.-uQuente)*uDia;}
   y=dot(c,vec3(.299,.587,.114));
   float forca=uCor*mix(.45,1.,uDia);
   c=max(mix(vec3(y),c,1.+forca*max(.95-1.05*sa,0.)*(1.-.55*pele)*(1.-.35*ceu)),0.);
