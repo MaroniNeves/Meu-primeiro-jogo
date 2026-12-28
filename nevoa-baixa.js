@@ -162,10 +162,10 @@ function install(){
   tmp.copy(cNight).lerp(cDay,day).lerp(cDusk,dusk*.35);
   // um pouco da cor real do céu/sol (as luzes da cena mudam com a hora)
   let sky=null;for(const l of lights)if(l.isHemisphereLight){sky=l.color;break;}if(sky)tmp.lerp(sky,.15);
-  U.uColor.value.copy(tmp);U.uOpacity.value=.5+.35*day;
+  U.uColor.value.copy(tmp);const viva=window.arcanoLuzNova&&window.arcanoLuzNova.nevoaViva;U.uOpacity.value=(.5+.35*day)*(viva?.38:1);
   MU.uColor.value.copy(mNight).lerp(mDay,day);MU.uOpacity.value=.55+.45*(1-day); // à noite viram vaga-lumes
   MU.uScale.value=api.renderer.domElement.height*.9;
-  PU.uOpacity.value=.24+.14*day;updatePuffs(dt);
+  PU.uOpacity.value=(.24+.14*day)*(viva?.55:1);updatePuffs(dt);
   // rastro: um ponto novo a cada ~0,5 m andado; cada ponto se apaga em ~3 s
   for(const v of trail)v.z*=Math.exp(-dt/2.6);
   const pl=api.getGrassPlayer&&api.getGrassPlayer();
@@ -176,6 +176,21 @@ function install(){
  let lastP=null,ti=0;
  tick();
  window.arcanoNevoa={fog,pts,cards:N,motes:M,forestCards};
+ // ---------- névoa volumétrica (site v120): mapa do terreno + ruído 3D, usados pela luz volumétrica de efeitos-imagem.js ----------
+ if(api.renderer.capabilities.isWebGL2){
+  const S=192,LADO=(RAD+20)*2,cel=LADO/S,dat=new Uint16Array(S*S*4),half=T.DataUtils.toHalfFloat,den=new Float32Array(S*S);
+  for(const c of cards){const r=c[3]*.62,cx=(c[0]-C.x)/cel+S/2,cz=(c[2]-C.z)/cel+S/2,q=Math.ceil(r/cel)+1;for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i++){const x=Math.round(cx)+i,y=Math.round(cz)+j;if(x<0||y<0||x>=S||y>=S)continue;const d=Math.hypot((x-cx),(y-cz))*cel/r;if(d<1.25)den[y*S+x]=Math.min(1,den[y*S+x]+(1-sm(.35,1.25,d))*c[7]);}}
+  const tex=new T.DataTexture(dat,S,S,T.RGBAFormat,T.HalfFloatType);tex.magFilter=tex.minFilter=T.LinearFilter;
+  const V=32,v3=new Uint8Array(V*V*V),g=[4,8,16].map(P=>[P,Float32Array.from({length:P*P*P},()=>R())]);let k=0;
+  for(let z=0;z<V;z++)for(let y=0;y<V;y++)for(let x=0;x<V;x++){let v=0,a=.55;for(const [P,q] of g){const X=x/V*P,Y=y/V*P,Z=z/V*P,i=X|0,j=Y|0,l=Z|0,u=sm(0,1,X-i),w=sm(0,1,Y-j),o=sm(0,1,Z-l),f=(a,b,c)=>q[((c%P)*P+b%P)*P+a%P],m=(a,b,t)=>a+(b-a)*t;v+=a*m(m(m(f(i,j,l),f(i+1,j,l),u),m(f(i,j+1,l),f(i+1,j+1,l),u),w),m(m(f(i,j,l+1),f(i+1,j,l+1),u),m(f(i,j+1,l+1),f(i+1,j+1,l+1),u),w),o);a*=.5;}v3[k++]=Math.max(0,Math.min(255,((v/.9625-.5)*1.5+.5)*255));}
+  const n3=new T.Data3DTexture(v3,V,V,V);n3.format=T.RedFormat;n3.type=T.UnsignedByteType;n3.minFilter=n3.magFilter=T.LinearFilter;n3.wrapS=n3.wrapT=n3.wrapR=T.RepeatWrapping;n3.unpackAlignment=1;n3.needsUpdate=true;
+  const N3=window.arcanoNevoa3D={pronto:false,n3,tex,forca:1,aplica(u,cu,vf){const d=dayF(),hr=window.arcanoGetHour?window.arcanoGetHour():12,manha=sm(4.5,6,hr)*(1-sm(8,10.5,hr)),tarde=sm(17,18.6,hr)*(1-sm(20,22,hr)),cl=window.arcanoClima&&window.arcanoClima.estado,ch=cl?Math.min(1,+cl.molhado||0):0;
+    u.tN3.value=n3;u.tH.value=tex;u.uHC.value.set(C.x,C.z,1/LADO,0);u.uVento.value.set(t*.011,-t*.0035,t*.007);
+    u.uNevM.value=(.16+.20*manha+.12*tarde+.10*ch+.07*(1-d))*vf*this.forca;u.uNevB.value=(.0022+.013*manha+.006*tarde+.010*ch+.003*(1-d))*vf*this.forca;
+    const L=cu.uNevL.value,B=cu.uNevS.value,oc=d*Math.max(manha,tarde);L.setRGB(.95,.975,1).lerp(tmp2.setRGB(1,.90,.80),oc*.55).multiplyScalar(.24+.76*d);B.setRGB(.60,.73,.88).lerp(tmp2.setRGB(.13,.19,.36),1-d);}};
+  const tmp2=new T.Color();let jy=0;(function monta(){const t0=performance.now();while(jy<S&&performance.now()-t0<8){for(let x=0;x<S;x++){const wx=C.x+(x+.5-S/2)*cel,wz=C.z+(jy+.5-S/2)*cel,o=(jy*S+x)*4;let h=H(wx,wz);if(!isFinite(h))h=0;let mv=0;for(const q of [0,1.57,3.14,4.71])mv+=(H(wx+Math.cos(q)*17,wz+Math.sin(q)*17)||0)/4;let vale=sm(.35,2.6,mv-h)*.62;if(nearWater(wx,wz))vale=Math.max(vale,.34);vale*=.55+.45*patch(wx,wz);   // vales e beira d'água também guardam névoa
+     dat[o]=half(h);dat[o+1]=half(Math.min(1,Math.max(den[jy*S+x],vale)));dat[o+3]=half(1);}jy++;}if(jy<S)setTimeout(monta,16);else{tex.needsUpdate=true;N3.pronto=true;}})();
+ }
 }
 install();
 })();

@@ -61,7 +61,7 @@ void main(){
 
  // composição: oclusão (a imagem interna já está em sRGB)
  const compMat=mk(`
-uniform sampler2D tColor,tAO,tDepth,tVol,tBri;uniform vec3 uSolCor;uniform float uVol,uBri,uAO,uTraco,uNear,uFar,uPint,uDia,uCor,uQuente;uniform vec2 uAORes,uPx,uPxV;varying vec2 vUv;
+uniform sampler2D tColor,tAO,tDepth,tVol,tBri;uniform vec3 uSolCor,uNevL,uNevS;uniform float uNev,uVol,uBri,uAO,uTraco,uNear,uFar,uPint,uDia,uCor,uQuente;uniform vec2 uAORes,uPx,uPxV;varying vec2 vUv;
 float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
  vec4 ca=texture2D(tColor,vUv);vec3 c=ca.rgb;float emite=clamp(1.-ca.a,0.,1.);
@@ -95,17 +95,22 @@ void main(){
   c=mix(c,c*vec3(.80,1.01,1.0)+vec3(0.,0.,.012),oliva*min(forca,1.));
   c=mix(c,c*vec3(.86,1.02,.93),azul*min(forca,1.)*.8);
   c=clamp(c*mix(1.,.93,min(uCor,1.)*uDia),0.,1.);c=mix(c,c*c*(3.-2.*c),.26*min(uCor,1.));}
- if(uAO>0.){vec2 h=1.5/uAORes;float ao=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ao+=texture2D(tAO,vUv+vec2(float(i),float(j))*h).r;ao=mix(ao/9.,1.,emite);
+ if(uAO>0.){vec2 h=1./uAORes;float ao=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++)ao+=texture2D(tAO,(floor(vUv*uAORes)+vec2(float(i),float(j))-1.)*h).r;ao=mix(ao/16.,1.,emite);
   // sombra de contato tingida (azul-arroxeada), não cinza; o claro do sol segura um pouco
   float yl=dot(c,vec3(.299,.587,.114));ao=mix(ao,1.,.35*smoothstep(.55,.95,yl));c*=mix(vec3(.30,.31,.42),vec3(1.),ao);}
- if(uVol>0.){float lv=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)lv+=texture2D(tVol,vUv+vec2(float(i),float(j))*uPxV).r;lv=clamp(lv/9.*uVol,0.,.75);c=c+(1.-c)*uSolCor*lv;}
+ if(uVol>0.||uNev>0.){vec3 lv=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)lv+=texture2D(tVol,vUv+vec2(float(i),float(j))*uPxV).rgb;lv/=9.;
+  // a névoa tem cor própria: clara onde o sol bate nela, azulada na sombra
+  c=mix(c,mix(uNevS,uNevL,clamp(lv.b,0.,1.)),clamp(lv.g*uNev,0.,.78));
+  c=c+(1.-c)*uSolCor*clamp(lv.r*uVol,0.,.75);}
  if(uBri>0.){vec3 b=texture2D(tBri,vUv).rgb*uBri;c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b,0.,.95));}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},tVol:{value:null},tBri:{value:null},uSolCor:{value:new T.Color(1,.95,.86)},uVol:{value:0},uBri:{value:0},uPxV:{value:new T.Vector2()},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uQuente:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
+  {tColor:{value:null},tAO:{value:null},tDepth:{value:null},tVol:{value:null},tBri:{value:null},uSolCor:{value:new T.Color(1,.95,.86)},uVol:{value:0},uNev:{value:0},uNevL:{value:new T.Color(.93,.96,1)},uNevS:{value:new T.Color(.6,.72,.86)},uBri:{value:0},uPxV:{value:new T.Vector2()},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uQuente:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
 
  // luz volumétrica (site v118): caminha do olho até o objeto perguntando aos mapas de sombra "aqui bate sol?".
  // Campo aberto quase não muda; o feixe aparece onde o raio atravessa claro e sombra (mata, janela, fresta).
  const volMat=mk(`
+precision highp sampler3D;
+uniform sampler3D tN3;uniform sampler2D tH;uniform vec4 uHC;uniform vec3 uVento;uniform float uNevB,uNevM;
 uniform sampler2D tDepth,tP,tL;uniform mat4 uInv,uMP,uML;uniform vec3 uOlho,uSolDir,uSolTela;uniform float uForca,uTemP,uAsp;varying vec2 vUv;
 const vec4 UF=vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.);
 float sol(vec3 p){
@@ -113,27 +118,35 @@ float sol(vec3 p){
  if(uTemP>.5&&max(e.x,e.y)<.49)return step(q.z-.0012,dot(texture2D(tP,q.xy),UF));
  q=(uML*vec4(p,1.)).xyz;e=abs(q.xy-.5);if(max(e.x,e.y)>.495||q.z>1.)return 1.;
  return step(q.z-.002,dot(texture2D(tL,q.xy),UF));}
+// névoa (site v120): densidade que segue o chão (tH: altura do terreno e onde a névoa mora), furada por ruído 3D que o vento leva
+float nevoa(vec3 p){
+ vec2 u=(p.xz-uHC.xy)*uHC.z+.5;if(max(abs(u.x-.5),abs(u.y-.5))>.5)return 0.;vec4 h=texture2D(tH,u);
+ float alt=p.y-h.r;if(alt<-1.6)return 0.;alt=max(alt,0.);
+ float cama=exp(-alt/(1.5+h.g*1.7)),fina=exp(-alt/11.);
+ float n=texture(tN3,p*vec3(.036,.075,.036)+uVento).r*.68+texture(tN3,p*vec3(.105,.17,.105)+uVento*2.3+.4).r*.32;
+ return (h.g*uNevM*cama*smoothstep(.36,.68,n+cama*.10)+uNevB*fina*(.35+.95*smoothstep(.30,.72,n)));}
 void main(){
- float d=texture2D(tDepth,vUv).r;vec4 w=uInv*vec4(vUv*2.-1.,d*2.-1.,1.);vec3 P=w.xyz/w.w,D=P-uOlho;float L=length(D);D/=L;L=min(L,58.);
+ float d=texture2D(tDepth,vUv).r;vec4 w=uInv*vec4(vUv*2.-1.,d*2.-1.,1.);vec3 P=w.xyz/w.w,D=P-uOlho;float L=length(D);D/=L;L=min(L,76.);
  float j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
- float s=0.,pw=0.,a0=0.;
+ float s=0.,pw=0.,a0=0.,T0=1.,luz=0.;
  for(int i=0;i<PASSOS;i++){float t=(float(i)+j)/float(PASSOS);t=t*t*.65+t*.35;float a=t*L,dt=a-a0;a0=a;vec3 p=uOlho+D*a;
-  float dens=exp(-max(p.y-uOlho.y+1.5,0.)*.055)*dt;s+=sol(p)*dens;pw+=dens;}
+  float dens=exp(-max(p.y-uOlho.y+1.5,0.)*.055)*dt*step(a,58.),so=sol(p);s+=so*dens;pw+=dens;
+  float ne=nevoa(p)*smoothstep(.6,3.5,a);if(ne>0.){float tr=exp(-ne*dt);luz+=T0*(1.-tr)*so;T0*=tr;}}
  float claro=s/max(pw,1e-3),mu=dot(D,uSolDir),g=.62,fase=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.18+.16;
  float mistura=smoothstep(.02,.45,claro)*smoothstep(0.,.35,1.-claro);
  float v=(1.-exp(-s*.052))*fase*(.07+1.35*mistura)*uForca;
  // raios que saem do disco do sol pelos vãos das copas e telhados (caminha na tela em direção ao sol contando céu aberto)
  if(uSolTela.z>.0){vec2 dv=uSolTela.xy-vUv;float r=0.,k=1.,tk=0.;for(int i=0;i<16;i++){vec2 u=vUv+dv*(float(i)+j)/16.*.92;float c=step(.99999,texture2D(tDepth,clamp(u,0.,1.)).r)*step(0.,u.x)*step(u.x,1.)*step(u.y,1.);r+=c*k;tk+=k;k*=.95;}
   r/=tk;float perto=exp(-dot(dv*vec2(uAsp,1.),dv*vec2(uAsp,1.))*2.6);v+=r*r*perto*uSolTela.z*(d>=.99999?.15:.48)*uForca;}
- gl_FragColor=vec4(clamp(v,0.,1.));}`,
-  {tDepth:{value:null},tP:{value:null},tL:{value:null},uInv:{value:new T.Matrix4()},uMP:{value:new T.Matrix4()},uML:{value:new T.Matrix4()},uOlho:{value:new T.Vector3()},uSolDir:{value:new T.Vector3()},uForca:{value:0},uTemP:{value:0},uSolTela:{value:new T.Vector3()},uAsp:{value:1}});
+ float op=1.-T0;gl_FragColor=vec4(clamp(v,0.,1.),op,op>.002?luz/op:0.,1.);}`,
+  {tN3:{value:null},tH:{value:null},uHC:{value:new T.Vector4()},uVento:{value:new T.Vector3()},uNevB:{value:0},uNevM:{value:0},tDepth:{value:null},tP:{value:null},tL:{value:null},uInv:{value:new T.Matrix4()},uMP:{value:new T.Matrix4()},uML:{value:new T.Matrix4()},uOlho:{value:new T.Vector3()},uSolDir:{value:new T.Vector3()},uForca:{value:0},uTemP:{value:0},uSolTela:{value:new T.Vector3()},uAsp:{value:1}});
  const SV=new T.Vector3();
- volMat.defines={PASSOS:/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?12:18};
+ volMat.defines={PASSOS:/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?14:20};
 
  // alisa o grão sem vazar por cima de quem está na frente (compara a distância)
  const alisaMat=mk(`uniform sampler2D tIn,tDepth;uniform vec2 uP;uniform float uNear,uFar;varying vec2 vUv;
 float z(vec2 u){return uNear*uFar/(uFar-texture2D(tDepth,u).r*(uFar-uNear));}
-void main(){float z0=z(vUv),t=0.,w=0.;for(int i=-3;i<=3;i++){float f=float(i);vec2 u=vUv+uP*f;float k=exp(-f*f*.11)/(1.+6.*abs(min(z(u),60.)-min(z0,60.))/min(z0,60.));t+=texture2D(tIn,u).r*k;w+=k;}gl_FragColor=vec4(t/w);}`,
+void main(){float z0=z(vUv),w=0.;vec3 t=vec3(0.);for(int i=-3;i<=3;i++){float f=float(i);vec2 u=vUv+uP*f;float k=exp(-f*f*.11)/(1.+6.*abs(min(z(u),60.)-min(z0,60.))/min(z0,60.));t+=texture2D(tIn,u).rgb*k;w+=k;}gl_FragColor=vec4(t/w,1.);}`,
   {tIn:{value:null},tDepth:{value:null},uP:{value:new T.Vector2()},uNear:{value:.1},uFar:{value:1000}});
 
  // brilho dos emissivos (site v118): só o que emite entra (alfa da imagem interna, luz-nova.js), espalhado em quatro tamanhos
@@ -254,13 +267,15 @@ void main(){
    if(ao>0){const u=aoMat.uniforms;u.tDepth.value=mainRT.depthTexture;u.uProjInv.value.copy(c.projectionMatrixInverse);u.uRes.value.set(S.w,S.h);
     u.uInt.value=ao;u.uP00.value=c.projectionMatrix.elements[0];u.uP11.value=c.projectionMatrix.elements[5];pass(aoMat,aoRT);}
    const cu=compMat.uniforms,LN=window.arcanoLuzNova;
-   {const vf=LN&&LN.sol&&LN.sol.shadow.map&&LN.alivio<1?VOL[cfg.vol]||0:0,dia=window.arcanoEstilo?window.arcanoEstilo.uniforms.epDia.value:1,fs2=vf*Math.min(1,LN?LN.sol&&LN.sol.intensity/1.6:0)*dia*(1-(LN?LN.dentro:0));cu.uVol.value=0;
-    if(fs2>.02){const u=volMat.uniforms,L=LN.sol,P=LN.perto,sv=L.userData.sunVec;u.tDepth.value=mainRT.depthTexture;u.tL.value=L.shadow.map.texture;u.uML.value.copy(L.shadow.matrix);
+   {const vf=LN&&LN.sol&&LN.sol.shadow.map&&LN.alivio<1?VOL[cfg.vol]||0:0,dia=window.arcanoEstilo?window.arcanoEstilo.uniforms.epDia.value:1,fs2=vf*Math.min(1,LN?LN.sol&&LN.sol.intensity/1.6:0)*dia*(1-(LN?LN.dentro:0));cu.uVol.value=0;cu.uNev.value=0;
+    const NV=window.arcanoNevoa3D,nev=vf>0&&NV&&NV.pronto?(1-(LN.dentro||0)):0;if(LN)LN.nevoaViva=nev>0;
+    if(fs2>.02||nev>.02){const u=volMat.uniforms,L=LN.sol,P=LN.perto,sv=L.userData.sunVec;if(nev>0)NV.aplica(u,cu,vf);else{u.uNevB.value=u.uNevM.value=0;if(NV)u.tN3.value=NV.n3;}
+     u.tDepth.value=mainRT.depthTexture;u.tL.value=L.shadow.map.texture;u.uML.value.copy(L.shadow.matrix);
      const tp=P&&P.shadow.map;u.uTemP.value=tp?1:0;u.tP.value=tp?P.shadow.map.texture:L.shadow.map.texture;if(tp)u.uMP.value.copy(P.shadow.matrix);
      u.uInv.value.multiplyMatrices(c.matrixWorld,c.projectionMatrixInverse);u.uOlho.value.setFromMatrixPosition(c.matrixWorld);if(sv)u.uSolDir.value.copy(sv).normalize();
      {const w=u.uSolDir.value,f=c.matrixWorld.elements,fr=-(w.x*f[8]+w.y*f[9]+w.z*f[10]);SV.setFromMatrixPosition(c.matrixWorld).addScaledVector(w,500).project(c);const fora=Math.max(Math.abs(SV.x),Math.abs(SV.y));u.uSolTela.value.set(SV.x*.5+.5,SV.y*.5+.5,fr>.05?Math.max(0,1-Math.max(0,fora-1)/.7):0);u.uAsp.value=c.aspect||1.8;}
      const baixo=1-Math.min(1,Math.max(0,u.uSolDir.value.y*1.35-.1));u.uForca.value=.85+1.1*baixo;pass(volMat,volRT);
-     {const a=alisaMat.uniforms;a.tDepth.value=mainRT.depthTexture;a.uNear.value=c.near;a.uFar.value=c.far;a.tIn.value=volRT.texture;a.uP.value.set(1/volRT.width,0);pass(alisaMat,vol2);a.tIn.value=vol2.texture;a.uP.value.set(0,1/volRT.height);pass(alisaMat,volRT);}cu.tVol.value=volRT.texture;cu.uPxV.value.set(1/volRT.width,1/volRT.height);cu.uVol.value=fs2;
+     {const a=alisaMat.uniforms;a.tDepth.value=mainRT.depthTexture;a.uNear.value=c.near;a.uFar.value=c.far;a.tIn.value=volRT.texture;a.uP.value.set(1/volRT.width,0);pass(alisaMat,vol2);a.tIn.value=vol2.texture;a.uP.value.set(0,1/volRT.height);pass(alisaMat,volRT);}cu.tVol.value=volRT.texture;cu.uPxV.value.set(1/volRT.width,1/volRT.height);cu.uVol.value=fs2;cu.uNev.value=nev;
      cu.uSolCor.value.setRGB(1,.955-.10*baixo,.88-.30*baixo);}}
    {const bf=LN?BRI[cfg.brilho]||0:0;cu.uBri.value=bf;if(bf>0){
      briMat.uniforms.tIn.value=mainRT.texture;briMat.uniforms.uP.value.set(.75/S.w,.75/S.h);pass(briMat,bri[0]);
@@ -291,7 +306,7 @@ void main(){
     <option value="0">Desligado</option><option value="q">Qualidade (77%)</option><option value="e">Equilibrado (67%)</option><option value="d">Desempenho (50%)</option></select></label>
    <label class="arcano-setting"><span>SSAO · sombra nos cantos e encontros</span><select id="efSsao">
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
-   <label class="arcano-setting"><span>Luz volumétrica · feixes de sol</span><select id="efVol">
+   <label class="arcano-setting"><span>Luz e névoa volumétricas</span><select id="efVol">
     <option value="0">Desligada</option><option value="s">Suave</option><option value="f">Forte</option></select></label>
    <label class="arcano-setting"><span>Brilho de janelas, lampiões e cristais</span><select id="efBrilho">
     <option value="0">Desligado</option><option value="s">Suave</option><option value="f">Forte</option></select></label>

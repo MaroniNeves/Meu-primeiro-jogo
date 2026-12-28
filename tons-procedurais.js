@@ -43,6 +43,7 @@ const VERT=`#include <project_vertex>
  #endif
   vArcW=(modelMatrix*aw).xyz;vec2 oo=floor((modelMatrix*ao).xz*3.);vArcO=vec2(fract(sin(dot(oo,vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(oo,vec2(39.346,11.135)))*24634.6345));}`;
 const FRAG=`#include <map_fragment>
+ vec2 pp0=vec2(dot(vArcW,vec3(.80,.31,.60)),dot(vArcW,vec3(-.45,.85,.62)));float arcPc=.5,arcChuva=0.;
  {float arcG=uArcGeral;
   #ifdef USE_MAP
   if(uArcT.x>0.){
@@ -51,17 +52,59 @@ const FRAG=`#include <map_fragment>
     vec2 cel=floor(pu);cel.x=cx>2.5?0.:cel.x-(cx-1.);cel.y=cy>2.5?0.:cel.y-(cy-1.);
     vec3 k=vec3(floor(e.r*255.+.5)+floor(e.b*255.+.5)*251.,mod(cel,vec2(289.)));
     vec3 h=fract(sin(vec3(dot(k,vec3(12.9898,78.233,37.719)),dot(k,vec3(39.346,11.135,83.155)),dot(k,vec3(73.156,52.235,9.151))))*vec3(43758.5453,24634.6345,31415.927));
+    arcPc=mix(.5,h.y*.6+h.x*.4,perto);
     float l=(h.x-.5)*2.;l=l*(.55+.45*abs(l));                    // a maioria perto do meio, algumas bem claras ou escuras
     float raro=step(.91,h.z);l-=raro*.55;                        // uma em cada onze é velha, mais escura
     float q=(h.y-.5)*2.;vec3 tom=vec3(1.+l*uArcT.x)*vec3(1.+q*uArcT.y,1.,1.-q*uArcT.y*1.1);
     diffuseColor.rgb*=mix(vec3(1.),max(tom,vec3(.35)),perto*arcG);}
   }
   #endif
-  vec2 pp=vec2(dot(vArcW,vec3(.80,.31,.60)),dot(vArcW,vec3(-.45,.85,.62)));
+  vec2 pp=pp0;
   if(uArcT.z>0.){vec2 r1=texture2D(uArcRuido,pp*uArcE).rg-.5,r2=texture2D(uArcRuido,pp*uArcE*4.7+.37).rg-.5;float n=r1.x*1.35+r2.y*.65,m=r1.y*1.3+r2.x*.5;
    diffuseColor.rgb*=mix(vec3(1.),max(vec3(1.+n*uArcT.z*2.)*(uArcVerde>.5?vec3(1.+m*uArcT.z*.9,1.+m*uArcT.z*.25,1.-m*uArcT.z*1.3):vec3(1.+m*uArcT.z*.5,1.,1.-m*uArcT.z*.6)),vec3(.3)),arcG);}
   if(uArcT.w>0.){float a=(vArcO.x-.5)*2.,b=(vArcO.y-.5)*2.;diffuseColor.rgb*=mix(vec3(1.),vec3(1.+a*uArcT.w)*(uArcVerde>.5?vec3(1.+b*uArcT.w*1.1,1.,1.-b*uArcT.w*.9):vec3(1.+b*uArcT.w*.45,1.,1.-b*uArcT.w*.45)),arcG);}
  }`;
+// ---------- rugosidade (site v120): oleoso onde a mão e o uso passam, fosco onde é poroso, tudo mais liso na chuva ----------
+// [rugosidade de base (0 = a do material), manchas de uso, diferença entre peças, quanto molha]
+const QUENTE=new T.Color('#ffe9c8'),uMolha={value:0},uCeu={value:new T.Color(.5,.62,.78)};
+const RUGA=(o,m,raiz)=>{const k=m.name||'',n=k+'|'+(o.name||'')+'|'+raiz;
+ if(GRAMA.test(n)||FOLHA.test(k)||FOLHA.test(o.name||''))return [0,0,0,.35];
+ if(/m[óo]vel (dam|azul|verde|vinho|ocre|creme|linho|la$|la |musgo|botan|listrado|gesso|papel|tatame)|reboco|plaster|toldo|pano/i.test(n))return [.96,.03,0,/m[óo]vel/.test(k)?0:.35];   // tecido e cal: fosco de verdade
+ if(/castelo/i.test(raiz+(o.name||''))&&!k&&m.roughness>.9&&m.metalness<.2)return [.95,.05,.04,.6];      // tapetes, estandartes e pedra crua do castelo
+ if(/latao|cobre|ferro|aco|ouro|dourad|bronze|metal/i.test(n)||m.metalness>.25)return [0,.30,0,.2];     // metal: marca de dedo e oxidação
+ if(/couro/i.test(k))return [.40,.26,0,0];
+ if(/nogueira|laca|marchetaria|piso(Parquet|Espinha)|claro/i.test(k))return [0,.24,.10,0];             // madeira encerada
+ if(/marmore|mármore|granilite|azulejo|pastilha|piso|estátua/i.test(k))return [0,.20,.08,.3];
+ if(/casca|bark|tronco/i.test(n)||MATA.test(raiz))return [.93,.08,0,.5];
+ if(/roof|telha|ard[oó]sia/i.test(n))return [.60,.20,.24,1];                                            // barro queimado: umas vidradas, outras opacas
+ if(/rua|praca|praça|calçad|cobble|degrau|escad/i.test(n))return [.68,.24,.22,1];                        // pedra pisada, polida pelo uso
+ if(/plank|deck|madeira|door|timber|casco|píer|ponte/i.test(n))return [.70,.24,.16,.9];
+ if(/rock|pedra|stone|cantaria|tijol|muralha|castelo|ruína|seixo/i.test(n))return [.84,.18,.18,1];
+ return m.roughness<.8?[0,.16,.06,.4]:[.86,.14,.10,.7];};
+const FRUG=`#include <roughnessmap_fragment>
+ {float base=uArcR.x>0.?min(uArcR.x,max(roughnessFactor,uArcR.x)):roughnessFactor;
+  vec2 q=pp0*.85;float a=texture2D(uArcRuido,q).r,b=texture2D(uArcRuido,q*3.7+.21).g;
+  float uso=smoothstep(.46,.72,a*.7+b*.3)-.35;                      // poças de uso, com borda
+  float r=base-uso*uArcR.y+(arcPc-.5)*2.*uArcR.z;
+  float chuva=uArcMolha*uArcR.w*smoothstep(-.1,.55,abs(normalize(cross(dFdx(vArcW),dFdy(vArcW))+vec3(1e-9)).y)+.12);
+  r=mix(r,.16+.22*b,chuva*(.35+.65*smoothstep(.35,.6,a)));
+  arcChuva=chuva;roughnessFactor=clamp(r,.07,1.);}`;
+const FCEU=`{vec3 vv=normalize(vViewPosition);float nv=clamp(dot(normal,vv),0.,1.),li=1.-roughnessFactor,li2=li*sqrt(li);
+ // reflexo pintado: céu em cima, chão embaixo e manchas claras (nuvens lá fora, janelas e velas dentro). Quanto mais áspero, mais
+ // borrado e fraco; liso ou molhado mostra desenho, e ele desliza quando a câmera anda
+ if(li>.12){vec3 R=inverseTransformDirection(reflect(-vv,normal),viewMatrix);float ceu=smoothstep(-.25,.35,R.y);
+  vec2 rr=R.xz/(abs(R.y)*1.2+.45);float m=texture2D(uArcRuido,rr*.23+.1).r*.7+texture2D(uArcRuido,rr*.61).g*.3,b=.10+.22*roughnessFactor;
+  float claro=smoothstep(.54-b,.54+b,m)*ceu;
+  vec3 amb=uArcCeu*(.22+.55*ceu)+(uArcCeu*.55+vec3(.42,.40,.36)*dot(uArcCeu,vec3(.45)))*claro*1.5;
+  float F=(.15+.85*pow(1.-nv,4.))*li2;reflectedLight.indirectSpecular+=amb*F*1.15;
+  reflectedLight.directDiffuse*=1.-.30*F;}
+ reflectedLight.directSpecular*=1.+3.2*li*li;reflectedLight.directDiffuse*=1.-.40*arcChuva;reflectedLight.indirectDiffuse*=1.-.34*arcChuva;}
+#include <aomap_fragment>`;
+// personagem: a cor diz o que é pele, cabelo ou roupa
+const FPELE=`#include <roughnessmap_fragment>
+ {vec3 k=diffuseColor.rgb;float mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b)),sa=(mx-mn)/max(mx,.02),lu=dot(k,vec3(.3,.59,.11));
+  float pele=step(k.g,k.r)*step(k.b,k.g)*smoothstep(.12,.24,lu)*smoothstep(.12,.28,sa),cab=(1.-smoothstep(.05,.13,lu))*smoothstep(.2,.45,sa);
+  float n=texture2D(uArcRuido,vArcL*1.9).r;roughnessFactor=mix(mix(.82,.50-.14*smoothstep(.45,.7,n),pele),.40,cab);}`;
 const NAO=/magia|orbe|esfera|água|agua|vidro|vidra|lanterna|céu|nuvem|fogo|chama|part[ií]cula|personagem|cristal|gema|espelho|quadro|livro|retrato/i;
 const GRAMA=/Tapete de grama|Grama da Ilha|Tufos reais|terreno|Terra absorvente|Costura|Gramado|Barranco/i,FOLHA=/leaf|leaves|folha|foliage|bush|arbusto|copa/i,MATA=/Floresta Quaternius|Árvores orgânicas|Folhas de outono|Arbusto|Bambu/i;
 // força por tipo: [peça claro/escuro, peça quente/frio, região, objeto], tamanho da mancha, verde
@@ -70,6 +113,7 @@ const FORCA=(o,m,raiz)=>{const n=(m.name||'')+'|'+(o.name||'')+'|'+raiz;
  if(FOLHA.test(m.name||'')||FOLHA.test(o.name||''))return [[0,0,.05,.13],1/24,1];
  if(MATA.test(raiz))return [[0,0,.05,.12],1/20,0];
  if(/roof|telha|ard[oó]sia/i.test(m.name+o.name))return [[.62,.20,.08,0],1/20,0];
+ if(/castelo/i.test(n)&&!/telha|telhado/i.test(n))return [[.17,.05,.05,0],1/18,0];
  if(/m[óo]vel (piso|azulejo|pastilha)/.test(m.name||''))return [[.16,.05,.03,0],1/14,0];
  if(/m[óo]vel/.test(m.name||''))return [[.17,.06,0,.05],1/14,0];
  if(/rock|pedra|seixo|stone/i.test(n))return [[.44,.14,.07,.12],1/18,0];
@@ -81,22 +125,33 @@ function trabalha(){if(!fila.length){rodando=false;return;}rodando=true;const t0
   IDS.set(img,r);for(const u of us)poe(u,r);}while(fila.length&&performance.now()-t0<(document.body.classList.contains('play-active')?9:90));setTimeout(trabalha,document.body.classList.contains('play-active')?30:4);}
 function poe(u,r){if(!r)return;u.uArcPeca.value=r.t;u.uArcN.value=r.N;u.uArcT.value.x=u.f[0];u.uArcT.value.y=u.f[1];api.pecas++;}
 function pede(img,u){if(IDS.has(img)){const r=IDS.get(img);if(r&&r.espera)r.espera.push(u);else poe(u,r);return;}const us=[u];IDS.set(img,{espera:us});fila.push([img,us]);if(!rodando){rodando=true;setTimeout(trabalha,60);}}
+function pele(o){for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||feitos.has(m)||!m.isMeshStandardMaterial||m.transparent&&!m.alphaTest)continue;feitos.add(m);const ant=m.onBeforeCompile,chave=m.customProgramCacheKey;
+ m.onBeforeCompile=function(sh,r){if(ant)ant.call(this,sh,r);if(!sh.vertexShader.includes('#include <begin_vertex>'))return;sh.uniforms.uArcRuido={value:RUIDO};sh.uniforms.uArcCeu=uCeu;
+  sh.vertexShader='varying vec2 vArcL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvArcL=vec2(position.x+position.z*.7,position.y);');
+  sh.fragmentShader='varying vec2 vArcL;uniform sampler2D uArcRuido;uniform vec3 uArcCeu;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>',FPELE).replace('#include <aomap_fragment>',FCEU.replace(/arcChuva/g,'0.'));};
+ m.customProgramCacheKey=function(){return (chave?chave.call(this):'')+'|'+(ant?String(ant).length:0)+'pele2';};m.needsUpdate=true;}}
 function trata(o,raiz){for(const m of Array.isArray(o.material)?o.material:[o.material]){
  if(!m||feitos.has(m)||!(m.isMeshStandardMaterial||m.isMeshToonMaterial))continue;feitos.add(m);
  if(o.isSkinnedMesh||m.skinning||NAO.test((m.name||'')+'|'+(o.name||''))||(m.transparent&&!m.alphaTest)||(m.emissive&&!m.emissiveMap&&m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b)>.5))continue;
- const [f,esc,verde]=FORCA(o,m,raiz),u={uArcPeca:{value:VAZIO},uArcRuido:{value:RUIDO},uArcN:{value:1},uArcT:{value:new T.Vector4(0,0,f[2],f[3])},uArcE:{value:esc},uArcVerde:{value:verde},uArcGeral:uGeral,f};
+ const [f,esc,verde]=FORCA(o,m,raiz),u={uArcPeca:{value:VAZIO},uArcRuido:{value:RUIDO},uArcN:{value:1},uArcT:{value:new T.Vector4(0,0,f[2],f[3])},uArcE:{value:esc},uArcVerde:{value:verde},uArcGeral:uGeral,uArcMolha:uMolha,uArcCeu:uCeu,uArcR:{value:new T.Vector4(...RUGA(o,m,raiz))},f};const padrao=m.isMeshStandardMaterial;
  const casa=/^casa (roof|stone|plank|ceil|door)/.test(o.name||''),im=m.bumpMap&&m.bumpMap.image||(casa&&m.map&&m.map.image);
  if(f[0]>0&&m.map&&im&&im.width&&m.map.wrapS===T.RepeatWrapping&&!SEMPECA.test(m.name||''))pede(im,u);
  const ant=m.onBeforeCompile,chave=m.customProgramCacheKey;
  m.onBeforeCompile=function(sh,r){if(ant)ant.call(this,sh,r);if(!sh.vertexShader.includes('#include <project_vertex>')||!sh.fragmentShader.includes('#include <map_fragment>'))return;
   for(const k in u)if(k!=='f')sh.uniforms[k]=u[k];
   sh.vertexShader='varying vec3 vArcW;varying vec2 vArcO;\n'+sh.vertexShader.replace('#include <project_vertex>',VERT);
-  sh.fragmentShader='varying vec3 vArcW;varying vec2 vArcO;uniform sampler2D uArcPeca,uArcRuido;uniform float uArcN,uArcE,uArcVerde,uArcGeral;uniform vec4 uArcT;\n'+sh.fragmentShader.replace('#include <map_fragment>',FRAG);};
- m.customProgramCacheKey=function(){return (chave?chave.call(this):'')+'|'+(ant?String(ant).length:0)+'tons1';};
+  sh.fragmentShader='varying vec3 vArcW;varying vec2 vArcO;uniform sampler2D uArcPeca,uArcRuido;uniform float uArcN,uArcE,uArcVerde,uArcGeral;uniform vec4 uArcT,uArcR;uniform float uArcMolha;uniform vec3 uArcCeu;\n'+sh.fragmentShader.replace('#include <map_fragment>',FRAG);
+  if(padrao)sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',FRUG).replace('#include <aomap_fragment>',FCEU);};
+ m.customProgramCacheKey=function(){return (chave?chave.call(this):'')+'|'+(ant?String(ant).length:0)+'tons3';};
  m.needsUpdate=true;api.materiais++;}}
 const raizDe=(o,S)=>{let r=o;while(r.parent&&r.parent!==S)r=r.parent;return r.name||'';};
-const api=window.arcanoTons={geral:uGeral,materiais:0,pecas:0,get fila(){return fila.length;}};
+const api=window.arcanoTons={geral:uGeral,molha:uMolha,ceu:uCeu,materiais:0,pecas:0,get fila(){return fila.length;}};
 (function espera(){const a=window.arcanoWaterV1226;if(!a||!a.scene){setTimeout(espera,200);return;}const S=a.scene;
  const passa=o=>{if(o&&o.traverse)o.traverse(q=>{if(q.isMesh&&!q.userData.animeOutline)trata(q,raizDe(q,S));});};
+ // chuva e cor do céu para os reflexos; personagem com brilho natural de pele e com sombra própria
+ let corpo=null;(function luz(){setTimeout(luz,250);const C=window.arcanoClima,LN=window.arcanoLuzNova,dia=window.arcanoEstilo&&window.arcanoEstilo.uniforms?window.arcanoEstilo.uniforms.epDia.value:1,den=LN&&LN.dentro||0;
+  let w=0;try{const e=C&&C.estado;w=e?Math.min(1,Math.max(0,+e.molhado||0)):0;}catch(e){}uMolha.value+=(w*(1-den)-uMolha.value)*.15;
+  let h=null;for(const q of S.children)if(q.isHemisphereLight){h=q;break;}if(h)uCeu.value.copy(h.color).lerp(QUENTE,den*.6).multiplyScalar((.10+.80*dia)*(1-.40*den)+.10*den);
+  const g=a.getGrassPlayer&&a.getGrassPlayer(),c=g&&g.character;if(c&&c!==corpo){corpo=c;c.traverse(q=>{if(q.isMesh&&!q.userData.animeOutline){if(window.arcanoLuzNova)q.castShadow=true;pele(q);}});}})();
  passa(S);(window.__animeAddHooks=window.__animeAddHooks||[]).push(passa);setInterval(()=>{if(!document.hidden)passa(S);},6000);})();
 })();
