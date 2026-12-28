@@ -21,14 +21,14 @@ function install(){
  setInterval(()=>scene.traverse(tag),2500);
  scene.traverse(tag);(window.__animeAddHooks=window.__animeAddHooks||[]).push(o=>{if(o)o.traverse?o.traverse(tag):tag(o);});
  const camLayers=()=>{const c=api.getMainCamera&&api.getMainCamera();if(c&&!c.layers.isEnabled(GL))c.layers.enable(GL);};camLayers();setInterval(camLayers,1000);
- const sigs=new WeakMap();let frame=0,sinceUpdate=0,sinceLonge=0,lastPlayer=null,updates=0,reused=0;
+ const sigs=new WeakMap();let frame=0,sinceUpdate=0,sinceLonge=0,reprise=false,lastPlayer=null,updates=0,reused=0;
  const orig=r.render;
  r.render=function(s,c){
   if(s===scene&&(r.getRenderTarget()===null||r.getRenderTarget()===window.arcanoMainRT)){
    // site v118: cada mapa tem o seu ritmo — o de perto acompanha o personagem; o grande, que é o caro, só quando o sol ou o centro mudam
    // (ou a cada ~2 s, pelo vento)
    frame++;sinceUpdate++;sinceLonge++;let algum=false;const dois=lights.length>1,pertoL=window.arcanoLuzNova&&window.arcanoLuzNova.perto;
-   const pede=l=>{l.shadow.needsUpdate=true;algum=true;};
+   const fixa=o=>{o.updateMatrix();o.parent?o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix):o.matrixWorld.copy(o.matrix);};const pede=l=>{fixa(l);if(l.target)fixa(l.target);l.shadow.needsUpdate=true;algum=true;};   // site v119: congelar.js adia as matrizes; sem isto a sombra era refeita com o sol no lugar antigo
    for(const l of lights){
     l.shadow.autoUpdate=false;
     const p=l.position,t=l.target?l.target.position:p,sg=[p.x,p.y,p.z,t.x,t.y,t.z,l.intensity],old=sigs.get(l);
@@ -40,7 +40,8 @@ function install(){
    const deQuem=dois&&pertoL?[pertoL]:lights;
    if((andou&&frame%2===0)||sinceUpdate>=30)for(const l of deQuem)pede(l);
    if(sinceLonge>=(dois?120:30))for(const l of lights)pede(l);
-   if(algum){r.shadowMap.needsUpdate=true;if(lights.some(l=>l!==pertoL&&l.shadow.needsUpdate))sinceLonge=0;sinceUpdate=0;updates++;}else reused++;
+   if(algum){r.shadowMap.needsUpdate=true;if(lights.some(l=>l!==pertoL&&l.shadow.needsUpdate))sinceLonge=reprise?0:dois?85:0,reprise=!reprise;   // mudou de lugar: refaz de novo ~0,6 s depois, quando o que estava escondido já apareceu
+    sinceUpdate=0;updates++;}else reused++;
   }
   return orig.apply(this,arguments);
  };

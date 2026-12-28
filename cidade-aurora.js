@@ -1645,7 +1645,7 @@ function materiais(M,AT){
   C.rustica=tex(AT.cobble({style:'rubble',hue:30,sat:10,l0:42,l1:64,n:6,seed:773,size:S,moss:.15}),.7,{vertexColors:true});
   C.tijolo=tex(tijoloTex(S,774),.6,{vertexColors:true});
   C.madeira=tex(AT.wood({hue:30,light:62,sat:18,seed:303,limpa:true,size:S}),.6,{vertexColors:true});
-  const sh=AT.shingles({hue:20,sat:8,l0:50,l1:74,seed:304,size:S});C.telha=tex(sh,.9,{vertexColors:true,side:T.DoubleSide});C.telhaC=tex(telhaCanalTex(S,306),.9,{vertexColors:true,side:T.DoubleSide});C.telhaC.name='Telha capa-canal da cidade';
+  const sh=AT.shingles({hue:20,sat:8,l0:50,l1:74,seed:304,size:S});C.telha=tex(sh,.9,{vertexColors:true,side:T.DoubleSide});C.telhaC=tex(telhaCanalTex(S,306),.9,{vertexColors:true,side:T.DoubleSide});C.telhaC.name='Telha capa-canal da cidade';C.telha.name='Telha de escama da cidade';
   C.rua=tex(AT.cobble({hue:32,sat:11,l0:40,l1:60,seed:305,n:9,style:'setts',moss:.35,size:S}),.8,{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   C.praca=tex(AT.cobble({hue:36,sat:9,l0:50,l1:68,seed:306,n:5,style:'flag',moss:.25,size:S}),.6,{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
  if(NOVO){const px=MOBILE?512:1024;   // seixos arredondados e paredão de pedra clara no lugar do mármore quase preto
