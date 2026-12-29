@@ -123,7 +123,7 @@ function lightenPresets(api){
  Object.assign(q.high,{mobilePixel:1.15,desktopPixel:1.45,shadowsMobile:512,shadowsDesktop:1024,anisotropy:4});
  Object.assign(q.balanced,{mobilePixel:1,desktopPixel:1.2,shadowsMobile:512,shadowsDesktop:1024,anisotropy:2});
  if(window.arcanoEstilo&&window.arcanoEstilo.ligado){q.high.shadowsDesktop=q.balanced.shadowsDesktop=2048;q.high.shadowsMobile=q.balanced.shadowsMobile=1024;}
- Object.assign(q.low,{mobilePixel:.8,desktopPixel:.95,shadowsMobile:256,shadowsDesktop:512,anisotropy:1});
+ Object.assign(q.low,{mobilePixel:.8,desktopPixel:.95,shadowsMobile:512,shadowsDesktop:512,anisotropy:1});
 }
 /* ---------- Inicialização ---------- */
 function start(){

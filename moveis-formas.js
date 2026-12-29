@@ -235,6 +235,37 @@ const luz={
 function banco(p,E,L){const h=.46;if(E.n==='mosaico'||E.n==='rio'){const xs=L>2.2?[-L*.36,0,L*.36]:[-L*.34,L*.34];for(const x of xs)to(p,[[0,0],[.14,0],[.15,.03],[.08,.1],[.075,.28],[.14,h-.04],[0,h-.04]],E.n==='rio'?'seixo':'terracota',x,0,0,14);tampo(p,L,.34,h,E,{n:4,s:2});return;}
  if(E.n==='bosque'){const n=L>2?3:2;for(let i=0;i<n;i++){const x=-L*.38+i*L*.76/(n-1);for(const b of [-1,1])tb(p,[[x-.05,h-.04,b*.05],[x+.02,.22,b*.06],[x,0,b*.15]],[.035,.03,.032],'claro',6);}tampo(p,L,.34,h-.04,E,{s:5});al(p,L*.86,.06,.28,.028,E.est,0,h-.045,0,{gordo:.015,sx:10,sz:4});return;}
  const f=E.f==='bambu'?'bambu':E.f,n=L>1.7?3:2;for(let i=0;i<n;i++){const x=-L/2+.12+i*(L-.24)/(n-1);for(const b of [-1,1])tb(p,[[x,h-.12,b*.13],[x,.24,b*.1],[x,.03,b*.16],[x,.012,b*.19]],[.02,.016,.014,.018],f,6);}tb(p,[[-L/2+.12,.2,0],[0,.16,0],[L/2-.12,.2,0]],.011,f,5);placa(p,oval(L,.36,6,26),.04,E.n==='jardim'?'claro':E.corpo==='palhinha'?'claro':E.corpo,h-.08);al(p,L-.02,.1,.36,.045,E.n==='jardim'?E.tec:E.est,0,h-.085,0,{gordo:.02,sx:max(6,Math.round(L*6)),sz:5});}
+// bancos de rua e de jardim (site v121): encosto em -z, frente em +z, origem no chão
+const ripa=(p,L,w,e,m,y,z,rx)=>{const g=window.arcanoObjetos.almofada(w,L,e,.011,{sx:2,sy:2,sz:2,tile:.7});g.rotateZ(PI/2);return por(p,g,mat(m),0,y,z,rx);};
+function bancoPraca(p,L){const X=L/2-.13,A=[-X,X];if(L>2.3)A.push(0);
+ for(const x of A){const T3=P=>P.map(q=>[x,q[1],q[0]]);
+  tb(p,T3([[.3,.016],[.215,.05],[.185,.22],[.235,.405]]),[.026,.02,.017,.02],'ferro',6);
+  tb(p,T3([[-.37,.016],[-.275,.06],[-.215,.25],[-.235,.45],[-.29,.68],[-.385,.965]]),[.026,.021,.018,.02,.018,.015],'ferro',6);
+  tb(p,T3([[.235,.405],[.12,.425],[-.06,.405],[-.225,.41]]),.016,'ferro',5);
+  voluta(p,x,.235,.075,.115,1.5,PI/2,.012,'ferro',true,1);voluta(p,x,.25,-.115,.085,1.4,PI/2,.011,'ferro',true,-1);
+  tb(p,T3([[.27,.02],[.02,.10],[-.33,.02]]),.012,'ferro',5);
+  if(x){tb(p,T3([[-.30,.70],[-.12,.715],[.12,.70],[.27,.655],[.30,.585],[.245,.55],[.215,.595]]),[.018,.022,.024,.022,.018,.014,.012],'ferro',6);tb(p,T3([[.235,.405],[.20,.52],[.13,.60],[.12,.70]]),.013,'ferro',5);
+   por(p,bola(.026,8,6),mat('ferro'),x,.985,-.39);}}
+ // assento em curva e encosto reclinado, ripa a ripa
+ for(const [z,y,r] of [[.262,.418,.62],[.185,.448,.12],[.103,.449,-.06],[.021,.440,-.10],[-.061,.431,-.06],[-.143,.432,.10]])ripa(p,L,.072,.026,'nogueira',y,z,PI/2+r);
+ for(const [z,y,r] of [[-.222,.535,-.24],[-.243,.622,-.26],[-.268,.709,-.30]])ripa(p,L-.06,.074,.024,'nogueira',y,z,r);
+ // coroamento em arco de ferro com volutas e medalhão
+ const Q=[];for(let i=0;i<=16;i++){const t=i/8-1;Q.push([t*X,.955+.105*(1-Math.pow(abs(t),2.4)),-.378-.02*cos(t*PI/2)]);}tb(p,Q,.019,'nogueira',7);
+ tb(p,[[-X,.775,-.312],[X,.775,-.312]],.012,'ferro',5);
+ por(p,new T.TorusGeometry(.085,.011,5,20),mat('ferro'),0,.89,-.352,-.3);for(let i=0;i<4;i++){const a=i*PI/4;por(p,new T.CylinderGeometry(.005,.005,.165,4),mat('ferro'),0,.89,-.352,-.3,0,a);}
+ for(const e of [-1,1]){const n=max(1,Math.round((X-.12)/.24));for(let i=0;i<n;i++){const x=e*(.115+(i+.5)*(X-.13)/n),r=.068*(1-.12*i);voluta(p,x,.865,-.345,r,1.4,i%2?PI:0,.009,'ferro',false,e*(i%2?-1:1));}}}
+// banco de mármore do jardim real: pés em lira, braços enrolados, espaldar em arco e almofadas
+function bancoReal(p,L){const M='marmore',lira=new T.Shape();lira.moveTo(-.25,0);lira.lineTo(.25,0);lira.lineTo(.25,.05);lira.bezierCurveTo(.10,.10,.08,.16,.10,.22);lira.bezierCurveTo(.13,.30,.22,.30,.235,.385);lira.lineTo(-.235,.385);lira.bezierCurveTo(-.22,.30,-.13,.30,-.10,.22);lira.bezierCurveTo(-.08,.16,-.10,.10,-.25,.05);lira.closePath();
+ for(const e of [-1,1])chapa(p,lira,.13,M,e*(L/2-.24)-.065,0,0,{b:.012,ry:PI/2});
+ placa(p,oval(L,.54,8,36),.07,M,.45,0,0,{b:.014});placa(p,oval(L-.1,.47,8,32),.03,M,.385,0,0,{b:.008});beira(p,oval(L,.54,8,36),.415,.009,'latao',1.003);
+ const cur=new T.CatmullRomCurve3([[0,.43],[.08,.5],[.10,.6],[.13,.70],[.20,.745],[.265,.70],[.25,.63],[.20,.64]].map(q=>new T.Vector3(q[0],q[1],0)),false,'centripetal');
+ for(const e of [-1,1]){const a=[],b=[],n=22;for(let i=0;i<=n;i++){const u=i/n,q=cur.getPoint(u),t=cur.getTangent(u),k=.034*(1-.45*u);a.push([e*(q.x-t.y*k),q.y+t.x*k]);b.push([e*(q.x+t.y*k),q.y-t.x*k]);}
+  chapa(p,forma(a.concat(b.reverse())),.46,M,e*(L/2-.17),0,-.23,{b:.008});for(const z of [-.225,.235]){const g=new T.CylinderGeometry(.03,.03,.014,14);g.rotateX(PI/2);por(p,g,mat('latao'),e*(L/2-.17+.212),.672,z);}}
+ const s=new T.Shape(),w=L/2-.12,top=x=>.62+.26*Math.pow(cos(x/w*PI/2),.8)+.05*Math.exp(-Math.pow(x/.16,2));s.moveTo(-w,.43);s.lineTo(w,.43);const C=[];for(let i=0;i<=28;i++){const x=w*(1-i/14);C.push([x,top(max(-w+1e-6,min(w-1e-6,x)))]);}for(const q of C)s.lineTo(q[0],q[1]);s.closePath();
+ chapa(p,s,.075,M,0,0,-.27,{b:.012});tb(p,C.filter((_,i)=>i%2===0).map(q=>[q[0],q[1]+.004,-.232]),.013,'latao',5);
+ por(p,new T.TorusGeometry(.082,.009,5,22),mat('latao'),0,.80,-.192);for(let i=0;i<4;i++){const g=bola(1,6,4);g.scale(.009,.066,.006);por(p,g,mat('latao'),0,.80,-.19,0,0,i*PI/4);}
+ for(const e of [-1,1]){voluta(p,e*.24,.735,-.19,.085,1.4,e>0?PI:0,.010,'latao',false,-e);al(p,.40,.35,.12,.05,'damAzul',e*(L/2-.42),.455,-.10,{gordo:.03,sx:7,sy:6,sz:4},-.22,0,e*.10);}
+ al(p,L-.42,.075,.42,.035,'damAzul',0,.445,.03,{gordo:.018,sx:10,sz:5});}
 function banquinho(p,E){switch(E.banq){
  case'ceramica':to(p,[[0,0],[.13,0],[.145,.02],[.19,.14],[.2,.24],[.18,.36],[.145,.44],[.13,.46],[0,.465]],'azulejo',0,0,0,18);for(const y of [.05,.41])por(p,new T.TorusGeometry(y<.1?.158:.163,.011,5,20),mat('latao'),0,y,0,PI/2);break;
  case'vime':to(p,[[0,0],[.15,0],[.17,.06],[.14,.22],[.17,.36],[.18,.4],[0,.4]],'vime',0,0,0,16);to(p,[[0,.4],[.165,.4],[.19,.43],[.16,.47],[0,.48]],E.tec,0,0,0,16);break;
@@ -355,7 +386,7 @@ window.arcanoFormas={LINHA,linha,funde,molde,moldes:MOLDE,oriental,
  armario:(p,E,M,v)=>{const k=md(v,4)+(md(v,14)>=7?8:0);molde('arm'+E.n+k,g=>armario(g,E,M,k),p);},
  lareira:(p,E,M,alto)=>{const a=Math.round(alto*20)/20;molde('lar'+E.n+a,g=>lareira(g,E,M,a),p);},
  luz:Object.fromEntries(Object.entries(luz).map(([k,f])=>[k,(p,E,M)=>molde('luz'+k,g=>f(g,E,M),p)])),
- banco:(p,E,L)=>{L=n1(L);molde('ban'+E.n+L,g=>banco(g,E,L),p);},banquinho:(p,E)=>molde('bq'+E.n,g=>banquinho(g,E),p),
+ banco:(p,E,L)=>{L=n1(L);molde('ban'+E.n+L,g=>banco(g,E,L),p);},bancoPraca:(p,L)=>{L=n1(L||2);molde('bp'+L,g=>bancoPraca(g,L),p);},bancoReal:(p,L)=>{L=n1(L||1.9);molde('br'+L,g=>bancoReal(g,L),p);},banquinho:(p,E)=>molde('bq'+E.n,g=>banquinho(g,E),p),
  balcao:(p,E,L)=>{L=n1(L);molde('bal'+E.n+L,g=>balcao(g,E,L),p);},escrivaninha:(p,E,M,v)=>molde('esc'+E.n,g=>escrivaninha(g,E,M,v),p),
  prateleira:(p,E)=>molde('pra'+E.n,g=>prateleira(g,E),p),molduraQuadro:(p,E,w,h)=>molde('mq'+E.n+w+h,g=>molduraQuadro(g,E,w,h),p),
  barra,tapete,extra:ext,loja:lj,placa,chapa,corpo,tampo,pe,oval,viva,forma,arcoS,arcoP,buraco,voluta,beira,disco,duplo};

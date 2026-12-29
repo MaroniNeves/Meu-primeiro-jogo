@@ -1091,7 +1091,9 @@ const AGUA_TERMAS=new T.MeshStandardMaterial({name:'agua das termas',color:'#5fc
  const forma=(L,furo)=>{const f=new T.Shape();L.forEach((q,i)=>f[i?'lineTo':'moveTo'](q[0],q[1]));if(furo){const h=new T.Path();furo.forEach((q,i)=>h[i?'lineTo':'moveTo'](q[0],q[1]));f.holes.push(h);}return new T.ShapeGeometry(f);};
  const PANO_E=forma([[-.28,0],[.28,0],[.28,-1.25],[0,-1.55],[-.28,-1.25]]),PANO_F=forma([[-.28,0],[.28,0],[.28,-1.25],[0,-1.55],[-.28,-1.25]],[[-.24,-.05],[-.24,-1.23],[0,-1.49],[.24,-1.23],[.24,-.05]]),
   ESTRELA4=forma([0,1,2,3,4,5,6,7].map(i=>{const a=i*PI/4,r=i%2?.26:1;return [Math.sin(a)*r,Math.cos(a)*r];}));
- function banco(x,z,ry,y,yr){const B=BdEm(x,z);B.push(x,y??FY,z,ry);for(const s of [-1,1])B.box('pedra',.16,.42,.48,s*.75,.21,0,0,{cor:cor('#a9a299')});
+ function banco(x,z,ry,y,yr){const B=BdEm(x,z);B.push(x,y??FY,z,ry);
+  if(window.arcanoFormas&&window.arcanoFormas.bancoPraca){const g=new T.Group();window.arcanoFormas.bancoPraca(g,1.9);assa(B,g);B.pop();O.addBox(Object.assign({x,z,hw:.95,hd:.38,rot:ry},yr||{}));return;}
+  for(const s of [-1,1])B.box('pedra',.16,.42,.48,s*.75,.21,0,0,{cor:cor('#a9a299')});
   B.box('madeira',1.8,.08,.5,0,.46,0,0,{cor:cor('#7a5236')});B.box('madeira',1.8,.36,.06,0,.78,-.24,0,{cor:cor('#7a5236')});for(const s of [-1,1])B.box('ferro',.05,.4,.05,s*.75,.64,-.24);B.pop();
   O.addBox(Object.assign({x,z,hw:.95,hd:.3,rot:ry},yr||{}));}
  const livreEm=(x,z,folga)=>{const pp=polar(x,z);for(const q of portas())if(Math.hypot(x-q.x,z-q.z)<(folga||1.9))return false;
@@ -1645,7 +1647,7 @@ function materiais(M,AT){
   C.rustica=tex(AT.cobble({style:'rubble',hue:30,sat:10,l0:42,l1:64,n:6,seed:773,size:S,moss:.15}),.7,{vertexColors:true});
   C.tijolo=tex(tijoloTex(S,774),.6,{vertexColors:true});
   C.madeira=tex(AT.wood({hue:30,light:62,sat:18,seed:303,limpa:true,size:S}),.6,{vertexColors:true});
-  const sh=AT.shingles({hue:20,sat:8,l0:50,l1:74,seed:304,size:S});C.telha=tex(sh,.9,{vertexColors:true,side:T.DoubleSide});C.telhaC=tex(telhaCanalTex(S,306),.9,{vertexColors:true,side:T.DoubleSide});C.telhaC.name='Telha capa-canal da cidade';
+  const sh=AT.shingles({hue:20,sat:8,l0:50,l1:74,seed:304,size:S});C.telha=tex(sh,.9,{vertexColors:true,side:T.DoubleSide});C.telhaC=tex(telhaCanalTex(S,306),.9,{vertexColors:true,side:T.DoubleSide});C.telhaC.name='Telha capa-canal da cidade';C.telha.name='Telha de escama da cidade';
   C.rua=tex(AT.cobble({hue:32,sat:11,l0:40,l1:60,seed:305,n:9,style:'setts',moss:.35,size:S}),.8,{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   C.praca=tex(AT.cobble({hue:36,sat:9,l0:50,l1:68,seed:306,n:5,style:'flag',moss:.25,size:S}),.6,{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
  if(NOVO){const px=MOBILE?512:1024;   // seixos arredondados e paredão de pedra clara no lugar do mármore quase preto

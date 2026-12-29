@@ -701,6 +701,7 @@ const Fy=k=>k*FH;
 const PI=Math.PI;
 function build(api,site){
  const scene=api.scene,O=window.arcanoObstacles;
+ for(const k of ['wall','base','trim','inner','floor'])if(M[k])M[k].userData.arcTom='castelo';   // tons-procedurais.js: cantaria suave
  const root=new T.Group();root.position.set(site.x,site.y,site.z);scene.add(root);
  const W=(lx,lz)=>({x:site.x+lx,z:site.z+lz});
  const obsBox=(lx,lz,hw,hd,k,rot)=>{if(!O)return;const w=W(lx,lz),b={x:w.x,z:w.z,hw,hd,rot:rot||0};if(k!=null){b.ymin=site.y+Fy(k)-.6;b.ymax=site.y+Fy(k+1)-.6;}O.addBox(b);};
@@ -755,13 +756,13 @@ function build(api,site){
  mergeInto(ext,root,'Castelo de Aurora · exterior');
  {const OB=window.arcanoObjetos;if(OB){const pt=new T.Group(),md=OB.mat('nogueira'),y=Fy(0)+.4,W=2.2,RT=3.4,zi=BZ1-.5;   // vão: 4,4 m, nascença do arco em 3,8 m
   const arco=(r0,r1,d,m,z)=>{const s=new T.Shape();s.moveTo(-r1,0);s.lineTo(-r1,RT);for(let i=0;i<=20;i++){const a=PI*(1-i/20);s.lineTo(Math.cos(a)*r1,RT+Math.sin(a)*r1);}s.lineTo(r1,0);s.lineTo(r0,0);for(let i=0;i<=20;i++){const a=PI*i/20;s.lineTo(Math.cos(a)*r0,RT+Math.sin(a)*r0);}s.lineTo(-r0,0);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),q=new T.Mesh(g,m);q.position.set(0,y,z);pt.add(q);};
-  arco(W-.13,W+.02,1.02,md,BZ1-.51);arco(W-.15,W+.24,.09,md,zi-.09);arco(W+.05,W+.08,.02,M.gold,zi-.11);
-  const L=W-.16;for(const e of [-1,1]){const f=new T.Group();f.position.set(e*(W-.15),y+.03,zi-.12);f.rotation.y=e*1.72;pt.add(f);const sh=new T.Shape(),H1=RT-.03;sh.moveTo(0,0);for(const [x,yy] of [[0,H1]])sh.lineTo(x,yy);for(let i=0;i<=12;i++){const a=i/12*PI/2;sh.lineTo(-e*(L-Math.cos(a)*L),H1+Math.sin(a)*L);}sh.lineTo(-e*L,0);sh.closePath();
+  arco(W-.13,W+.02,1.02,md,BZ1-.51);arco(W-.15,W+.24,.2,md,zi-.2);arco(W+.05,W+.08,.02,M.gold,zi-.22);   // passa da pedra do arco, que sai 15 cm da parede
+  const L=W-.16;for(const e of [-1,1]){const f=new T.Group();f.position.set(e*(W-.15),y+.03,zi-.24);f.rotation.y=e*1.52;pt.add(f);const sh=new T.Shape(),H1=RT-.03;sh.moveTo(0,0);for(const [x,yy] of [[0,H1]])sh.lineTo(x,yy);for(let i=0;i<=12;i++){const a=i/12*PI/2;sh.lineTo(-e*(L-Math.cos(a)*L),H1+Math.sin(a)*L);}sh.lineTo(-e*L,0);sh.closePath();
     const g=new T.ExtrudeGeometry(sh,{depth:.11,bevelEnabled:false}),q=new T.Mesh(g,md);q.position.z=-.055;f.add(q);
     for(const s of [-1,1]){for(const [yy,hh] of [[.25,1.25],[1.75,1.5]]){box(f,L-.36,hh,.03,OB.mat('marchetaria'),-e*L/2,yy+hh/2,s*.065,0,1.6);for(const u of [-1,1]){box(f,L-.34,.03,.05,M.gold,-e*L/2,yy+hh/2+u*hh/2,s*.07);box(f,.03,hh+.03,.05,M.gold,-e*L/2+u*(L-.36)/2,yy+hh/2,s*.07);}}
      for(const yy of [.13,1.62,3.38]){box(f,L-.1,.1,.02,M.iron,-e*L/2,yy,s*.064);for(let i=0;i<5;i++){const b=new T.Mesh(new T.SphereGeometry(.035,7,5),M.gold);b.position.set(-e*(.2+i*(L-.4)/4),yy,s*.075);f.add(b);}}
      const an=new T.Mesh(new T.TorusGeometry(.12,.02,6,18),M.gold);an.position.set(-e*(L-.2),1.55,s*.1);f.add(an);}
-    obsBox(e*(W-.02),zi-.12-L*.5,.1,L*.5,0);}
+    obsBox(e*(W-.2),zi-.24-L*.5,.12,L*.5,0);}
   mergeInto(pt,root,'Castelo de Aurora · portões');}}
  {const CLm=window.arcanoCloth;if(CLm)for(const b of EXTCLOTH){const m=CLm.banner(b[0],b[1],{kind:b[2]});m.position.set(b[3],b[4],b[5]);root.add(m);}}
 
@@ -831,7 +832,8 @@ function build(api,site){
   holedWall(shell.west,BZ1-BZ0,[-12,-6,0,5].map(lz=>lz-zc),-BX,zc,-Math.PI/2);
   holedWall(shell.east,BZ1-BZ0,[-12,-6,0,5].map(lz=>zc-lz),BX,zc,Math.PI/2);
   if(k===0){
-   for(let a=0;a<=10;a++){const t=Math.PI*a/10;const v=box(shell.front,.8,.9,1.3,M.trim,Math.cos(t)*2.6,y0+3.8+Math.sin(t)*2.6,BZ1);v.rotation.z=t-Math.PI/2;}
+   for(let a=0;a<=10;a++){const t=Math.PI*a/10;const q=new T.Shape(),d=Math.PI/20-.006;q.absarc(0,0,3.06,t-d,t+d,false);q.absarc(0,0,2.17,t+d,t-d,true);q.closePath();   // aduelas em cunha (site v121): as caixas deixavam dentes na parede
+    const g=new T.ExtrudeGeometry(q,{depth:1.24,bevelEnabled:true,bevelSize:.018,bevelThickness:.03,bevelSegments:1,curveSegments:3}),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/4+a*.13,uv.getY(i)/4);const v=new T.Mesh(g,M.trim);v.position.set(0,y0+3.8,BZ1-.62);v.castShadow=v.receiveShadow=true;shell.front.add(v);}
    obsBox(-(BX+2.2)/2,BZ1,(BX-2.2)/2,.5,0);obsBox((BX+2.2)/2,BZ1,(BX-2.2)/2,.5,0);
   }else obsBox(0,BZ1,BX,.5,k);
   obsBox(0,BZ0,BX,.5,k);obsBox(-BX,(BZ0+BZ1)/2,.5,(BZ1-BZ0)/2,k);obsBox(BX,(BZ0+BZ1)/2,.5,(BZ1-BZ0)/2,k);
@@ -1176,7 +1178,7 @@ function buildGarden(api,site){
   if(O){const ww=W(p.x,p.z);O.addCircle(ww.x,ww.z,p.r+.25,{ymin:Y-1,ymax:Y+3});}
  }
  // Bancos e lampiões ao longo dos caminhos.
- for(const sx of [-1,1])for(const z of [15.5,24.5]){const x=sx*4.1;box(g,.5,.12,1.8,M.wood,x,Y+.5,z,0,2);box(g,.1,.6,1.8,M.wood,x+sx*.25,Y+.85,z,0,2);for(const dz of [-.7,.7])box(g,.4,.45,.12,M.iron,x,Y+.23,z+dz);solidW(x,z,.35,.95);}
+ for(const sx of [-1,1])for(const z of [15.5,24.5]){const x=sx*4.1,FB=window.arcanoFormas;if(FB&&FB.bancoReal){const b=new T.Group();b.position.set(sx*4.5,Y+.1,z);b.rotation.y=sx*Math.PI/2;FB.bancoReal(b,2);g.add(b);solidW(sx*4.5,z,.35,1.05);continue;}box(g,.5,.12,1.8,M.wood,x,Y+.5,z,0,2);box(g,.1,.6,1.8,M.wood,x+sx*.25,Y+.85,z,0,2);for(const dz of [-.7,.7])box(g,.4,.45,.12,M.iron,x,Y+.23,z+dz);solidW(x,z,.35,.95);}
  for(const [x,z] of [[-3.6,12.8],[3.6,12.8],[-3.6,27],[3.6,27],[-16,20],[16,20],[-24,6.5],[24,6.5],[-24,-13],[24,-13]]){
   {const OX=window.arcanoObjetos,p=new T.Mesh(OX.torno([[.17,0],[.18,.05],[.13,.1],[.1,.24],[.13,.28],[.13,.32],[.07,.4],[.055,1.3],[.08,1.34],[.08,1.4],[.052,1.45],[.045,2.36],[.08,2.42],[.05,2.47],[.05,2.52],[.12,2.6],[0,2.6]],10),M.iron);p.position.set(x,Y,z);g.add(p);cyl(g,.2,.25,.14,M.trim,x,Y,z,8);OX.poeLanterna(g,x,Y+2.6+.335*1.1,z,1.1,M.iron,M.goldM||M.gold);}if(O){const w=W(x,z);O.addCircle(w.x,w.z,.2,{ymin:Y-1,ymax:Y+3});}}
  g.position.set(site.x,0,site.z);

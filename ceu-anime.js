@@ -204,7 +204,7 @@ function install(){
   moonLight.intensity=.55*night*(1-smooth(.6,.95,cover)*.7);
   moonLight.position.set(-sun.x*22,Math.max(.3,-sun.y)*22,-sun.z*22);
  };
- window.arcanoAnimeSky={material,moonLight,restore(){dome.material=old;dome.userData.animeSky=false;dome.onBeforeRender=()=>{};api.scene.remove(moonLight);}};
+ window.arcanoAnimeSky={material,domo:dome,moonLight,restore(){dome.material=old;dome.userData.animeSky=false;dome.onBeforeRender=()=>{};api.scene.remove(moonLight);}};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
