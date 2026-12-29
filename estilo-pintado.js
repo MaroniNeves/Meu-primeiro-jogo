@@ -51,7 +51,11 @@ const SOLIDO=`
   #if !defined(FLAT_SHADED)
    vec3 epSv=normalize((viewMatrix*vec4(epSol,0.)).xyz),epNn=normalize(vNormal);
    float epF=pow(1.-clamp(dot(epNn,normalize(vViewPosition)),0.,1.),3.);
-   outgoingLight+=vec3(1.,.84,.62)*epF*smoothstep(.0,.6,dot(epNn,epSv))*.20*epDia;
+   float epSo=1.;
+   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    epSo=arcS;   // site v127: o contorno quente do sol também entrava na sombra e deixava a grama sombreada cinza
+   #endif
+   outgoingLight+=vec3(1.,.84,.62)*epF*smoothstep(.0,.6,dot(epNn,epSv))*.20*epDia*epSo;
   #endif
  }
 `;
