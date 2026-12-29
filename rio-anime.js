@@ -262,7 +262,7 @@ void main(){
  if(sheet>.001){
   // Mesma água do rio (mesmas cores e reflexo), com listras de espuma descendo.
   // Listras na vertical (ao longo de x): a água cai reta, não na diagonal.
-  float across=vWorld.x;
+  float across=vWorld.x+vWorld.z*1.7;   // a lateral da queda também ganha listras (era uma tira lisa)
   float s1=fbm(vec2(across*4.,vWorld.y*1.1+uTime*4.5));
   float s2=fbm(vec2(across*10.+3.,vWorld.y*2.4+uTime*7.5));
   // A lâmina é a MESMA água (mesma cor e reflexo calculados acima);
@@ -594,7 +594,7 @@ function install(){
  // A queda é a própria superfície do rio; para não parecer uma "linha" vista
  // de lado, ganha uma parede de trás e duas laterais com o MESMO material
  // (mesma água, mesma curva de queda calculada no shader).
- function fallShell(mat,rows,cx,w,back,name){
+ function fallShell(mat,rows,cx,w,back,name,semLados){
   // rows: [{y,z}] da frente (de cima para baixo), coordenadas antes da curva.
   const COLS=10,pos=[],dep=[],flw=[],uvs=[],idx=[];
   const push=(x,y,z,u,v)=>{pos.push(x,y,z);dep.push(1.6);flw.push(0,.52);uvs.push(u,v);return pos.length/3-1;};
@@ -604,7 +604,7 @@ function install(){
   rows.forEach((r,j)=>{backId[j]=[];for(let c=0;c<COLS;c++)backId[j].push(push(cx-w+2*w*c/(COLS-1),r.y,r.z-back,c/(COLS-1),j/(R-1)));});
   for(let j=0;j<R-1;j++)for(let c=0;c<COLS-1;c++){const a=backId[j][c],b=backId[j][c+1],d=backId[j+1][c],e=backId[j+1][c+1];idx.push(a,d,b,b,d,e);}
   // Laterais (ligam a frente à parede de trás).
-  for(const side of [-1,1]){
+  if(!semLados)for(const side of [-1,1]){
    const x=cx+side*w,ids=[];
    rows.forEach((r,j)=>ids.push([push(x,r.y,r.z,0,j/(R-1)),push(x,r.y,r.z-back,1,j/(R-1))]));
    for(let j=0;j<R-1;j++){const a=ids[j][0],b=ids[j][1],d=ids[j+1][0],e=ids[j+1][1];idx.push(a,d,b,b,d,e);}
@@ -629,7 +629,20 @@ function install(){
    const xl=edge(-1)+.35,xr=edge(1)-.35;
    if(xr-xl>1){cx=(xl+xr)/2;w=Math.min(w,(xr-xl)/2);}
   }
-  fallShell(material,rows,cx,w,.28,'Volume da cachoeira do rio');
+  fallShell(material,rows,cx,w,.28,'Volume da cachoeira do rio',true);
+  // site v125: ombreiras de pedra dos dois lados da queda. O terreno ali fica abaixo da água, então a lâmina
+  // terminava solta no ar, com duas tiras azuis; agora ela sai de entre as rochas.
+  (function ombreiras(){const mod=[1,2,3].map(n=>scene.getObjectByName('Pedras anime '+n));if(mod.some(m=>!m)||!window.arcanoAnimeGround){setTimeout(ombreiras,400);return;}
+   const H=(x,z)=>window.arcanoAnimeGround.heightAt(x,z),lista=[
+     // afastamento da beira da lâmina, z, raio em x, raio em z, topo em relação à água de cima, giro (as mesmas pedras do rio, grandes e empilhadas)
+     [.75,15.75,1.35,1.5,.50,.3],[.55,17.0,1.15,1.05,-.85,1.9],[.5,14.35,.75,.8,.22,4.2],[.9,18.1,1.0,.95,-2.15,3.1],
+     [2.7,15.5,1.55,1.6,.72,5.1],[2.5,17.2,1.35,1.25,-.75,.9],[2.4,18.6,1.05,1.0,-2.0,2.4],[4.7,15.8,1.45,1.5,.42,3.7],[4.5,17.6,1.2,1.15,-1.0,1.2],[6.5,16.2,1.2,1.2,.10,4.9]];
+   const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),B=mod.map(m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox;}),por=mod.map(()=>[]);let k=0;
+   for(const s of [-1,1])for(const [af,z,rx,rz,dt,gi] of lista){const x=cx+s*(w+af),topY=top+dt,h=Math.min(H(x,z),H(x+s*rx*.6,z),H(x-s*rx*.6,z),H(x,z+rz*.6)),i=k++%3,b=B[i],alt=topY-h+.35;if(alt<.5)continue;
+     const sy=Math.min(alt/(b.max.y-b.min.y),(rx+rz)*.78);M.compose(new T.Vector3(x,topY-b.max.y*sy,z),Q.setFromEuler(E.set((k*37%7-3)*.045,gi+s*1.3,(k*53%7-3)*.05)),new T.Vector3(rx,sy,rz));por[i].push(M.clone());
+     if(window.arcanoObstacles&&af<4)window.arcanoObstacles.addCircle(x,z,rx*.8);}
+   por.forEach((L,i)=>{if(!L.length)return;const im=new T.InstancedMesh(mod[i].geometry,mod[i].material,L.length);L.forEach((m,j)=>im.setMatrixAt(j,m));im.name='Ombreiras da cachoeira';im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);});
+  })();
  }
 
  // ---------- Névoa e gotas da cachoeira ----------

@@ -142,17 +142,20 @@ function Builder(kind,R){
   opt=opt||{};const Rl=mkRng(Math.floor(R()*4294967295)+1),R0=rng;rng=Rl;if(ALIGNED[lk]){n*=2.4;size*=1.3;}
   const lod=CUR.lod,n0=Math.max(30,n*(lod?.4:CUR.density));n=lod===2?Math.max(5,n0*.09):lod===1?Math.max(12,n0*.32):n0;if(lod)size*=1.33;else if(CUR.density<.8)size*=1+(1-CUR.density)*.55;const lobes=[{x:0,y:0,z:0,r:.62,w:1.3}];
   const nl=lod===2?3:(opt.lobes||(5+Math.floor(Rl()*3)));
-  for(let i=0;i<nl;i++){let vx=Rl()-.5,vy=Rl()-.15,vz=Rl()-.5;if(opt.flat)vy*=.25;const l=Math.hypot(vx,vy,vz)||1;lobes.push({x:vx/l*.62,y:vy/l*.5,z:vz/l*.62,r:.42+Rl()*.2,w:1});}
+  // site v125: lóbulos em coroa, à mesma distância uns dos outros (antes caíam ao acaso e a copa pendia para um lado)
+  {const g0=Rl()*TAU,topo=nl>=4?1:0,ne=nl-topo;for(let i=0;i<ne;i++){const a=g0+i/ne*TAU+(Rl()-.5)*.16,vy=opt.bola?(i%2?.24:-.26):(opt.flat?.06:.16)+(i%2?.14:-.1)*(opt.flat?.4:1);lobes.push({x:Math.cos(a)*.6,y:vy,z:Math.sin(a)*.6,r:.47+Rl()*.07,w:1});}
+   if(topo)lobes.push({x:0,y:opt.flat?.2:.5,z:0,r:.52,w:1});}
   const wsum=lobes.reduce((a,b)=>a+b.w*b.r*b.r,0),per=lod===2?2:lod===1?4:9,minS=lod?1:2;
   if(lod){let est=0;for(const lb of lobes)est+=Math.max(minS,Math.round(n*lb.w*lb.r*lb.r/wsum/per))*per;size*=Math.min(2.6,Math.sqrt(n0/est))*.9;}
   const real=ALIGNED[lk],ideal=IDEAL[lk];if(ideal){const q=size*1.25/ideal;if(q>2.7)lk+='#2';else if(q>1.25)lk+='#1';}
   for(const lb of lobes){
-   const share=n*lb.w*lb.r*lb.r/wsum,sprigs=Math.max(minS,Math.round(share/per));
+   const gira=Rl()*TAU,share=n*lb.w*lb.r*lb.r/wsum,sprigs=Math.max(minS,Math.round(share/per));
    // galho principal do lóbulo (do centro da massa até o centro do lóbulo)
    const c0=[cx,cy,cz],c1=[cx+lb.x*rx,cy+lb.y*ry,cz+lb.z*rz];
    if(lb.x||lb.y||lb.z)twig(c0,c1,size*.14);
    for(let sp=0;sp<sprigs;sp++){
-    let vx=Rl()-.5,vy=Rl()-.5,vz=Rl()-.5;const l=Math.hypot(vx,vy,vz)||1;vx/=l;vy/=l;vz/=l;if(vy<0)vy*=opt.flat?.3:.8;
+    // direções espalhadas por igual em volta do lóbulo: contorno redondo, sem falha nem tufo solto
+    const fy=1-2*(sp+.5)/sprigs,fr=Math.sqrt(Math.max(0,1-fy*fy)),fa=sp*2.399963+gira;let vx=Math.cos(fa)*fr+(Rl()-.5)*.24,vy=fy+(Rl()-.5)*.24,vz=Math.sin(fa)*fr+(Rl()-.5)*.24;const l=Math.hypot(vx,vy,vz)||1;vx/=l;vy/=l;vz/=l;if(vy<0)vy*=opt.flat?.3:.8;
     const sh=(opt.inner||.5)+(1-(opt.inner||.5))*Math.pow(Rl(),.45);
     const e=[c1[0]+vx*lb.r*rx*sh,c1[1]+vy*lb.r*ry*sh,c1[2]+vz*lb.r*rz*sh],s0=[c1[0]+vx*lb.r*rx*sh*.3,c1[1]+vy*lb.r*ry*sh*.3,c1[2]+vz*lb.r*rz*sh*.3];
     twig(s0,e,size*.05);
@@ -196,11 +199,13 @@ function limbs(B,base,tips,rad0,sub,sd){
   for(let k=0;k<sub;k++){const sb=[en[0]+(R()-.5)*1.4,en[1]+R()*.9,en[2]+(R()-.5)*1.4];B.tube([en,[(en[0]+sb[0])/2,(en[1]+sb[1])/2+.15,(en[2]+sb[2])/2],sb],[rad0*.2,rad0*.13,rad0*.06],0,R()*6,6);}}
 }
 
+// site v125: pontas dos galhos em coroa equilibrada: ângulos iguais, raio e altura quase iguais, alternando alto e baixo
+function coroa(R,n,r,y,alt,cx,o){const g0=R()*TAU,L=[];for(let q=0;q<n;q++){const a=g0+q/n*TAU+(R()-.5)*.12,rr=r*(q%2?.93:1.03)*(.97+R()*.06);L.push(Object.assign({end:[(cx||0)+Math.cos(a)*rr,y+(q%2?alt:-alt)+(R()-.5)*alt*.3,Math.sin(a)*rr]},o));}return L;}
 const TYPES={
  /* árvore dourada (tipo ginkgo): tronco claro e esguio, copa alta de folhas em leque */
- dourada(h,R){const s=h/8,B=Builder('birch',R),lean=(R()-.5)*.5;
+ dourada(h,R){const s=h/8,B=Builder('birch',R),lean=(R()-.5)*.24;
   B.tube([[0,-.2,0],[lean*.3*s,1.8*s,.05*s],[lean*.7*s,3.6*s,-.08*s],[lean*s,5.2*s,0]],[.34*s,.26*s,.2*s,.13*s],.7,R()*6,10);
-  const n=6+Math.floor(R()*4),tips=[];for(let q=0;q<n;q++){const a=q/n*TAU+R()*.6,r=(1.1+R()*1.0)*s;tips.push({end:[lean*s+Math.cos(a)*r,(4.2+R()*2.6)*s,Math.sin(a)*r],up:.5*s,r:.8});}
+  const tips=coroa(R,5,1.6*s,4.7*s,.25*s,lean*s,{up:.5*s,r:.8}).concat(coroa(R,4,1.1*s,6.2*s,.2*s,lean*s,{up:.4*s,r:.7}));
   tips.push({end:[lean*s,7.6*s,0],up:.2*s,r:.7});
   limbs(B,()=>[lean*.6*s,(2.4+R()*2.2)*s,0],tips,.14*s,2);
   const g=R()<.5,pal=g?[[1,.8,.12],[1,.68,.06],[1,.92,.34],[.95,.56,.04]]:[[1,.86,.2],[.98,.74,.1],[1,.95,.45],[.9,.62,.06]];
@@ -210,7 +215,7 @@ const TYPES={
  /* árvore de flores roxas (glicínia / jacarandá): copa larga de pétalas + cachos pendentes */
  roxa(h,R){const s=h/6,B=Builder('cherry',R);
   B.tube([[0,-.2,0],[.1*s,1.1*s,.05*s],[.35*s,2.2*s,-.06*s],[.2*s,3.0*s,.04*s]],[.42*s,.3*s,.23*s,.17*s],1,R()*6,10);
-  const n=5+Math.floor(R()*3),tips=[];for(let q=0;q<n;q++){const a=q/n*TAU+R()*.5,r=(1.4+R()*.8)*s;tips.push({end:[Math.cos(a)*r,(3.4+R()*.9)*s,Math.sin(a)*r],up:-.1*s});}
+  const tips=coroa(R,6,1.75*s,3.8*s,.2*s,.1*s,{up:-.1*s});
   limbs(B,()=>[.2*s,(2.2+R()*.5)*s,0],tips,.15*s,2);
   const hue=R(),pal=hue<.5?[[.82,.6,1],[.7,.48,.96],[.95,.78,1],[.6,.38,.9]]:[[.9,.55,.95],[.78,.45,.92],[1,.75,.98],[.66,.35,.86]];
   for(const t of tips){const [x,y,z]=t.end;B.clump('petal',x,y,z,1.3*s,1.0*s,1.3*s,Math.round(520*s*s),.26*(.8+.2*s),pal);}
@@ -233,10 +238,10 @@ const TYPES={
    for(let k=0;k<5;k++){const t=.45+k*.12,px=bx+lx*t*t,py=hh*t,pz=bz+lz*t*t;B.clump('lance',px,py,pz,.9*s,.55*s,.9*s,Math.round(90*s),.3,pal,{lobes:3,flat:true});}}
   return B.finish();},
  /* frondosa: árvore grande e velha, tronco grosso inclinado e copa larga em camadas */
- frondosa(h,R){const s=h/11,B=Builder('oak',R),lean=(R()-.5)*1.2;
+ frondosa(h,R){const s=h/11,B=Builder('oak',R),lean=(R()-.5)*.4;
   B.tube([[0,-.4,0],[lean*.3*s,1.6*s,.1*s],[lean*.8*s,3.4*s,-.1*s],[lean*1.2*s,4.6*s,0]],[.95*s,.7*s,.55*s,.42*s],1.3,R()*6,14);
   for(let q=0;q<7;q++){const a=q/7*TAU+R()*.4,dx=Math.cos(a),dz=Math.sin(a);B.tube([[dx*.4*s,.6*s,dz*.4*s],[dx*1.4*s,.12*s,dz*1.4*s],[dx*2.6*s,-.25*s,dz*2.6*s]],[.38*s,.22*s,.07*s],0,R()*6,7);}
-  const n=7+Math.floor(R()*4),tips=[];for(let q=0;q<n;q++){const a=q/n*TAU+R()*.5,r=(2.8+R()*1.6)*s;tips.push({end:[lean*s+Math.cos(a)*r,(5.6+R()*2.2)*s,Math.sin(a)*r],up:.7*s,r:1.1});}
+  const tips=coroa(R,8,3.15*s,6.6*s,.35*s,lean*1.2*s,{up:.7*s,r:1.1});
   tips.push({end:[lean*1.2*s,8.6*s,0],up:.3*s,r:1});
   limbs(B,()=>[lean*s,(3.6+R()*.8)*s,0],tips,.42*s,3);
   const pal=R()<.5?[[.16,.5,.16],[.24,.62,.18],[.1,.4,.14],[.48,.8,.22]]:[[.22,.56,.14],[.3,.68,.16],[.14,.44,.12],[.58,.84,.24]];
@@ -247,7 +252,7 @@ const TYPES={
  // Oliveira: tronco curto, retorcido e grosso; copa larga e baixa de folhas estreitas verde-prateadas.
  oliveira(h,R){const s=h/5,B=Builder('oak',R),lean=(R()-.5)*.7;
   B.tube([[0,-.25,0],[.16*s+lean*.15*s,.7*s,.1*s],[-.12*s+lean*.35*s,1.35*s,-.12*s],[.1*s+lean*.5*s,1.95*s,.04*s]],[.3*s,.23*s,.2*s,.16*s],.7,R()*6,16);
-  const tips=[];for(let q=0;q<6;q++){const a=q/6*TAU+R()*.5,r=(1.15+R()*.55)*s;tips.push({end:[Math.cos(a)*r+lean*.45*s,(2.55+R()*.5)*s,Math.sin(a)*r],up:.12*s,r:.8});}
+  const tips=coroa(R,6,1.42*s,2.8*s,.12*s,lean*.45*s,{up:.12*s,r:.8});
   limbs(B,t=>[lean*.4*s,(1.65+R()*.3)*s,0],tips,.12*s,1);
   const pal=[[.95,.98,.92],[1.05,1.06,1],[.85,.9,.82],[1.12,1.1,1.05]];
   for(const t of tips){const [x,y,z]=t.end;B.clump('olive',x,y+.1*s,z,1.2*s,.75*s,1.2*s,Math.round(560*s*s),.24*(.8+.2*s),pal);}
@@ -255,29 +260,29 @@ const TYPES={
   return B.finish();},
  redonda(h,R){const s=h/5,B=Builder('oak',R);
   B.tube([[0,-.2,0],[.05*s,1.0*s,0],[(R()-.5)*.3*s,2.0*s,0]],[.26*s,.2*s,.15*s],.8,R()*6,9);
-  const tips=[];for(let q=0;q<5;q++){const a=q/5*TAU+R()*.5,r=(.7+R()*.4)*s;tips.push({end:[Math.cos(a)*r,(2.6+R()*.6)*s,Math.sin(a)*r],up:.2*s,r:.7});}
+  const tips=coroa(R,6,.9*s,2.9*s,.15*s,0,{up:.2*s,r:.7});
   limbs(B,()=>[0,1.8*s,0],tips,.12*s,1);
   const pal=R()<.5?[[.3,.76,.18],[.4,.85,.22],[.22,.64,.14],[.62,.92,.3]]:[[.46,.8,.14],[.56,.88,.18],[.36,.7,.12],[.76,.95,.3]];
-  B.clump('round',0,3.0*s,0,1.5*s,1.3*s,1.5*s,Math.round(900*s*s),.26*(.8+.2*s),pal);
+  B.clump('round',0,3.1*s,0,1.45*s,1.4*s,1.45*s,Math.round(900*s*s),.24*(.8+.2*s),pal,{bola:1,lobes:7});
   return B.finish();},
  cerejeira(h,R){const s=h/5,B=Builder('cherry',R);
   B.tube([[0,-.2,0],[.05*s,.9*s,.05*s],[.25*s,1.8*s,-.04*s],[.16*s,2.7*s,.03*s]],[.38*s,.27*s,.21*s,.16*s],.9,R()*6);
   for(let q=0;q<5;q++){const a=q/5*TAU+R()*.5,dx=Math.cos(a),dz=Math.sin(a);B.tube([[dx*.2*s,.35*s,dz*.2*s],[dx*.7*s,.08*s,dz*.7*s],[dx*1.3*s,-.12*s,dz*1.3*s]],[.17*s,.1*s,.04*s],0,R()*6,7);}
-  const tips=[[1.1,3.2,.5],[-1.05,3.1,-.4],[.35,4.1,.1],[.1,3.2,-1.1],[-.25,3.4,1.1]].map(([x,y,z])=>({end:[x*s,y*s,z*s],up:-.15*s}));
+  const tips=coroa(R,5,1.15*s,3.2*s,.08*s,.16*s,{up:-.15*s});tips.push({end:[.16*s,4.1*s,0],up:-.15*s});
   limbs(B,()=>[.18*s,(1.9+R()*.5)*s,.02*s],tips,.14*s,2);
   const pal=[[1,.95,.97],[1,.85,.92],[.98,.72,.84],[.96,.62,.78]];
-  for(const [x,y,z,r] of [[.3,3.4,0,1.35],[1.15,3.1,.45,1.05],[-1.05,3.0,-.35,1.1],[.2,4.1,.1,.95],[.1,3.2,-1.05,.9],[-.2,3.4,1.05,.9]])B.clump('blossom',x*s,y*s,z*s,r*s,r*s*.82,r*s,Math.round(500*r*r*Math.min(1.2,s)),.3*(.8+.2*s),pal);
-  B.clump('blossom',.3*s,3.3*s,0,1.7*s,1.4*s,1.7*s,Math.round(500*s*Math.min(1.3,s)),.3*(.8+.2*s),pal,{inner:0});
-  for(let q=0;q<5;q++){const a=q/5*TAU+.4,r=1.25*s;B.clump('blossom',Math.cos(a)*r,2.55*s+R()*.3*s,Math.sin(a)*r,.95*s,.8*s,.95*s,Math.round(300*s),.3*(.8+.2*s),pal);}
+  for(const [x,y,z,r] of [[.16,3.4,0,1.35],[.16,4.1,0,1]].concat(tips.slice(0,5).map(t=>[t.end[0]/s,t.end[1]/s,t.end[2]/s,1])))B.clump('blossom',x*s,y*s,z*s,r*s,r*s*.82,r*s,Math.round(500*r*r*Math.min(1.2,s)),.3*(.8+.2*s),pal);
+  B.clump('blossom',.16*s,3.3*s,0,1.7*s,1.4*s,1.7*s,Math.round(500*s*Math.min(1.3,s)),.3*(.8+.2*s),pal,{inner:0});
+  for(let q=0;q<5;q++){const a=q/5*TAU+.4,r=1.25*s;B.clump('blossom',.16*s+Math.cos(a)*r,2.65*s,Math.sin(a)*r,.95*s,.8*s,.95*s,Math.round(300*s),.3*(.8+.2*s),pal);}
   return B.finish();},
  carvalho(h,R){const s=h/8,B=Builder('oak',R);
   B.tube([[0,-.3,0],[.12*s,1.3*s,.06*s],[-.05*s,2.6*s,-.1*s],[.04*s,3.4*s,0]],[.62*s,.46*s,.38*s,.3*s],1.1,R()*6,12);
   for(let q=0;q<6;q++){const a=q/6*TAU+R()*.4,dx=Math.cos(a),dz=Math.sin(a);B.tube([[dx*.3*s,.5*s,dz*.3*s],[dx*1.0*s,.1*s,dz*1.0*s],[dx*1.8*s,-.2*s,dz*1.8*s]],[.26*s,.16*s,.06*s],0,R()*6,7);}
-  const tips=[];for(let q=0;q<6;q++){const a=q/6*TAU+R()*.5,r=(2.1+R()*.8)*s;tips.push({end:[Math.cos(a)*r,(4.4+R()*1.3)*s,Math.sin(a)*r],up:.4*s});}tips.push({end:[.3*s,6.2*s,0],up:.2*s,r:.9});
+  const tips=coroa(R,6,2.45*s,4.95*s,.28*s,0,{up:.4*s});tips.push({end:[0,6.35*s,0],up:.2*s,r:.9});
   limbs(B,t=>[0,(2.9+R()*.5)*s,0],tips,.3*s,2);
   const pal=[[.45,.85,.35],[.5,.9,.4],[.38,.78,.3],[.62,.92,.4]];
   for(const t of tips){const [x,y,z]=t.end;B.clump('oakleaf',x,y+.2*s,z,1.9*s,1.45*s,1.9*s,Math.round(520*s*s),.36*(.8+.2*s),pal);}
-  for(let q=0;q<6;q++){const a=q/6*TAU+.3,r=1.7*s;B.clump('oakleaf',Math.cos(a)*r,3.7*s+R()*.4*s,Math.sin(a)*r,1.5*s,1.3*s,1.5*s,Math.round(380*s*s),.36*(.8+.2*s),pal);}
+  for(let q=0;q<6;q++){const a=q/6*TAU+.3,r=1.7*s;B.clump('oakleaf',Math.cos(a)*r,3.9*s,Math.sin(a)*r,1.5*s,1.3*s,1.5*s,Math.round(380*s*s),.36*(.8+.2*s),pal);}
   B.clump('oakleaf',0,5.4*s,0,2.8*s,2*s,2.8*s,Math.round(800*s*s),.36*(.8+.2*s),pal);
   return B.finish();},
  pinheiro(h,R){const B=Builder('pine',R),s=h/10;
@@ -293,16 +298,16 @@ const TYPES={
   for(let k=0;k<8;k++)B.card('needle',0,h*(.95+k*.012),0,.6,[0,1,0],pal[0],{u:[Math.cos(k),0,Math.sin(k)],v:[0,1,0],asp:1});
   return B.finish();},
  betula(h,R){const s=h/7,B=Builder('birch',R);
-  B.tube([[0,-.15,0],[.3*s,1.6*s,.1*s],[-.1*s,3.4*s,-.1*s],[.25*s,5.2*s,.05*s]],[.2*s,.16*s,.12*s,.07*s],.5,R()*6,9);
-  const tips=[[1.3,5.2,.5],[-1.2,5.6,-.6],[.6,6.6,.3],[-.3,6.9,-.4],[1.0,4.3,-1.0],[-1.0,4.1,.9]].map(([x,y,z])=>({end:[x*s,y*s,z*s],up:.2*s,r:.8}));
-  limbs(B,()=>[.15*s,(3.4+R()*1.6)*s,0],tips,.1*s,3);
+  B.tube([[0,-.15,0],[.14*s,1.6*s,.05*s],[-.05*s,3.4*s,-.05*s],[.05*s,5.4*s,.02*s]],[.2*s,.16*s,.12*s,.07*s],.5,R()*6,9);
+  const tips=coroa(R,5,1.25*s,4.7*s,.22*s,0,{up:.2*s,r:.8}).concat(coroa(R,3,.62*s,6.2*s,.12*s,0,{up:.2*s,r:.8}));
+  limbs(B,()=>[0,(3.4+R()*1.6)*s,0],tips,.1*s,3);
   const pal=[[.78,.95,.45],[.85,1,.5],[.7,.9,.4],[.95,.9,.4]];
   for(const t of tips){const [x,y,z]=t.end;B.clump('small',x,y+.2*s,z,1.3*s,1.0*s,1.3*s,Math.round(330*s*s),.26*(.8+.2*s),pal);}
-  B.clump('small',.2*s,6.4*s,0,1.5*s,1.2*s,1.5*s,Math.round(380*s*s),.26*(.8+.2*s),pal);
+  B.clump('small',0,6.5*s,0,1.5*s,1.2*s,1.5*s,Math.round(380*s*s),.26*(.8+.2*s),pal);
   return B.finish();},
  salgueiro(h,R){const s=h/7,B=Builder('willow',R);
   B.tube([[0,-.3,0],[.3*s,1.2*s,.1*s],[.1*s,2.4*s,-.2*s],[-.3*s,3.2*s,0]],[.6*s,.45*s,.36*s,.28*s],1.1,R()*6,12);
-  const tips=[];for(let q=0;q<6;q++){const a=q/6*TAU+R()*.5,r=(1.8+R()*.8)*s;tips.push({end:[Math.cos(a)*r,(4.6+R()*.8)*s,Math.sin(a)*r],up:.8*s});}
+  const tips=coroa(R,6,2.2*s,5.0*s,.2*s,0,{up:.8*s});
   limbs(B,()=>[0,(2.9+R()*.4)*s,0],tips,.26*s,1);
   const pal=[[.62,.88,.4],[.7,.92,.45],[.55,.82,.38]];
   B.clump('lance',0,5*s,0,3.2*s,1.6*s,3.2*s,Math.round(1500*s*s),.3,pal,{flat:true,inner:.2});
@@ -312,11 +317,11 @@ const TYPES={
   return B.finish();},
  bordo(h,R){const s=h/6.5,B=Builder('maple',R);
   B.tube([[0,-.25,0],[.1*s,1.1*s,.05*s],[-.05*s,2.2*s,-.08*s],[.05*s,2.9*s,0]],[.5*s,.38*s,.3*s,.24*s],1,R()*6,11);
-  const tips=[];for(let q=0;q<6;q++){const a=q/6*TAU+R()*.5,r=(1.6+R()*.7)*s;tips.push({end:[Math.cos(a)*r,(3.9+R()*1.1)*s,Math.sin(a)*r],up:.4*s});}tips.push({end:[0,5.4*s,0],up:.2*s,r:.9});
+  const tips=coroa(R,6,1.7*s,4.25*s,.2*s,0,{up:.4*s});tips.push({end:[0,5.4*s,0],up:.2*s,r:.9});
   limbs(B,()=>[0,(2.4+R()*.4)*s,0],tips,.24*s,2);
   const pal=[[1,.55,.2],[.95,.35,.18],[1,.75,.28],[.85,.28,.15]];
   for(const t of tips){const [x,y,z]=t.end;B.clump('maple',x,y+.2*s,z,1.7*s,1.3*s,1.7*s,Math.round(430*s*s),.4*(.8+.2*s),pal);}
-  B.clump('maple',0,4.7*s,0,2.3*s,1.7*s,2.3*s,Math.round(650*s*s),.4*(.8+.2*s),pal);
+  B.clump('maple',0,4.75*s,0,2.25*s,1.95*s,2.25*s,Math.round(650*s*s),.4*(.8+.2*s),pal);
   return B.finish();},
  /* outono: tronco claro e curvo que se abre em braços longos; copa em guarda-sol, oca por baixo, com as pontas
     caindo; brotos de folha no tronco. As folhas que caem e o tapete no chão ficam em arvore-outono.js */
@@ -354,7 +359,7 @@ const TYPES={
   return B.finish();},
  acacia(h,R){const s=h/7,B=Builder('acacia',R);
   B.tube([[0,-.2,0],[.3*s,1.6*s,.1*s],[.7*s,3.2*s,-.1*s],[.5*s,4.4*s,0]],[.4*s,.27*s,.2*s,.16*s],.9,R()*6,10);
-  const tips=[];for(let q=0;q<4;q++){const a=q/4*TAU+R()*.6,r=(2.4+R()*1.3)*s;tips.push({end:[.5*s+Math.cos(a)*r,(5.2+R()*.8)*s,Math.sin(a)*r],up:.5*s});}
+  const tips=coroa(R,5,2.9*s,5.5*s,.15*s,.5*s,{up:.5*s});
   limbs(B,()=>[.5*s,(4.2+R()*.3)*s,0],tips,.17*s,2);
   const pal=[[.62,.82,.32],[.7,.88,.38],[.55,.76,.3]];
   for(const t of tips){const [x,y,z]=t.end;B.clump('acacia',x,y+.1*s,z,2.8*s,.8*s,2.8*s,Math.round(760*s*s),.42,pal,{flat:true,inner:.1});}

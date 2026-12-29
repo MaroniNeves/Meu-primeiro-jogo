@@ -27,7 +27,7 @@ vec3 animePaintLawn(vec2 w){
  return c;
 }
 // Sombras de nuvem azuladas, grandes e de borda definida.
-float animeCloudShade(vec2 w){return smoothstep(.553,.567,animeFbm(w*.011+vec2(20.,9.)));}
+float animeCloudShade(vec2 w){return smoothstep(.535,.60,animeFbm(w*.011+vec2(20.,9.)));}   // site v125: borda macia
 // Pinceladas: riscos alongados e inclinados, claros e escuros.
 float animeStroke(vec2 w){
  vec2 s=mat2(.94,-.34,.34,.94)*w;
@@ -63,7 +63,7 @@ function patchGrass(material){
     // Grama pintada: cada tufo pega o tom da mancha de chão onde nasce;
     // base igual ao solo, pontas mais claras e amareladas.
     vec3 lawn=animePaintLawn(vAnimeRoot);
-    lawn=mix(lawn,mix(lawn,animeLin(vec3(.18,.42,.47)),.36),animeCloudShade(vAnimeRoot));
+    lawn=mix(lawn,mix(lawn,animeLin(vec3(.17,.43,.33)),.30),animeCloudShade(vAnimeRoot));
     float h=smoothstep(.05,.90,vAnimeTip);
     vec3 grass=mix(lawn*vec3(.50,.66,.60),lawn*1.50+animeLin(vec3(.30,.33,.04)),h);
     diffuseColor.rgb=grass*.82;
@@ -77,7 +77,7 @@ function patchGrass(material){
 }
 
 /* ---------- Terra ---------- */
-const LAND_KEY='anime-land-v11';
+const LAND_KEY='anime-land-v12';
 // Relógio das cáusticas no fundo do rio.
 const landTime={value:0},landWet={value:0};
 (function tick(t){landTime.value=t/1000;landWet.value+=((window.arcanoMolhado||0)-landWet.value)*.05;requestAnimationFrame(tick);})(0);
@@ -152,7 +152,21 @@ function patchLand(material){
     dirt*=stroke;
     // Gramado do chão: verde suave e um pouco dessaturado, perto da base dos tufos.
     vec3 lawnA=animeLin(vec3(.42,.60,.31)),lawnB=animeLin(vec3(.52,.68,.36));
+    // site v125: na encosta a pintura vista de cima virava faixas verticais retas e manchas azuladas de borda dura.
+    // Ali o verde muda aos poucos e ganha tufos desenhados na própria parede (planos XY e ZY).
+    float enc=1.-smoothstep(.86,.965,vAnimeUpN);
     vec3 lawn=animePaintLawn(w)*stroke;
+    float sombraN=animeCloudShade(w);
+    if(enc>.001){
+     float am=clamp((animeFbm(w*.035+vec2(3.,7.))-.36)*3.2,0.,1.),yy=vAnimeWorld.y;
+     vec3 suave=mix(animeLin(vec3(.25,.60,.31)),animeLin(vec3(.45,.75,.31)),am);
+     // tufos: pinceladas curtas e tortas, cada uma no seu lugar (sem linhas alinhadas)
+     float pl=smoothstep(.35,.65,animeNoise(w*.35+2.));vec2 pa=mix(vec2(w.x+w.y*.35,yy),vec2(w.y-w.x*.35,yy),step(.5,pl));
+     float tu=(animeNoise(vec2(pa.x*3.1+pa.y*.9,pa.y*2.1-pa.x*.6))+.7*animeNoise(vec2(pa.x*6.3-pa.y*1.7,pa.y*4.1+pa.x*1.3)+7.))/1.7;
+     suave*=.90+.22*smoothstep(.25,.75,tu)+.10*(animeNoise(vec2(w.x+w.y,yy)*.55)-.5);
+     lawn=mix(lawn,suave,enc);
+     sombraN=mix(sombraN,.35*smoothstep(.47,.65,animeFbm(w*.011+vec2(20.,9.))),enc);
+    }
     // Na transição o verde se mistura à terra (tom oliva) antes de sumir.
     vec3 edgeTone=mix(dirtMid,lawnA,.45);
     float g1=smoothstep(.30,.36,green),g2=smoothstep(.52,.58,green);
@@ -161,7 +175,7 @@ function patchLand(material){
     // Partes úmidas/escuras (barro do rio) continuam mais escuras.
     float wet=1.-smoothstep(.05,.16,lum);
     outC*=mix(1.,.80,wet*(1.-green));
-    outC=mix(outC,mix(outC,animeLin(vec3(.18,.42,.47)),.36),animeCloudShade(w));
+    outC=mix(outC,mix(outC,animeLin(vec3(.17,.43,.33)),.30),sombraN);
     // ---------- Margens do rio ----------
     // x = distância até a borda da água (m, negativo = dentro), y = altura acima da água.
     float sd=vAnimeShore.x,hw=vAnimeShore.y;
@@ -212,7 +226,7 @@ function patchLand(material){
      float wob=(animeNoise(vec2(hz*.05,hz2*.05))-.5)*1.6+(animeNoise(vec2(hz*.21,vAnimeWorld.y*.1))-.5)*.35;
      float sy=vAnimeWorld.y*.30+wob,band=floor(sy),layer=sy-band;
      float tone=animeNoise(vec2(band*1.73,band*.61+.5));
-     vec3 rockA=animeLin(vec3(.60,.55,.50)),rockB=animeLin(vec3(.50,.47,.46)),rockC=animeLin(vec3(.76,.70,.60));
+     vec3 rockA=animeLin(vec3(.61,.56,.48)),rockB=animeLin(vec3(.52,.485,.42)),rockC=animeLin(vec3(.76,.70,.60));
      vec3 cliffC=mix(rockB,rockA,smoothstep(.25,.6,tone));
      cliffC=mix(cliffC,rockC,smoothstep(.7,.9,tone)*.8);
      cliffC*=.70+.42*smoothstep(.0,.22,layer)-.16*smoothstep(.82,1.,layer);
@@ -225,6 +239,8 @@ function patchLand(material){
      cliffC=mix(cliffC,animeLin(vec3(.45,.58,.30)),smoothstep(.55,.85,animeNoise(w*.35+band))*smoothstep(.9,.99,layer)*.6);
      outC=mix(outC,cliffC,cliff);
     }
+    // barranco de terra na sombra: tom quente (o azul do céu deixava lilás)
+    outC*=mix(vec3(1.),vec3(1.05,1.03,.84),(1.-green)*(1.-smoothstep(.80,.97,vAnimeUpN)));
     // chão molhado pela chuva (sobe aos poucos e seca depois): terra bem mais escura, grama um pouco
     outC*=mix(1.,mix(.66,.86,green),uAnimeWet*(1.-cliff*.3));
     diffuseColor.rgb=outC*.78;
