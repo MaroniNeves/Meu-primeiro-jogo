@@ -2,9 +2,9 @@
    - Exterior: pedra cinza-quente, base escura, cantarias de arenito, ardósia e
      cobre; torres de canto com ameias, campanário com o núcleo de energia,
      pórtico com colunas. Tudo apoiado no mesmo pedestal.
-   - Interior: paredes INTEIRAS do piso ao teto, portas entre as salas, escada
-     em ESPIRAL numa torre redonda ligando os 4 andares, ~20 cômodos com móveis
-     e um trono imponente (degraus, baldaquino, braseiros, estandartes).
+   - Interior: paredes INTEIRAS do piso ao teto, portas entre as salas, recepção no
+     térreo, elevador mágico (castelo-elevador.js) ligando os 4 andares e a Sala da Dama
+     no topo, ~20 cômodos com móveis.
    - Ao entrar: só o andar atual aparece, sem telhado, e as paredes externas do
      lado da câmera somem (com margem, sem "piscar"). Nome do cômodo no topo.
    - Chafariz da praça funcionando (jatos, cascatas, água animada). */
@@ -619,7 +619,8 @@ function updateLife(now){
 
 // ---------- Planta do prédio ----------
 const BX=16,BZ0=-16,BZ1=8,FH=6.5,NF=4,TOP=FH*NF;   // 32 × 24 m, 4 andares, 26 m
-const ST={x:11,z:2,r:3.1,door:Math.PI};          // torre da escada em espiral
+const EL={x:0,z:-11.6,r:2.1};                    // vão do elevador mágico (castelo-elevador.js)
+const NT=NF+1,DM=8;                              // + a Sala da Dama no topo, com 16 m de largura
 const Fy=k=>k*FH;
 
 const PI=Math.PI;
@@ -716,13 +717,13 @@ function build(api,site){
   box(shell.west,1.3,.45,BZ1-BZ0,GO.friso,-BX,y0+.22,(BZ0+BZ1)/2);box(shell.east,1.3,.45,BZ1-BZ0,GO.friso,BX,y0+.22,(BZ0+BZ1)/2);
   // --- piso deste andar (com o vão da escada) ---
   {const s=new T.Shape();s.moveTo(-BX+.5,BZ0+.5);s.lineTo(BX-.5,BZ0+.5);s.lineTo(BX-.5,BZ1-.5);s.lineTo(-BX+.5,BZ1-.5);s.lineTo(-BX+.5,BZ0+.5);
-   if(k>0){const hole=new T.Path();hole.absarc(ST.x,ST.z,ST.r+.05,0,Math.PI*2,true);s.holes.push(hole);}
+   if(k>0){const hole=new T.Path();hole.absarc(EL.x,EL.z,EL.r+.02,0,Math.PI*2,true);s.holes.push(hole);}
    const geo=new T.ExtrudeGeometry(s,{depth:.4,bevelEnabled:false});geo.rotateX(Math.PI/2);
    const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
    const fl=new T.Mesh(geo,M.floor);fl.position.y=y0+.4;fl.receiveShadow=true;inn.add(fl);}
   // Teto do andar: só na primeira pessoa (na terceira, a câmera de cima enxerga o cômodo aberto).
   {const s=new T.Shape();s.moveTo(-BX+.5,BZ0+.5);s.lineTo(BX-.5,BZ0+.5);s.lineTo(BX-.5,BZ1-.5);s.lineTo(-BX+.5,BZ1-.5);s.lineTo(-BX+.5,BZ0+.5);
-   if(k<NF-1){const hole=new T.Path();hole.absarc(ST.x,ST.z,ST.r+.05,0,Math.PI*2,true);s.holes.push(hole);}
+   {const hole=new T.Path();hole.absarc(EL.x,EL.z,EL.r+.02,0,Math.PI*2,true);s.holes.push(hole);}
    const geo=new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false});geo.rotateX(Math.PI/2);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
    const ce=new T.Mesh(geo,M.inner);ce.position.y=y1+.05;ce.visible=false;root.add(ce);ceilings.push(ce);}
   // --- paredes internas INTEIRAS (até o teto), com portas ---
@@ -741,14 +742,6 @@ function build(api,site){
   wallX(6,BZ0+.5,BZ1-.5,k===0?[[-12,-8.5],[0,3.5]]:[[-11,-9],[1.2,3.2]]);
   wallZ(-4,-BX+.5,-6,[[-12,-10]]);wallZ(-4,6,BX-.5,[[8,10]]);
   if(k>0)wallZ(-4,-6,6,[[-1,1]]);
-  // --- torre da escada em espiral (porta voltada para a sala) ---
-  {const seg=20;for(let i=0;i<seg;i++){const a=(i+.5)/seg*Math.PI*2;if(ang(a,ST.door)<.42)continue;
-    const x=ST.x+Math.cos(a)*ST.r,z=ST.z+Math.sin(a)*ST.r,len=2*Math.PI*ST.r/seg*1.08;
-    box(tmp,len,H,.4,M.inner,x,y0+H/2,z,-a+Math.PI/2,3);
-    if(O){const w=W(x,z);O.addBox({x:w.x,z:w.z,hw:len/2,hd:.2,rot:-a+Math.PI/2,ymin:site.y+y0-.6,ymax:site.y+y1-.6});}}
-   cyl(tmp,.5,.5,H,M.trim,ST.x,y0,ST.z,10);
-   if(k<NF-1){const n=18;for(let i=0;i<n;i++){const t=(i+.5)/n,a=ST.door+t*Math.PI*2,y=y0+t*FH;
-     box(tmp,ST.r-.6,.3,1.05,window.arcanoObjetos?window.arcanoObjetos.mat('nogueira'):M.wood,ST.x+Math.cos(a)*(.5+(ST.r-.6)/2),y+.25,ST.z+Math.sin(a)*(.5+(ST.r-.6)/2),-a,2);}}}
   // faces de parede de cada sala (para o lambri e a cornija): tiram-se portas e os encontros com as outras paredes
   const paredes=[],corta=(sp,c0,c1)=>{const out=[];for(const [a,b] of sp){if(c1<=a||c0>=b){out.push([a,b]);continue;}if(c0>a)out.push([a,c0]);if(c1<b)out.push([c1,b]);}return out;};
   const faces=(eixo,c,n,a0,a1,doors,cuts)=>{let sp=[[a0,a1]];for(const [a,b] of doors.concat(cuts||[]))sp=corta(sp,a,b);for(const [x0,x1] of sp)if(x1-x0>.2)paredes.push({eixo,c,n,a0:x0,a1:x1});};
@@ -761,14 +754,28 @@ function build(api,site){
   // lustres: grupo à parte que só aparece em 1ª pessoa, como o teto (na câmera de cima eles tapavam a sala)
   const lus=new T.Group();lus.visible=false;root.add(lus);lustres.push(lus);const tetoG=new T.Group(),FLt=[];
   const FL=[],BN=[],SALAS=window.arcanoCasteloSalas;
-  if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan,
+  if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan,EL,DM,
    obs:(lx,lz,hw,hd,rot)=>obsBox(lx,lz,hw,hd,k,rot),armadura:(x,z,rot,v,estatua)=>armadura(inn,x,z,rot,v,estatua,k,y0)});
   mergeInto(tmp,inn,'Interior do castelo · andar '+k,WUV);
   addLife(inn,k,y0,H,FL);
   mergeInto(tetoG,lus,'Lustres do castelo · andar '+k);chamas(lus,FLt,k,true);
   {const CLm=window.arcanoCloth;if(CLm)for(const b of BN){const m=CLm.banner(b[0],b[1],{kind:b[2],indoor:true});m.position.set(b[3],b[4],b[5]);inn.add(m);}}
  }
- if(O){const w=W(ST.x,ST.z);O.addCircle(w.x,w.z,.55);}
+
+ // ===== Sala da Dama (topo, dentro do telhado alto): paredes próprias, só aparecem com você lá em cima =====
+ {const k=NF,y0=Fy(k),H=FH,sh={front:new T.Group(),back:new T.Group(),west:new T.Group(),east:new T.Group()};for(const g of Object.values(sh)){g.visible=false;root.add(g);}shells.push(sh);
+  const inn=new T.Group();inn.visible=false;root.add(inn);interiors.push(inn);const nada=new T.Group();root.add(nada);ceilings.push(nada);
+  const tmp=new T.Group(),lus=new T.Group();lus.visible=false;root.add(lus);lustres.push(lus);const tetoG=new T.Group(),FLt=[],FL=[],BN=[],zc=(BZ0+BZ1)/2,P=new T.Group();
+  {const s=new T.Shape();s.moveTo(-BX+.5,BZ0+.5);s.lineTo(BX-.5,BZ0+.5);s.lineTo(BX-.5,BZ1-.5);s.lineTo(-BX+.5,BZ1-.5);s.closePath();const h=new T.Path();h.absarc(EL.x,EL.z,EL.r+.02,0,PI*2,true);s.holes.push(h);
+   const geo=new T.ExtrudeGeometry(s,{depth:.4,bevelEnabled:false});geo.rotateX(PI/2);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);const fl=new T.Mesh(geo,M.floor);fl.position.y=y0+.4;fl.receiveShadow=true;inn.add(fl);}
+  const pd=M.inner.clone();pd.color.set('#b3a2cf');WUV.set(pd,4);const mk=(g,w,d,x,z,n)=>{const t=new T.Group();box(t,w,H,d,pd,x,y0+H/2,z);mergeInto(t,g,'Sala da Dama · '+n,WUV);};
+  mk(sh.west,.5,BZ1-BZ0,-DM-.25,zc,'oeste');mk(sh.east,.5,BZ1-BZ0,DM+.25,zc,'leste');mk(sh.back,2*DM+1,.5,0,BZ0+.25,'fundo');mk(sh.front,2*DM+1,.5,0,BZ1-.25,'frente');
+  obsBox(-DM-.25,zc,.25,(BZ1-BZ0)/2,k);obsBox(DM+.25,zc,.25,(BZ1-BZ0)/2,k);obsBox(0,BZ0+.25,DM+.5,.25,k);obsBox(0,BZ1-.25,DM+.5,.25,k);
+  const paredes=[{eixo:'x',c:-DM,n:1,a0:BZ0+.5,a1:BZ1-.5},{eixo:'x',c:DM,n:-1,a0:BZ0+.5,a1:BZ1-.5},{eixo:'z',c:BZ0+.5,n:1,a0:-DM,a1:DM},{eixo:'z',c:BZ1-.5,n:-1,a0:-DM,a1:DM}],SALAS=window.arcanoCasteloSalas;
+  if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan:{frente:[],fundo:[],oeste:[],leste:[]},EL,DM,
+   obs:(lx,lz,hw,hd,rot)=>obsBox(lx,lz,hw,hd,k,rot),armadura:(x,z,rot,v,e)=>armadura(inn,x,z,rot,v,e,k,y0)});
+  mergeInto(tmp,inn,'Interior do castelo · Sala da Dama',WUV);chamas(inn,FL,k);mergeInto(tetoG,lus,'Teto da Sala da Dama');chamas(lus,FLt,k,true);
+  {const CLm=window.arcanoCloth;if(CLm)for(const b of BN){const m=CLm.banner(b[0],b[1],{kind:b[2],indoor:true});m.position.set(b[3],b[4],b[5]);inn.add(m);}}}
 
  // ===== Núcleo de energia no sino =====
  const coreLocal=new T.Vector3(0,62,BZB);
@@ -778,17 +785,16 @@ function build(api,site){
  // Duas luzes internas que acompanham o seu andar (quantidade fixa: sem recompilar shaders).
  const lamps=[new T.PointLight('#ffcf8a',0,22,1.5),new T.PointLight('#ffcf8a',0,22,1.5)];lamps.forEach(l=>root.add(l));
 
- // ===== Pisos (andares + espiral) =====
+ // ===== Pisos (andares + elevador) =====
+ let elev=null;
  const inB=(lx,lz)=>Math.abs(lx)<BX-.45&&lz>BZ0+.45&&lz<BZ1-.45;
  const playerY=()=>{const p=api.getGrassPlayer&&api.getGrassPlayer();return p?p.position.y:site.y;};
  // Pórtico: a laje da entrada é 50 cm acima do chão; o pé sobe nela e entra pela porta (piso do salão = +40 cm).
  if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((x,z)=>{const lx=x-site.x,lz=z-site.z;return Math.abs(lx)<4.9&&lz>BZ1-.3&&lz<BZ1+4?site.y+.5:null;});
  if(window.arcanoGroundOverrides)window.arcanoGroundOverrides.push((x,z)=>{
   const lx=x-site.x,lz=z-site.z;if(!inB(lx,lz))return null;
-  const py=playerY()-site.y-.4,dx=lx-ST.x,dz=lz-ST.z,r=Math.hypot(dx,dz);
-  const cand=[0];
-  if(r>ST.r+.02){for(let k=1;k<NF;k++)cand.push(Fy(k));}
-  else if(r>.5){let t=(Math.atan2(dz,dx)-ST.door)/(Math.PI*2);t-=Math.floor(t);for(let k=0;k<NF-1;k++)cand.push(Fy(k)+t*FH);cand.push(Fy(NF-1));}
+  const py=playerY()-site.y-.4,e=elev&&elev.piso(lx,lz);if(typeof e==='number')return site.y+e+.4;   // viajando no elevador
+  const cand=[0];for(let k=1;k<NF;k++)cand.push(Fy(k));if(Math.abs(lx)<DM+.5)cand.push(Fy(NF));
   let best=0;for(const c of cand)if(c<=py+.9&&c>best)best=c;
   return site.y+best+.4;
  });
@@ -798,20 +804,21 @@ function build(api,site){
  label.style.cssText='position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:45;display:none;font:600 15px Georgia,serif;color:#fff5dc;background:rgba(40,30,20,.78);border:1px solid #d8b45a;border-radius:10px;padding:6px 16px;pointer-events:none';
  document.body.appendChild(label);
  const ROOMS=[
-  {c:['Salão Principal','Salão Principal'],w:['Sala de Estudos','Biblioteca'],e:['Escada em Espiral','Refeitório']},
-  {c:['Galeria','Sala do Conselho'],w:['Escritório','Sala de Mapas'],e:['Escada em Espiral','Arsenal']},
-  {c:['Salão de Música','Capela'],w:['Quarto Real','Quarto de Vestir'],e:['Escada em Espiral','Quarto de Hóspedes']},
-  {c:['Salão de Reuniões','Observatório'],w:['Sala dos Troféus','Tesouro'],e:['Escada em Espiral','Acesso ao Campanário']}];
- const roomName=(lx,lz,k)=>{const R=ROOMS[k],i=lz>-4?0:1;if(Math.abs(lx)<6)return R.c[i];return (lx<0?R.w:R.e)[i];};
- const floorNames=['Térreo','1º andar','2º andar','3º andar'];
+  {c:['Recepção','Elevador Mágico'],w:['Sala de Estudos','Biblioteca'],e:['Sala de Espera','Refeitório']},
+  {c:['Galeria','Elevador Mágico'],w:['Escritório','Sala de Mapas'],e:['Sala do Conselho','Arsenal']},
+  {c:['Salão de Música','Elevador Mágico'],w:['Quarto Real','Quarto de Vestir'],e:['Capela','Quarto de Hóspedes']},
+  {c:['Salão de Reuniões','Elevador Mágico'],w:['Sala dos Troféus','Tesouro'],e:['Observatório','Acesso ao Campanário']}];
+ const roomName=(lx,lz,k)=>{if(k===NF)return 'Sala da Dama';const R=ROOMS[k],i=lz>(!k&&Math.abs(lx)<6?-8:-4)?0:1;if(Math.abs(lx)<6)return R.c[i];return (lx<0?R.w:R.e)[i];};
+ const floorNames=['Térreo','1º andar','2º andar','3º andar','Topo do castelo'];
+ if(window.arcanoElevadorCastelo)elev=window.arcanoElevadorCastelo({root,site,EL,FH,NT,M,jogador:()=>api.getGrassPlayer&&api.getGrassPlayer(),nomes:['Recepção','Galeria','Salão de Música','Salão de Reuniões','Sala da Dama']});
  const tmpV=new T.Vector3();let inside=false,saved=null,curFloor=-2;
  function setFloor(k){
   curFloor=k;
-  for(let i=0;i<NF;i++){interiors[i].visible=k>=0?i===k:i===0; // de fora, o térreo aparece pela porta e pelas janelas
-   for(const g of Object.values(shells[i]))g.visible=k<0||i<=k;}
+  for(let i=0;i<NT;i++){interiors[i].visible=k>=0?i===k:i===0; // de fora, o térreo aparece pela porta e pelas janelas
+   for(const g of Object.values(shells[i]))g.visible=i===NF?k===NF:k<0||i<=k;}
   roof.visible=k<0;lid.visible=k<0;
   for(const o of outerPanes)o.mesh.visible=k<0?o.k>0:o.k!==k; // andares sem interior carregado mostram o vidro iluminado
-  lamps.forEach((l,i)=>{l.intensity=k<0?0:1.1;l.position.set(i?-8:8,Fy(Math.max(k,0))+FH-1.2,-5);});
+  lamps.forEach((l,i)=>{l.intensity=k<0?0:1.1;l.color.set(k===NF?'#f0b8d8':'#ffcf8a');l.position.set(k===NF?(i?-4:4):i?-8:8,Fy(Math.max(k,0))+FH-1.2,-5);});
  }
  setFloor(-1);
  function frame(){
@@ -827,13 +834,14 @@ function build(api,site){
    else{setFloor(-1);label.style.display='none';if(saved&&p){p.camDistance=saved.d;p.camPitch=saved.pt;}saved=null;}
   }
   {const fp=!!(window.arcanoFirstPerson&&window.arcanoFirstPerson.active);for(let i=0;i<ceilings.length;i++){ceilings[i].visible=inside&&fp&&i===curFloor;lustres[i].visible=inside&&fp&&i===curFloor;}}
+  if(elev)elev.quadro(inside,Math.max(0,curFloor),lx,lz,!!(window.arcanoFirstPerson&&window.arcanoFirstPerson.active),performance.now());
   if(inside){
-   const k=Math.max(0,Math.min(NF-1,Math.floor((p.position.y-site.y+.6)/FH)));
+   const k=Math.max(0,Math.min(NT-1,Math.floor((p.position.y-site.y+.6)/FH)));
    if(k!==curFloor)setFloor(k);
    // Paredes externas do andar atual entre a câmera e você somem (margem de 1 m evita piscar).
    const cam=api.getMainCamera&&api.getMainCamera();
    if(cam){const c=tmpV.copy(cam.position).sub(root.position),S=shells[k];
-    const hy=(g,out)=>{if(out>-1)g.visible=false;else if(out<-2.5)g.visible=true;};hy(S.front,c.z-BZ1);hy(S.back,BZ0-c.z);hy(S.west,-BX-c.x);hy(S.east,c.x-BX);}
+    const hy=(g,out)=>{if(out>-1)g.visible=false;else if(out<-2.5)g.visible=true;};hy(S.front,c.z-BZ1);hy(S.back,BZ0-c.z);const lb=k===NF?DM:BX;hy(S.west,-lb-c.x);hy(S.east,c.x-lb);}
    label.textContent=roomName(lx,lz,k)+' · '+floorNames[k];label.style.display='block';
   }
  }
@@ -841,7 +849,7 @@ function build(api,site){
  // marcas para a exportação do Godot (sem efeito no jogo): luz da noite = base + noite×k; chama tremula
  M.glass.userData.noite=[.9,1.6];M.winOut.userData.noite=[.05,2.2];if(M.winTile)M.winTile.userData.noite=[.05,2.2];M.fire.userData.chama=[1.8,.3];
  setInterval(()=>{const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;M.glass.emissiveIntensity=.9+night*1.6;M.winOut.emissiveIntensity=.05+night*2.2;if(M.winTile)M.winTile.emissiveIntensity=.05+night*2.2;M.fire.emissiveIntensity=1.8+Math.sin(performance.now()*.01)*.3;GO.vitral.emissiveIntensity=.22+night*1.5;},120);
- return {root,interiors,shells,ceilings,lustres,outerPanes,roof,lid,core,halo,coreLocal,coreLight,lamps};
+ return {root,elev,interiors,shells,ceilings,lustres,outerPanes,roof,lid,core,halo,coreLocal,coreLight,lamps};
 }
 
 // ---------- Escadaria e chafariz ----------
@@ -1090,7 +1098,7 @@ function install(){
  if(!api||!api.scene||!site||!window.arcanoIslandHeight){setTimeout(install,300);return;}
  const c=build(api,site);buildPlaza(api,site);buildGarden(api,site);
  // grupos por andar expostos para a exportação do Godot (o jogo mostra um andar por vez: setFloor)
- window.arcanoCastle={life:LIFE,anim:{core:c.core,halo:c.halo,coreLocal:c.coreLocal,coreLight:c.coreLight,lamps:c.lamps},site,root:c.root,interiors:c.interiors,shells:c.shells,ceilings:c.ceilings,lustres:c.lustres,outerPanes:c.outerPanes,roof:c.roof,lid:c.lid,stair:ST,floorH:FH,floors:NF,box:{x:BX,z0:BZ0,z1:BZ1}};
+ window.arcanoCastle={life:LIFE,anim:{core:c.core,halo:c.halo,coreLocal:c.coreLocal,coreLight:c.coreLight,lamps:c.lamps},site,root:c.root,interiors:c.interiors,shells:c.shells,ceilings:c.ceilings,lustres:c.lustres,outerPanes:c.outerPanes,roof:c.roof,lid:c.lid,elevador:c.elev,vao:EL,floorH:FH,floors:NT,box:{x:BX,z0:BZ0,z1:BZ1}};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
