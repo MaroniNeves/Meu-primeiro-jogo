@@ -136,7 +136,9 @@ function install(){
   if(!r.done)return;
   const {job}=obra,have=chunks.get(job.key);obra=null;if(have)free(have);chunks.set(job.key,r.value);
  })();
- window.arcanoIslandGrass={group,chunks,lugar:(x,z)=>spot(x,z,true)};
+ // livre: lugar em que pode haver qualquer grama (sem estrada, praça, casa ou castelo) — usado pela grama baixa
+ const livre=(x,z)=>{for(const f of window.arcanoNoGrass)if(!f.vila&&f(x,z))return false;if(onRoad(x,z))return false;const cs=window.arcanoCastleSite;return !(cs&&Math.hypot(x-cs.x,z-cs.z)<cs.radius+2);};
+ window.arcanoIslandGrass={group,chunks,livre,lugar:(x,z)=>spot(x,z,true)};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();

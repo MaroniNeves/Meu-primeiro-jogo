@@ -77,7 +77,7 @@ function patchGrass(material){
 }
 
 /* ---------- Terra ---------- */
-const LAND_KEY='anime-land-v12';
+const LAND_KEY='anime-land-v13';
 // Relógio das cáusticas no fundo do rio.
 const landTime={value:0},landWet={value:0};
 (function tick(t){landTime.value=t/1000;landWet.value+=((window.arcanoMolhado||0)-landWet.value)*.05;requestAnimationFrame(tick);})(0);
@@ -156,6 +156,8 @@ function patchLand(material){
     // Ali o verde muda aos poucos e ganha tufos desenhados na própria parede (planos XY e ZY).
     float enc=1.-smoothstep(.86,.965,vAnimeUpN);
     vec3 lawn=animePaintLawn(w)*stroke;
+    // chão de grama fina visto de longe (perto, as folhas de verdade são de grama-baixa.js)
+    {float gf=animeNoise(w*9.)*.55+animeNoise(w*23.+3.)*.45;lawn*=mix(1.,.80+.40*gf,1.-smoothstep(35.,95.,length(vViewPosition)));}
     float sombraN=animeCloudShade(w);
     if(enc>.001){
      float am=clamp((animeFbm(w*.035+vec2(3.,7.))-.36)*3.2,0.,1.),yy=vAnimeWorld.y;
@@ -219,7 +221,7 @@ function patchLand(material){
      outC+=animeLin(vec3(.55,.6,.62))*wetSand*.05*smoothstep(.55,.8,animeNoise(w*6.+uAnimeTime*.2));
     }
     // ---------- Penhascos: encostas íngremes viram rocha em camadas ----------
-    float cliff=1.-smoothstep(.50,.78,vAnimeUpN+(small-.5)*.12);
+    float cliff=1.-mix(smoothstep(.50,.78,vAnimeUpN+(small-.5)*.12),smoothstep(.40,.58,vAnimeUpN+(small-.5)*.10),smoothstep(.45,.75,vAnimeGreen));   // encosta gramada só vira rocha quando é bem íngreme
     if(cliff>.001){
      // faixas grossas de rocha (estratos), cada uma com tom próprio; ressalto claro no topo e sombra embaixo
      float hz=vAnimeWorld.x*.8+vAnimeWorld.z*.6,hz2=vAnimeWorld.x*.6-vAnimeWorld.z*.8;
