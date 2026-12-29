@@ -25,6 +25,7 @@ function install(){
  // água em (x,z): {level,depth,bed,flow:[fx,fz],lake}
  function water(x,z){
   if(x>B.x0+.5&&x<B.x1-.5&&z>B.z0+.5&&z<B.z1-.5){
+   if(P.fall&&z>P.fall.z-1.6&&z<P.fall.z+2.6)return null;   // site v125: nada pendurado na frente da cachoeira
    const d=P.depthAt(x,z);if(!(d>0))return null;const level=P.levelAt(z),bed=G.heightAt(x,z);if(level-bed<=0)return null;
    const dc=P.center(z+.5)-P.center(z-.5),l=Math.hypot(dc,1),fa=window.arcanoFlowAt&&window.arcanoFlowAt(x,z),sp=fa?Math.hypot(fa[0],fa[1])*1.9:1;return {level,depth:level-bed,bed,flow:[dc/l*sp,1/l*sp],lake:false};}
   const o=OW(x,z);if(!o)return null;

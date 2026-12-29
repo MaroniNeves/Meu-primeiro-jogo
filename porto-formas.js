@@ -43,6 +43,7 @@ function materiais(){if(MP.casco)return MP;
  const faixa=(a,b,c)=>tela(256,128,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?a:b;g.fillRect(i*32,0,32,h);g.fillStyle='rgba(60,30,20,.18)';g.fillRect(i*32,0,2,h);}g.fillStyle=c;g.fillRect(0,h-12,w,12);});
  MP.balao=sm({name:'porto lona balão',map:faixa('#c8483c','#f6e8c8','#d9a94a'),side:T.DoubleSide});MP.balaoB=sm({name:'porto lona balão b',map:faixa('#2f6f9c','#f6e8c8','#d9a94a'),side:T.DoubleSide});
  MP.janela=sm({name:'porto janela',roughness:.25,map:tela(128,128,(g,w,h)=>{const q=g.createLinearGradient(0,0,w,h);q.addColorStop(0,'#7fb4d6');q.addColorStop(.5,'#cfe6f2');q.addColorStop(1,'#6d9cc0');g.fillStyle=q;g.fillRect(0,0,w,h);g.strokeStyle='#5a4028';g.lineWidth=5;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*32,0);g.lineTo(i*32,h);g.moveTo(0,i*32);g.lineTo(w,i*32);g.stroke();}}),emissive:new T.Color('#ffb656'),emissiveIntensity:.06});
+ MP.janela.userData.vidro=1;
  MP.telhaA=tex(AT.shingles({hue:214,sat:34,l0:34,l1:50,seed:91}),.9,{side:T.DoubleSide,name:'porto telha azul'});MP.telhaV=tex(AT.shingles({hue:20,sat:56,l0:35,l1:50,seed:92}),.9,{side:T.DoubleSide,name:'porto telha'});
  MP.ouro=mat('latao');MP.ferro=mat('ferro');MP.noz=mat('nogueira');MP.corda=sm({name:'porto corda',color:'#c2a06c',roughness:1});MP.cobre=sm({name:'porto cobre',color:'#4f9a88',roughness:.5,metalness:.2});MP.verm=sm({name:'porto pano',color:'#b23a34',side:T.DoubleSide});MP.pano=sm({name:'porto pano azul',color:'#2f649c',side:T.DoubleSide});
  return MP;}

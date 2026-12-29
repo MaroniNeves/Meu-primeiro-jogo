@@ -121,7 +121,7 @@ VM.makeMats=function(){
  t=TEX.dirt();M.dirt=tex(t,.8,{side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  t=TEX.wheat();M.wheat=tex(t,1.2,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  const sh=TEX.shoji();M.shoji=mat({map:sh.map,emissive:new T.Color('#ffffff'),emissiveMap:sh.emit,emissiveIntensity:.05});
- const gt=AT&&AT.windowTile?AT.windowTile():null;M.glass=gt?mat({map:gt.map,emissive:new T.Color('#ffffff'),emissiveMap:gt.emit,emissiveIntensity:.05}):mat({color:'#bcd8ea'});
+ const gt=AT&&AT.windowTile?AT.windowTile():null;M.glass=gt?mat({map:gt.map,emissive:new T.Color('#ffffff'),emissiveMap:gt.emit,emissiveIntensity:.05}):mat({color:'#bcd8ea'});M.glass.userData.vidro=1;
  M.cloth=mat({color:'#e8dcc2'});M.iron=mat({color:'#33343a',roughness:.6,metalness:.2});M.gold=mat({color:'#d9b35a',roughness:.45,metalness:.3});
  M.red=mat({color:'#b53a2e'});M.redLacquer=mat({color:'#c2352b'});M.blue=mat({color:'#2f6fae'});M.blueDoor=mat({color:'#3a7ac0'});M.green=mat({color:'#4e8f45'});M.leaf=mat({color:'#5a9b48'});M.leafDark=mat({color:'#3f7a3a'});
  M.pink=mat({color:'#f6a8c4'});M.cream=mat({color:'#f0e2c6'});M.bark=mat({color:'#6a4429'});M.ash=mat({color:'#3a3836'});M.char=mat({color:'#1e1a18'});M.hay=mat({color:'#d8b84e'});M.water=mat({color:'#3d8fbf',roughness:.3,transparent:true,opacity:.88});

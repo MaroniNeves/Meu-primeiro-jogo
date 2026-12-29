@@ -156,6 +156,7 @@ const winTex=canvasTex(128,256,(g,w,h)=>{
 const winEmit=canvasTex(128,256,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h*.55,6,w/2,h*.55,h*.62);gr.addColorStop(0,'#ffe9b0');gr.addColorStop(1,'#d9822e');g.fillStyle=gr;g.fillRect(0,0,w,h);g.strokeStyle='#000';g.lineWidth=6;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h*.36);g.lineTo(w,h*.36);g.moveTo(0,h*.72);g.lineTo(w,h*.72);g.stroke();});
 {const wt=AT?AT.windowTile():null;M.winTile=wt?mat({color:'#ffffff',map:wt.map,emissive:new T.Color('#ffffff'),emissiveMap:wt.emit,emissiveIntensity:.05}):null;}
 M.winOut=mat({color:'#ffffff',map:winTex,emissive:new T.Color('#ffffff'),emissiveMap:winEmit,emissiveIntensity:.05});
+for(const k of ['winTile','winOut'])if(M[k])M[k].userData.vidro=1;M.glass.userData.vidro=.35;   // reflexos.js
 function archPaneGeo(w,rect){const sh=new T.Shape(),hw=w/2;sh.moveTo(-hw,0);sh.lineTo(hw,0);sh.lineTo(hw,rect);sh.absarc(0,rect,hw,0,Math.PI,false);sh.lineTo(-hw,0);
  const geo=new T.ShapeGeometry(sh,12),p=geo.attributes.position,uv=geo.attributes.uv,H=rect+hw;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+hw)/w,p.getY(i)/H);return geo;}
 M.pane=new T.MeshBasicMaterial({color:'#dff0ff',transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide});

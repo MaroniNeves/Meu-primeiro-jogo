@@ -123,6 +123,7 @@ function instala(){api=window.arcanoWaterV1226;if(!api||!api.renderer||!api.scen
   const main=api.getMainCamera();
   if(c===main){if(!fundo){r.getDrawingBufferSize(tam);prepara(c,tam.y);}conta('tela');fundo++;try{return ant.apply(this,arguments);}finally{fundo--;}}
   if(window.arcanoEspelhando){conta('espelho');caixas.visible=false;try{return ant.apply(this,arguments);}finally{conta('tela');caixas.visible=true;}}
+  if(window.arcanoEspelhoChao){caixas.visible=false;try{return ant.apply(this,arguments);}finally{caixas.visible=true;}}   // espelho do chão molhado (reflexos.js): o que está na tela basta
   // outra câmera qualquer (fotos, luz pré-calculada): desenha as fontes inteiras, como sempre foi
   for(const q of recs.values()){delete q.s.layers.test;q.vista.visible=false;}const esc=zonas.filter(z=>!z.ve);esc.forEach(z=>mostraZona(z,true));caixas.visible=false;for(const o of bandos.keys())delete o.layers.test;try{return ant.apply(this,arguments);}finally{caixas.visible=true;esc.forEach(z=>mostraZona(z,false));for(const [o,b] of bandos)if(!b.ve)o.layers.test=()=>false;for(const q of recs.values())q.s.layers.test=()=>false;conta('tela');}};
  setTimeout(function casa(){if(window.arcanoCasaSolta)return;if(window.arcanoAnimeHouse&&!window.arcanoIntroAtiva)try{juntaCasa();}catch(e){console.warn('[Casa]',e);}else setTimeout(casa,1500);},6000);

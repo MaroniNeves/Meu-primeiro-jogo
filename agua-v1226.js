@@ -2729,8 +2729,9 @@ function updateRiverEdges(){
   const z=wz(j),cx=center(z),level=riverLevelAt(z);
   for(let side=0;side<2;side++){
    const dir=side?1:-1;let wet=cx,dry=cx;
-   for(let offset=.08;offset<=riverWidth(z)+.08;offset+=.08){
-    dry=cx+dir*Math.min(offset,riverWidth(z));
+   const lim=riverWidth(z)+(z>14.4&&z<17.2?0:2.4);   // site v125: a água vai até encostar na margem (antes parava na largura teórica e sobrava leito seco)
+   for(let offset=.08;offset<=lim+.08;offset+=.08){
+    dry=cx+dir*Math.min(offset,lim);
     if(terrainContact(dry,z)>=level)break;
     wet=dry;
    }
@@ -3547,7 +3548,7 @@ function rebuild(){
   const clearance=level-terrainContact(x,z);
   waterPositions[k*3]=x;
   waterPositions[k*3+1]=level+.003;
-  waterDepths[k]=riverShore(x,z)<0?Math.max(0,clearance):0;
+  waterDepths[k]=riverShore(x,z)<2.4?Math.max(0,clearance):0;
   waterMud[k]=0;
   const gradient=Math.abs((riverLevelAt(z+.25)-riverLevelAt(z-.25))/.5);
   const speed=clamp(.26+gradient*3.6,.30,1.25)*Math.pow(clamp(riverWidth(L*.5)/riverWidth(z),.45,2.2),.5); // estreito = mais rápido

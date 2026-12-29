@@ -369,7 +369,7 @@ function build(api,isl){
     const dy=OTu-y,c=dy<1.2?[.47,.42,.30]:dy<10?[.78,.69,.56]:[.62,.64,.70],m=.86+.14*(Math.sin(y*.5+u*.07)>0?1:0);col.push(c[0]*m,c[1]*m,c[2]*m);
     if(i<NS&&k<NV){const p=i*(NV+1)+k,q2=p+NV+1;ix.push(p,q2,p+1,p+1,q2,q2+1);}}}
   const og=new T.BufferGeometry();og.setAttribute('position',new T.Float32BufferAttribute(pos,3));og.setAttribute('color',new T.Float32BufferAttribute(col,3));og.setIndex(ix);og.computeVertexNormals();
-  const out=new T.Mesh(og,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:T.DoubleSide}));out.name='Braço de pedra sob o píer';out.castShadow=true;out.receiveShadow=true;root.add(out);
+  const PIl=window.arcanoPedrasIlha,out=new T.Mesh(og,PIl?PIl.material({dois:true,escala:10,musgo:.55,relevo:.9}):new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:T.DoubleSide}));out.name='Braço de pedra sob o píer';out.castShadow=true;out.receiveShadow=true;root.add(out);
   // Pilares de madeira com sapatas de pedra: do píer até o topo do braço de pedra.
   for(let u=R+2;u<PU1;u+=4){for(const s of [-1,1]){box(g,.4,DY-OT+.1,.4,M.dark,u,(DY+OT)/2-.1,s*(PH-.3));box(g,.8,.3,.8,M.stone,u,OT+.15,s*(PH-.3),0,1);}box(g,.3,.4,PH*2,M.dark,u,DY-.42,0);}
  }
@@ -573,7 +573,7 @@ function build(api,isl){
  // marcas para a exportação do Godot (sem efeito no jogo): luz da noite = base + noite×k
  M.glass.userData.noite=[.15,1.2];M.lamp.userData.noite=[.45,2.2];
  setInterval(()=>{const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;
-  if(PF())PF().MP.janela.emissiveIntensity=.06+night*1.5;
+  M.glass.userData.vidro=1;if(PF())PF().MP.janela.emissiveIntensity=.06+night*1.5;
   M.glass.emissiveIntensity=.15+night*1.2;M.lamp.emissiveIntensity=.45+night*2.2;lighthouse.beacon.intensity=1.2+night*2.5;},1000);
  return {root,ship,interact,buildings,anim:{SDY,wings,props,core,rings,crystals,flags,beacon:lighthouse.beacon}};
 }

@@ -179,8 +179,10 @@ function constroi(o){const {scene,C,CITY_Y,O}=o,M=mats(),B=Obra(),n=FACES.length
     for(const y of [y0+.35,y0+1.35,y0+2.35]){let w=0;for(const p of AR)if(p[1]>=y)w=Math.max(w,Math.abs(p[0]));if(w>.3)B.cx('fe',w*2,.14,.17,0,y,z);}}
   });
   B.fim(scene,'Grande portão de Aurora',M);
+  const MPT={};
   // folhas: giram em volta da dobradiça, encostadas na parede do vão
-  for(const s of [-1,1]){const G=new T.Group();G.position.set(gx,CITY_Y,gz);G.rotation.y=ry;scene.add(G);const h=new T.Group();h.position.set(s*(AW/2-.42),.13,-GD/2+.75);h.rotation.y=s*1.47;G.add(h);const Q=Obra();folha(Q,3.25,5.05,s);Q.fim(h,'Folha do portão de Aurora',M);}
+  for(const s of [-1,1]){const G=new T.Group();G.position.set(gx,CITY_Y,gz);G.rotation.y=ry;scene.add(G);const h=new T.Group();h.position.set(s*(AW/2-.42),.13,-GD/2+.75);h.rotation.y=s*1.47;G.add(h);const Q=Obra();folha(Q,3.25,5.05,s);Q.fim(h,'Folha do portão de Aurora',M);
+   h.traverse(o=>{if(o.isMesh&&/nogueira|claro/.test(o.material.name||'')){const n=o.material.name;if(!MPT[n]){const c=MPT[n]=o.material.clone();c.name='madeira do portão';c.roughness=.92;c.userData={};}o.material=MPT[n];}});}   // madeira de fora: fosca (site v124)
   // torres que ladeiam o portão
   for(const s of [-1,1]){const w={x:gx+s*tx*Math.cos(ry),z:gz-s*tx*Math.sin(ry)};B.em(w.x,CITY_Y,w.z,ry,()=>torre(B,22.6,th));if(O)O.addBox({x:w.x,z:w.z,hw:th+.7,hd:th+.7,rot:ry});}
   B.fim(scene,'Torres do portão de Aurora',M);

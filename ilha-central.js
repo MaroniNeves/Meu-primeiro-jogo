@@ -184,6 +184,18 @@ function install(){
  {const HM=half(INNER.z1);for(const B of [branchW,branchE,branchB])B.pts.forEach((p,i)=>{p.speed=flowSpeed(p.grad,B.w*branchWiden(B,i)/HM);});}
  const SOUTH=[branchW,branchE,branchB];STREAMS.push(...SOUTH);
  const inMainRiver=(x,z,pad)=>z>INNER.z1&&Math.abs(x-river.center(z))<half(z)+(pad||0);
+ // site v125: rio, braços e lagoa do sul são UMA água só. Nível e correnteza em qualquer ponto do leito (null fora dele);
+ // a faixa passa por baixo da margem e quem corta a borda é o próprio terreno (antes a água acabava em linha reta com chão seco ao lado).
+ function aguaSul(x,z){
+  if(z<INNER.z1)return null;
+  const lat=Math.abs(x-river.center(z)),hw=half(z),le=lagoonE(x,z),si=streamInfo(x,z),br=si&&STREAMS[si.sid].south?si:null;
+  if(!(lat<hw+3||le<1.4||(br&&br.d<br.w+2.6)))return null;
+  let level=river.levelAt(z);const km=lat<hw?1:1-sm(hw,hw+4,lat);
+  if(lat>=hw){if(br)level=joinLevel(x,z,br.level);else if(le<1.7)level=LAGOON.y;}
+  const kl=1-sm(1,1.7,le);if(kl>0)level+=(LAGOON.y-level)*kl;
+  const t=(river.center(z+.25)-river.center(z-.25))/.5,n=Math.hypot(t,1),sp=flowSpeed(Math.abs(river.levelAt(z-.5)-river.levelAt(z+.5)),hw/half(INNER.z1)),bs=br?br.speed*(1-kl):0;
+  return {level,fx:sp*t/n*km+(br?br.tx*bs*(1-km):0),fz:sp/n*km+(br?br.tz*bs*(1-km):0)};
+ }
  // Distância ao afluente mais próximo, nível da água e direção da correnteza.
  function streamInfo(x,z){
   let best=1e9,res=null;
@@ -695,7 +707,7 @@ function install(){
   // depois afina em gomos e nervuras até uma ponta afiada lá embaixo.
   // Faces facetadas, camadas de rocha (terra no topo, pedra clara, azul-acinzentada
   // no fundo), pontas penduradas e veios de cristal.
-  const SEG=mobile?80:140,RINGS=mobile?26:44,DEPTH=330;
+  const PI_=window.arcanoPedrasIlha,SEG=PI_?(mobile?220:300):mobile?80:140,RINGS=PI_?(mobile?38:48):mobile?26:44,DEPTH=330;
   const hsh=(n)=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x);};
   const lobes=a=>.11*Math.sin(a*3+1.3)+.08*Math.sin(a*5+.4)+.06*Math.sin(a*9+2.2);
   const ribs=a=>.07*Math.pow(Math.abs(Math.sin(a*11)),3)+.05*Math.pow(Math.abs(Math.sin(a*23+.7)),4);
@@ -709,8 +721,10 @@ function install(){
    else{const k=Math.min(1,(dy-45)/(DEPTH-45));c=[.60-.22*k,.62-.20*k,.68-.14*k];}
    const m=.84+.14*band+.04*fine;return [c[0]*m,c[1]*m,c[2]*m];
   };
+  // vão da cachoeira: onde o rio sai, a pedra recua e a água cai livre (site v123)
+  const sai=(()=>{let z=INNER.z1;while(Math.hypot(river.center(z)-C.x,z-C.z)<R-1&&z<C.z+R)z+=.5;return {a:Math.atan2(z-C.z,river.center(z)-C.x),g:(half(z)+5)/R};})();
   for(let r=0;r<=RINGS;r++){
-   const t=Math.pow(r/RINGS,1.15);
+   const t=Math.pow(r/RINGS,PI_?1.75:1.15);
    for(let sI=0;sI<=SEG;sI++){
     const a=sI/SEG*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
     const ex=C.x+ca*(R-1),ez=C.z+sa*(R-1);
@@ -719,15 +733,19 @@ function install(){
     const top=window.arcanoIslandHeight(ex,ez)+(nearPort?-.45:.6);
     const grow=Math.min(1,t*6);
     const wob=t>0?1+(lobes(a+t*1.7)+ribs(a+t*.9))*grow+.018*(hsh(r*31+sI*7)-.5)*grow:1;
-    const rad=(R+2)*profile(t)*wob;
-    const y=top-t*DEPTH-(t>0?6*Math.sin(a*7+t*9)*grow:0);
-    pos.push(C.x+ca*rad,y,C.z+sa*rad);col.push(...rockColor(top-y,y,a));
+    let rad=(R+2)*profile(t)*wob,y=top-t*DEPTH-(t>0?6*Math.sin(a*7+t*9)*grow:0);
+    if(PI_&&r>0){// site v123: colunas quebradas e ressaltos de pedra no penhasco
+     const col=n=>{const q=a/(Math.PI*2)*n+Math.sin(t*21+a*9)*.35,i=Math.floor(q),f=q-i,k=Math.min(1,f*5);return hsh((i+n)%n*3.1+n)*k+hsh((i-1+n)%n*3.1+n)*(1-k)-.5;};
+     const d=t*DEPTH,cam=(d+7*Math.sin(a*5)+4*Math.sin(a*17))/15,fi=cam-Math.floor(cam),g2=Math.min(1,d/9);
+     rad+=g2*(col(SEG/5|0)*7+col(SEG/11|0)*10+(fi<.72?2.6*fi:2.6*.72*(1-(fi-.72)/.28))*1.6+(hsh(r*17+(sI%SEG)*5)-.5)*2.2);y+=(hsh(r*7+(sI%SEG)*3)-.5)*1.4*g2;}
+    if(PI_&&t>0){const da=Math.abs(Math.atan2(Math.sin(a-sai.a),Math.cos(a-sai.a))),q=Math.max(0,Math.min(1,(da-sai.g-.03)/.05)),lim=R-5-Math.min(9,t*DEPTH*.2);if(rad>lim)rad=lim+(rad-lim)*q*q*(3-2*q);}
+    pos.push(C.x+ca*rad,y,C.z+sa*rad);if(PI_){const k=top-y<2?.7:.86+.14*hsh(sI*3+r);col.push(k,k,k);}else col.push(...rockColor(top-y,y,a));
     if(r<RINGS&&sI<SEG){const k=r*(SEG+1)+sI,b=k+SEG+1;ix.push(k,k+1,b,k+1,b+1,b);}
    }
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
-  const rockMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,flatShading:true});
+  const rockMat=PI_?PI_.material({cor:true,dois:true,escala:13,musgo:.55,fundo:1,relevo:.9}):new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,flatShading:true});
   const base=new T.Mesh(g,rockMat);
   // Pontas penduradas (estalactites gigantes) presas na parte de baixo.
   {const sp=[],sc=[],si=[];let off=0;
@@ -741,7 +759,7 @@ function install(){
     const tilt=new T.Matrix4().makeRotationFromEuler(new T.Euler((hsh(i*7.7)-.5)*.35,a,(hsh(i*1.3)-.5)*.35));
     cg.applyMatrix4(tilt);cg.translate(C.x+Math.cos(a)*rad*.92,y0,C.z+Math.sin(a)*rad*.92);
     const ng=cg.index?cg.toNonIndexed():cg;
-    const pa=ng.attributes.position;for(let k=0;k<pa.count;k++){sp.push(pa.getX(k),pa.getY(k),pa.getZ(k));sc.push(...rockColor(top-pa.getY(k),pa.getY(k),a));}
+    const pa=ng.attributes.position;for(let k=0;k<pa.count;k++){sp.push(pa.getX(k),pa.getY(k),pa.getZ(k));sc.push(...(PI_?[.86,.86,.86]:rockColor(top-pa.getY(k),pa.getY(k),a)));}
    }
    const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setAttribute('color',new T.Float32BufferAttribute(sc,3));sg.computeVertexNormals();
    const spikes=new T.Mesh(sg,rockMat);spikes.name='Pontas de pedra sob a ilha';spikes.frustumCulled=false;scene.add(spikes);}
@@ -764,7 +782,7 @@ function install(){
   const rp=rockGeo.attributes.position,v=new T.Vector3();
   for(let i=0;i<rp.count;i++){v.fromBufferAttribute(rp,i);const k=1+.18*Math.sin(v.x*3+v.z*2)+.12*Math.sin(v.y*4);v.multiplyScalar(k);if(v.y<0)v.y*=1.8;rp.setXYZ(i,v.x,v.y,v.z);}
   rockGeo.computeVertexNormals();
-  const floating=new T.InstancedMesh(rockGeo,new T.MeshStandardMaterial({color:'#b1aca4',roughness:1}),mobile?10:18);
+  const floating=new T.InstancedMesh(PI_?PI_.ilhota():rockGeo,PI_?PI_.material({cor:true,escala:9,musgo:1,relevo:.8}):new T.MeshStandardMaterial({color:'#b1aca4',roughness:1}),mobile?10:18);
   floating.name='Pedras flutuantes da ilha';
   const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(),pp=new T.Vector3();
   const floatData=[];floating.userData.flutua=floatData;   // exportação do Godot
@@ -804,6 +822,13 @@ function install(){
    for(let k=0;k<26;k++){rg.strokeStyle='rgba('+(40+rnd()*30)+','+(40+rnd()*30)+','+(45+rnd()*30)+',.5)';rg.lineWidth=1+rnd()*2;rg.beginPath();rg.moveTo(rnd()*128,0);rg.lineTo(rnd()*128,128);rg.stroke();}
    for(let k=0;k<300;k++){rg.fillStyle='rgba(255,255,255,'+(rnd()*.08)+')';rg.fillRect(rnd()*128,rnd()*128,2,2);}
    const rt=new T.CanvasTexture(rc);rt.wrapS=rt.wrapT=T.RepeatWrapping;rt.colorSpace=T.SRGBColorSpace;
+   if(PI_){// site v123: quatro formas de pedra em lajes quebradas, mais largas, com musgo e pedras no pé
+    const mt=PI_.material({cor:true,escala:4.6,musgo:.85,relevo:.85}),NV=4,ms=[],m=new T.Matrix4(),q=new T.Quaternion(),qy=new T.Quaternion(),ax=new T.Vector3(),up=new T.Vector3(0,1,0),pp=new T.Vector3(),sc=new T.Vector3(),cor=new T.Color();
+    for(let v=0;v<NV;v++){const L=list.filter((_,i)=>(i*7+(i>>3))%NV===v),im=new T.InstancedMesh(PI_.penedo(v),mt,L.length);im.name='Paredão de rocha da borda da ilha';
+     L.forEach((s,i)=>{const w=s.rad*.95+s.hgt*.13,z=.85+rnd()*.35;ax.set(-Math.sin(s.a),0,Math.cos(s.a));q.setFromAxisAngle(ax,-s.tilt*.45).multiply(qy.setFromAxisAngle(up,s.ry));
+      im.setMatrixAt(i,m.compose(pp.set(s.x,s.y+.25,s.z),q,sc.set(w,s.hgt*.92,w*z)));const k=.90+((s.ry*7.13)%1)*.2;im.setColorAt(i,cor.setRGB(k,k*(.98+((s.ry*3.7)%1)*.03),k*(.95+((s.ry*5.1)%1)*.07)));});
+     im.instanceMatrix.needsUpdate=true;im.castShadow=!mobile;im.receiveShadow=true;if(im.computeBoundingSphere)im.computeBoundingSphere();else im.frustumCulled=false;scene.add(im);}
+   }else{
    const spikes=new T.InstancedMesh(sg,new T.MeshStandardMaterial({color:'#b7b4b0',map:rt,roughness:1,flatShading:true}),list.length);
    spikes.name='Paredão de rocha da borda da ilha';
    const m=new T.Matrix4(),q=new T.Quaternion(),qy=new T.Quaternion(),axis=new T.Vector3(),pp=new T.Vector3(),sc=new T.Vector3();
@@ -816,6 +841,7 @@ function install(){
    spikes.instanceMatrix.needsUpdate=true;spikes.castShadow=!mobile;spikes.receiveShadow=true;
    if(spikes.computeBoundingSphere)spikes.computeBoundingSphere();else spikes.frustumCulled=false;
    scene.add(spikes);
+   }
   }
   const animateFloating=t=>{
    floatData.forEach((f,i)=>{
@@ -870,7 +896,7 @@ function install(){
   let zEdge=INNER.z1;
   while(Math.hypot(river.center(zEdge)-C.x,zEdge-C.z)<R-1&&zEdge<C.z+R)zEdge+=.5;
   // O próprio rio dobra na borda e cai (um elemento só com o rio).
-  const south=new T.Mesh(ribbon(INNER.z1,zEdge,river.levelAt,river.center,half,150),shareMat(zEdge+.45,river.levelAt(zEdge),150));
+  const south=new T.Mesh(ribbon(zEdge-1,zEdge,river.levelAt,river.center,half,150),shareMat(zEdge+.45,river.levelAt(zEdge),150));
   // Queda da borda da ilha com volume (parede de trás e laterais da mesma água).
   if(window.arcanoFallShell){
    const lv=river.levelAt(zEdge),rows=[{y:lv-.01,z:zEdge}];
@@ -880,24 +906,21 @@ function install(){
 
   south.name='Rio da Ilha Central · até a borda';south.frustumCulled=false;south.renderOrder=3;
   scene.add(south);
-  // Braços do rio: faixa que acompanha a curva do braço; começa/termina na borda do rio e da lagoa (sem água dupla).
-  for(const B of SOUTH){const P=B.pts,COLS=11,keep=P.map(p=>lagoonE(p.x,p.z)>1.03&&!inMainRiver(p.x,p.z,-B.w*1.6));
-   const pos=[],uvA=[],dep=[],flw=[],ix=[];let prevRow=-1;
-   for(let i=0;i<P.length;i++){if(!keep[i]){prevRow=-1;continue;}const p=P[i],nx=p.tz,nz=-p.tx,row=pos.length/3;
-    for(let c=0;c<COLS;c++){const bw=B.w*branchWiden(B,i),sc=(c/(COLS-1))*2-1,x=p.x+nx*sc*bw*.98,z=p.z+nz*sc*bw*.98,lvv=inMainRiver(x,z,-.4)?river.levelAt(z)-.03:joinLevel(x,z,p.level);pos.push(x,lvv+.002,z);uvA.push(c/(COLS-1),i/(P.length-1));
-     dep.push(Math.max(-.35,lvv-window.arcanoIslandHeight(x,z)));flw.push(p.tx*p.speed,p.tz*p.speed);}
-    if(prevRow>=0)for(let c=0;c<COLS-1;c++){const a=prevRow+c,b=a+1,cc=row+c,d=cc+1;ix.push(a,cc,b,b,cc,d);}prevRow=row;}
-   if(!ix.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvA,2));
-   g.setAttribute('waterDepth',new T.Float32BufferAttribute(dep,1));g.setAttribute('waterFlow',new T.Float32BufferAttribute(flw,2));g.setIndex(ix);g.computeBoundingSphere();
-   const m=new T.Mesh(g,shareMat(-999));m.name='Braço do rio';m.frustumCulled=false;m.renderOrder=3;scene.add(m);}
-  // Lagoa no fim do braço oeste.
-  {const RN=10,AN=56,pos=[],uvA=[],dep=[],flw=[],ix=[];
-   for(let r=0;r<=RN;r++)for(let a=0;a<=AN;a++){const t=r/RN*1.03,an=a/AN*Math.PI*2,x=LAGOON.x+Math.cos(an)*LAGOON.rx*t,z=LAGOON.z+Math.sin(an)*LAGOON.rz*t;
-    pos.push(x,LAGOON.y+.002,z);uvA.push(a/AN,r/RN);dep.push(Math.max(-.35,LAGOON.y-window.arcanoIslandHeight(x,z)));flw.push(0,0);}
-   for(let r=0;r<RN;r++)for(let a=0;a<AN;a++){const p=r*(AN+1)+a,q=p+AN+1;ix.push(p,p+1,q,p+1,q+1,q);}
+  // Rio, braços e lagoa: uma malha só, cortada pelo terreno (site v125).
+  {
+   let xA=LAGOON.x-LAGOON.rx*1.5,xB=20;for(const B of SOUTH)for(const p of B.pts){xA=Math.min(xA,p.x-16);xB=Math.max(xB,p.x+16);}
+   const zA=INNER.z1,zB=zEdge-1,nz=Math.round((zB-zA)/.7)+1,nx=Math.round((xB-xA)/.7)+1,SX=(xB-xA)/(nx-1),SZ=(zB-zA)/(nz-1),N=nx*nz;
+   const dp=new Float32Array(N).fill(-9),lv=new Float32Array(N),fx=new Float32Array(N),fz=new Float32Array(N);
+   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=xA+i*SX,z=zA+j*SZ,w=aguaSul(x,z);if(!w)continue;const k=j*nx+i;lv[k]=w.level;fx[k]=w.fx;fz[k]=w.fz;dp[k]=Math.max(-.35,w.level-window.arcanoIslandHeight(x,z));}
+   const CX=nx-1,CN=CX*(nz-1),st=new Uint8Array(CN),q=[];
+   for(let c=0;c<CN;c++){const a=((c/CX)|0)*nx+c%CX,v=[dp[a],dp[a+1],dp[a+nx],dp[a+nx+1]];if(Math.min(...v)<-1||Math.max(...v)<=0)continue;st[c]=1;if(Math.min(...v)>.6){st[c]=2;q.push(c);}}
+   while(q.length){const c=q.pop(),i=c%CX,j=(c/CX)|0;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=CX||jj>=nz-1)continue;const n=jj*CX+ii;if(st[n]===1){st[n]=2;q.push(n);}}}
+   const id=new Int32Array(N).fill(-1),pos=[],uvA=[],dep=[],flw=[],ix=[],vt=k=>{if(id[k]<0){const i=k%nx,j=(k/nx)|0;id[k]=pos.length/3;pos.push(xA+i*SX,lv[k]+.003,zA+j*SZ);uvA.push(i/(nx-1),j/(nz-1));dep.push(dp[k]);flw.push(fx[k],fz[k]);}return id[k];};
+   for(let c=0;c<CN;c++){if(st[c]!==2)continue;const a=((c/CX)|0)*nx+c%CX,A=vt(a),B=vt(a+1),D=vt(a+nx),E=vt(a+nx+1);ix.push(A,D,B,B,D,E);}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvA,2));
    g.setAttribute('waterDepth',new T.Float32BufferAttribute(dep,1));g.setAttribute('waterFlow',new T.Float32BufferAttribute(flw,2));g.setIndex(ix);g.computeBoundingSphere();
-   const m=new T.Mesh(g,shareMat(-999));m.name='Lagoa do braço oeste';m.frustumCulled=false;m.renderOrder=3;scene.add(m);}
+   const m=new T.Mesh(g,shareMat(-999));m.name='Braços do rio e lagoa';m.frustumCulled=false;m.renderOrder=3;scene.add(m);
+  }
   // Nascente, afluentes, lago e canal numa ÚNICA superfície d'água (uma malha
   // só, nível contínuo): os braços do rio se juntam ao lago sem emenda nem
   // duas águas diferentes. A borda some sozinha onde o chão fica acima d'água.
@@ -926,7 +949,7 @@ function install(){
     const jx=p[a*3],jz=p[a*3+2],nearJ=Math.min(Math.hypot(jx-splitB.x,jz-splitB.z),Math.hypot(jx-splitC.x,jz-splitC.z),Math.hypot(jx-joinC.x,jz-joinC.z))<14;
     const same=nearJ||(sidA[a]===sidA[b]&&sidA[a]===sidA[c]&&sidA[a]===sidA[d]);
     const nearSp=Math.hypot(jx-stream.spring.x,jz-stream.spring.z)<8; // queda logo abaixo da nascente: a água desce inteira (antes sumia e deixava dentes)
-    if(hi-lo>(nearJ?2.6:same?(nearSp?4.5:1.2):.25))continue;
+    if(hi-lo>(nearJ?2.6:same?(nearSp?4.5:1.2):lakeE(jx,jz)<1.8?.9:.25))continue;   // foz do riacho no lago: sem quadradinhos secos (site v125)
     wet[j*(nx-1)+i]=1;
    }
    // Só a água ligada ao corpo principal (poças soltas na margem eram os 'vazamentos').
@@ -1464,6 +1487,7 @@ function install(){
    if(Math.abs(x-P.center(z))>hw+.5)return [0,0];const sp=clamp(.26+g*3.6,.3,1.25)*Math.pow(clamp(half(INNER.z1)/hw,.45,2.2),.5),t=(P.center(z+.25)-P.center(z-.25))/.5,n=Math.hypot(t,1);return [sp*t/n,sp/n];}
   if(z>INNER.z1&&inMainRiver(x,z,.3)){const t=(river.center(z+.25)-river.center(z-.25))/.5,n=Math.hypot(t,1),sp=flowSpeed(Math.abs(river.levelAt(z-.5)-river.levelAt(z+.5)),half(z)/half(INNER.z1));return [sp*t/n,sp/n];}
   {const LG=window.arcanoLagoGrande;if(LG&&LG.inside(x,z,2))return [0,0];}
+  {const w=aguaSul(x,z);if(w)return [w.fx,w.fz];}
   if(lagoonE(x,z)<1.05)return [0,0];
   {const si=streamInfo(x,z);if(si&&STREAMS[si.sid].south&&si.d<si.w+.5)return [si.tx*si.speed,si.tz*si.speed];}
   {const w=pondWater(x,z);if(w)return [w.fx,w.fz];}
@@ -1473,6 +1497,7 @@ function install(){
   let level=null;
   if(z>INNER.z1&&Math.abs(x-river.center(z))<half(z)+.2)level=river.levelAt(z);
   else{const LG=window.arcanoLagoGrande;if(LG&&LG.inside(x,z,15))level=LG.level;else{const w=pondWater(x,z);if(w)level=w.level;}}
+  if(level==null){const w=aguaSul(x,z);if(w)level=w.level;}
   if(level==null&&z>INNER.z1-2){if(lagoonE(x,z)<1.05)level=LAGOON.y;else{const si=streamInfo(x,z);if(si&&STREAMS[si.sid].south&&si.d<si.w+.3)level=joinLevel(x,z,si.level);}}
   if(level==null)return null;
   const depth=level-window.arcanoIslandHeight(x,z);
