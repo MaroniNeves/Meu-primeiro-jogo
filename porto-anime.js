@@ -114,13 +114,14 @@ function mergeInto(group,parent,name,shadow=true){
 }
 
 // ---------- Peças estilizadas ----------
-function crate(g,x,y,z,s,ry=0){const c=new T.Group();c.position.set(x,y,z);c.rotation.y=ry;
+const PF=()=>window.arcanoPortoFormas;
+function crate(g,x,y,z,s,ry=0){if(PF()){const q=new T.Group();g.add(q);PF().caixa(q,x,y,z,s*.95,ry);return q;}const c=new T.Group();c.position.set(x,y,z);c.rotation.y=ry;
  box(c,s,s,s,M.light,0,s/2,0,0,s*1.2);
  for(const e of [-1,1]){for(const k of [-1,1]){box(c,s+.02,.1,.06,M.dark,0,s/2+k*(s/2-.05),e*(s/2+.01));box(c,.06,.1,s+.02,M.dark,e*(s/2+.01),s/2+k*(s/2-.05),0);box(c,.08,s+.02,.08,M.dark,e*(s/2-.03),s/2,k*(s/2-.03));}
   const d=box(c,.07,Math.hypot(s,s)*.9,.05,M.dark,0,s/2,e*(s/2+.02));d.rotation.z=Math.PI/4;}
  for(const e of [-1,1])for(const k of [-1,1])for(const j of [-1,1])box(c,.1,.1,.1,M.iron,e*s/2,s/2+j*(s/2-.04),k*s/2);
  g.add(c);return c;}
-function barrel(g,x,y,z,h=1.05){const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new T.Vector2(.34+.08*Math.sin(Math.PI*t),t*h));}
+function barrel(g,x,y,z,h=1.05){if(PF()){PF().barril(g,x,y,z,h,false,x*2);return;}const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new T.Vector2(.34+.08*Math.sin(Math.PI*t),t*h));}
  const geo=new T.LatheGeometry(pts,14);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4,uv.getY(i));const b=new T.Mesh(geo,M.door);b.position.set(x,y,z);g.add(b);
  for(const t of [.12,.38,.62,.88]){const r=.34+.08*Math.sin(Math.PI*t)+.012;const ring=new T.Mesh(new T.TorusGeometry(r,.025,4,18),M.iron);ring.rotation.x=Math.PI/2;ring.position.set(x,y+t*h,z);g.add(ring);}
  const top=new T.Mesh(new T.CircleGeometry(.34,14),M.dark);top.rotation.x=-Math.PI/2;top.position.set(x,y+h,z);g.add(top);}
@@ -135,7 +136,7 @@ function bench(g,x,y,z,ry=0,len=2){const b=new T.Group();b.position.set(x,y,z);b
  for(let i=0;i<3;i++){const sl=box(b,len,.1,.035,M.light,0,.62+i*.14,-.24-i*.035,0,1.2);sl.rotation.x=-.25;}
  for(const e of [-1,1])box(b,.08,.06,.42,M.iron,e*(len/2-.15),.72,0);
  g.add(b);return b;}
-function lampPost(g,x,y,z,h=3.6){cyl(g,.22,.28,.35,M.stone,x,y,z,10);cyl(g,.07,.11,h,M.iron,x,y+.35,z,8);
+function lampPost(g,x,y,z,h=3.6){if(PF()){PF().poste(g,x,y,z,h,0);return;}cyl(g,.22,.28,.35,M.stone,x,y,z,10);cyl(g,.07,.11,h,M.iron,x,y+.35,z,8);
  const ring=new T.Mesh(new T.TorusGeometry(.13,.03,6,12),M.gold);ring.rotation.x=Math.PI/2;ring.position.set(x,y+1.4,z);g.add(ring);
  for(const e of [-1,1]){const a=new T.Mesh(new T.TorusGeometry(.32,.025,5,12,Math.PI),M.iron);a.rotation.set(0,e>0?0:Math.PI,0);a.position.set(x+e*.32,y+h+.12,z);g.add(a);
   const lx=x+e*.62;cyl(g,.16,.12,.42,M.lamp,lx,y+h-.25,z,6);const cap=new T.Mesh(new T.ConeGeometry(.22,.22,6),M.iron);cap.position.set(lx,y+h+.28,z);g.add(cap);box(g,.025,.42,.025,M.iron,lx+.14,y+h-.04,z);box(g,.025,.42,.025,M.iron,lx-.14,y+h-.04,z);}
@@ -189,7 +190,7 @@ function build(api,isl){
  // ---------- Prédio oco com portas e janelas que abrem ----------
  // Moldura de cada parede: x ao longo da parede, z para FORA do prédio.
  function building(o){
-  const {parent,cu,cv,y0,L,D,H,wallM,floorM,name}=o,t=.28;
+  const {parent,cu,cv,y0,L,D,H,wallM,floorM,name}=o,t=.28,MD=PF()?PF().materiais().viga:M.dark;
   const bg=new T.Group();bg.position.set(cu,y0,cv);parent.add(bg);
   const upper=new T.Group();bg.add(upper);
   const b={name,L,D,H,bg,upper,walls:{},offU:o.offU||0,offV:o.offV||0,y0:o.worldY??y0};
@@ -198,7 +199,7 @@ function build(api,isl){
   const toB=(side,x)=>side==='v+'?[x,D/2]:side==='v-'?[-x,-D/2]:side==='u+'?[L/2,-x]:[-L/2,x];
   const LX=FM()&&o.linha!=null?FM().LINHA[o.linha]:null,OJ=window.arcanoObjetos;box(bg,L-t,.1,D-t,LX?OJ.mat(o.piso||LX.piso):floorM,0,.05,0,0,2);
   for(const side of Object.keys(frames)){
-   const [fx,fz,ry,len]=frames[side];const fr=new T.Group();fr.position.set(fx,0,fz);fr.rotation.y=ry;bg.add(fr);
+   const [fx,fz,ry,len]=frames[side];const fr=new T.Group(),fr0=fr;fr.position.set(fx,0,fz);fr.rotation.y=ry;bg.add(fr);
    const holes=(o.openings||[]).filter(q=>q.side===side);
    const sh=new T.Shape();sh.moveTo(-len/2-t/2,0);sh.lineTo(len/2+t/2,0);sh.lineTo(len/2+t/2,H);sh.lineTo(-len/2-t/2,H);sh.lineTo(-len/2-t/2,0);
    for(const q of holes){const hp=new T.Path();hp.moveTo(q.a-q.w/2,q.y0);hp.lineTo(q.a+q.w/2,q.y0);hp.lineTo(q.a+q.w/2,q.y1);hp.lineTo(q.a-q.w/2,q.y1);hp.lineTo(q.a-q.w/2,q.y0);sh.holes.push(hp);}
@@ -207,37 +208,40 @@ function build(api,isl){
    // site v116: por dentro, reboco claro e barra com o material da linha, em vez de tábua ou pedra crua
    if(LX){const q=new T.ExtrudeGeometry(sh,{depth:.014,bevelEnabled:false}),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/2.4,u.getY(i)/2.4);const r=new T.Mesh(q,OJ.mat(o.parede||'gesso'));r.position.z=-t/2-.016;r.receiveShadow=true;fr.add(r);
     const ds=holes.filter(q=>q.kind==='door').sort((a,c)=>a.a-c.a),B=new T.Group();fr.add(B);let c0=-len/2+t/2;const pe=(x0,x1)=>{if(x1-x0>.1)FM().barra(em(B,(x0+x1)/2,.1,-t/2-.016,Math.PI),LX,x1-x0,.92);};for(const q of ds){pe(c0,q.a-q.w/2-.14);c0=q.a+q.w/2+.14;}pe(c0,len/2-t/2);}
-   box(fr,len+t+.1,.22,t+.12,M.dark,0,H-.11,0,0,2);box(fr,len+t+.1,.28,t+.1,o.baseM||M.stone,0,.14,0,0,2);
+   box(fr,len+t+.1,.22,t+.12,MD,0,H-.11,0,0,2);box(fr,len+t+.1,.28,t+.1,o.baseM||M.stone,0,.14,0,0,2);
    b.walls[side]=fr;
    // Colisão: trechos da parede fora das portas.
    const doors=holes.filter(q=>q.kind==='door').sort((a,c)=>a.a-c.a);let cur=-len/2-t/2;
    const seg=(x0,x1)=>{if(x1-x0<.05)return;const xm=(x0+x1)/2,[bu,bv]=toB(side,xm),horiz=side[0]==='v';obs(cu+b.offU+bu,cv+b.offV+bv,horiz?(x1-x0)/2:t/2+.02,horiz?t/2+.02:(x1-x0)/2,b.y0-1,b.y0+H+1);};
    for(const q of doors){seg(cur,q.a-q.w/2);cur=q.a+q.w/2;}seg(cur,len/2+t/2);
-   for(const q of holes){
-    box(fr,.12,q.y1-q.y0+.12,t+.1,M.dark,q.a-q.w/2-.06,(q.y0+q.y1)/2,0);box(fr,.12,q.y1-q.y0+.12,t+.1,M.dark,q.a+q.w/2+.06,(q.y0+q.y1)/2,0);
-    box(fr,q.w+.36,.14,t+.14,M.dark,q.a,q.y1+.07,0);
+   for(const q of holes){const fr=new T.Group();fr0.add(fr);
+    box(fr,.12,q.y1-q.y0+.12,t+.1,MD,q.a-q.w/2-.06,(q.y0+q.y1)/2,0);box(fr,.12,q.y1-q.y0+.12,t+.1,MD,q.a+q.w/2+.06,(q.y0+q.y1)/2,0);
+    box(fr,q.w+.36,.14,t+.14,MD,q.a,q.y1+.07,0);
     const [bu,bv]=toB(side,q.a),horiz=side[0]==='v',ou=cu+b.offU+bu,ov=cv+b.offV+bv;
     if(q.kind==='door'){
      const leaves=q.double?[[-1,q.w/2],[1,q.w/2]]:[[-1,q.w]];const hinges=[];
-     for(const [sd,lw] of leaves){const hg=new T.Group();hg.position.set(q.a+sd*q.w/2,q.y0,0);fr.add(hg);const dir=-sd;
+     for(const [sd,lw] of leaves){const hg0=new T.Group();hg0.position.set(q.a+sd*q.w/2,q.y0,0);fr0.add(hg0);const hg=new T.Group();const dir=-sd;
+      if(PF()){const k=PF(),w=lw-.02,h=q.y1-q.y0-.02,x=dir*lw/2;for(const e of [-1,1]){k.peca(hg,.13,h,.11,k.MP.viga,x+e*(w/2-.065),h/2,0);}for(const yy of [.08,h*.5,h-.08])k.peca(hg,w-.2,.15,.11,k.MP.viga,x,yy,0);for(const [a,b] of [[.16,h*.5-.08],[h*.5+.08,h-.16]]){const L=Math.hypot(w-.26,b-a);if(q.double)k.peca(hg,.11,L,.1,k.MP.viga,x,(a+b)/2,0,0,0,(a<1?1:-1)*sd*Math.atan2(w-.26,b-a));}for(const e of [-1,1]){k.anel(hg,.085,.017,k.MP.ouro,dir*(lw-.2),h*.46,e*.09);}}
       box(hg,lw-.02,q.y1-q.y0-.02,.08,M.door,dir*lw/2,(q.y1-q.y0)/2,0,0,1.4);
       for(const yy of [.3,(q.y1-q.y0)/2,q.y1-q.y0-.3])box(hg,lw-.1,.08,.11,M.iron,dir*lw/2,yy,0);
       sph(hg,.06,M.gold,dir*(lw-.15),(q.y1-q.y0)*.48,.08);sph(hg,.06,M.gold,dir*(lw-.15),(q.y1-q.y0)*.48,-.08);
-      hinges.push({hg,sd});}
+      mergeInto(hg,hg0,name+' · folha');hinges.push({hg:hg0,sd});}
      const it={label:q.label||'porta',open:false,anim:0,wp:()=>W(ou,ov),apply(a){for(const h of hinges)h.hg.rotation.y=-h.sd*1.45*a;}};
      interact.push(it);
      obs(ou,ov,horiz?q.w/2:t/2,horiz?t/2:q.w/2,b.y0-1,b.y0+H,()=>it.anim<.5);
     }else{
-     box(fr,q.w+.3,.1,t+.3,M.dark,q.a,q.y0-.05,.05);
+     box(fr,q.w+.3,.1,t+.3,MD,q.a,q.y0-.05,.05);
      const leaves=[];
-     for(const sd of [-1,1]){const hg=new T.Group();hg.position.set(q.a+sd*q.w/2,q.y0,t/2);fr.add(hg);const dir=-sd,lw=q.w/2;
+     for(const sd of [-1,1]){const hg0=new T.Group();hg0.position.set(q.a+sd*q.w/2,q.y0,t/2);fr0.add(hg0);const hg=new T.Group(),dir=-sd,lw=q.w/2;if(PF())box(hg,.035,q.y1-q.y0,.05,MD,dir*lw/2,(q.y1-q.y0)/2,0);
       box(hg,lw-.02,q.y1-q.y0-.02,.03,M.glass,dir*lw/2,(q.y1-q.y0)/2,0);
-      for(const e of [0,1])box(hg,.05,q.y1-q.y0,.06,M.dark,dir*(e*lw),(q.y1-q.y0)/2,0);
-      box(hg,lw,.05,.06,M.dark,dir*lw/2,q.y1-q.y0,0);box(hg,lw,.05,.06,M.dark,dir*lw/2,0,0);box(hg,lw,.04,.06,M.dark,dir*lw/2,(q.y1-q.y0)/2,0);
-      leaves.push({hg,sd});}
+      for(const e of [0,1])box(hg,.05,q.y1-q.y0,.06,MD,dir*(e*lw),(q.y1-q.y0)/2,0);
+      box(hg,lw,.05,.06,MD,dir*lw/2,q.y1-q.y0,0);box(hg,lw,.05,.06,MD,dir*lw/2,0,0);box(hg,lw,.04,.06,MD,dir*lw/2,(q.y1-q.y0)/2,0);
+      mergeInto(hg,hg0,name+' · janela');leaves.push({hg:hg0,sd});}
+     if(PF()){const k=PF(),hh=q.y1-q.y0;k.linha(fr,[[q.a-q.w/2-.2,q.y1+.13,t/2+.1],[q.a-q.w/4,q.y1+.3,t/2+.1],[q.a,q.y1+.36,t/2+.1],[q.a+q.w/4,q.y1+.3,t/2+.1],[q.a+q.w/2+.2,q.y1+.13,t/2+.1]],.06,o.navio?k.MP.ouro:k.MP.bloco,6);k.peca(fr,q.w+.5,.12,.34,o.navio?k.MP.noz:k.MP.bloco,q.a,q.y0-.1,t/2+.08);}
      if(q.flowers){const OX=window.arcanoObjetos;OX.floreira(OX.sub(fr,q.a,q.y0-.2,t/2+.18,0),q.w+.2,Math.floor(Math.abs(q.a*17+q.y0*31))&63,M.light);}
      interact.push({label:q.label||'janela',open:false,anim:0,wp:()=>W(ou,ov),apply(a){for(const l of leaves)l.hg.rotation.y=l.sd*1.9*a;}});
     }
+    fr0.remove(fr);mergeInto(fr,fr0,name+' · vãos');
    }
   }
   b.inRect=(u,v)=>Math.abs(u-b.cuW())<L/2-.2&&Math.abs(v-b.cvW())<D/2-.2;
@@ -255,9 +259,9 @@ function build(api,isl){
  for(const [v0,v1] of [[-HW,-5.2],[5.2,HW]]){const vc=(v0+v1)/2,len=v1-v0;
   box(g,.5,.3,len,M.stone,E-.3,Y+.15,vc,0,2);for(let v=v0+.4;v<v1;v+=.6){const pts=[];for(let i=0;i<=6;i++){const t=i/6;pts.push(new T.Vector2(.07+.06*Math.sin(Math.PI*t*1.2),t*.7));}const bl=new T.Mesh(new T.LatheGeometry(pts,8),M.stone);bl.position.set(E-.3,Y+.3,v);g.add(bl);}
   box(g,.6,.16,len,M.tiles,E-.3,Y+1.08,vc,0,2);obs(E-.3,vc,.3,len/2);}
- for(const s of [-1,1]){box(g,1.4,5.2,1.4,M.stone,U0+1,Y+2.6,s*5,0,2);box(g,1.7,.4,1.7,M.tiles,U0+1,Y+5.4,s*5,0,2);obs(U0+1,s*5,.7,.7);}
+ if(PF()){PF().portico(g,U0+1,Y);for(const s of [-1,1])obs(U0+1,s*5,.95,.95);}else for(const s of [-1,1]){box(g,1.4,5.2,1.4,M.stone,U0+1,Y+2.6,s*5,0,2);box(g,1.7,.4,1.7,M.tiles,U0+1,Y+5.4,s*5,0,2);obs(U0+1,s*5,.7,.7);}
  // Placa do portal: viga sobre os pilares, tabuleiro de madeira com moldura dourada e texto dos dois lados.
- box(g,.9,.5,10.8,M.dark,U0+1,Y+5.85,0,0,2);
+ if(!PF())box(g,.9,.5,10.8,M.dark,U0+1,Y+5.85,0,0,2);
  box(g,.34,2.3,9.4,M.dark,U0+1,Y+7.25,0,0,2);
  box(g,.4,.14,9.8,M.gold,U0+1,Y+8.47,0);box(g,.4,.14,9.8,M.gold,U0+1,Y+6.03,0);
  for(const s of [-1,1]){box(g,.4,2.3,.14,M.gold,U0+1,Y+7.25,s*4.8);sph(g,.28,M.gold,U0+1,Y+8.7,s*4.8);}
@@ -272,7 +276,7 @@ function build(api,isl){
 
  // ---------- Capitania + bilheteria ----------
  {const cu=R-36,cv=15,L=11,D=8,H=3.6;
-  const b=building({parent:root,cu,cv,y0:Y,L,D,H,wallM:M.stone,floorM:M.deck,linha:0,name:'Capitania · Bilheteria',
+  const b=building({parent:root,cu,cv,y0:Y,L,D,H,wallM:PF()?PF().materiais().pedra:M.stone,floorM:M.deck,linha:0,name:'Capitania · Bilheteria',
    openings:[{side:'v-',kind:'door',a:2.5,w:1.5,y0:0,y1:2.5,label:'porta da bilheteria'},
     {side:'v-',kind:'window',a:-2.2,w:2.2,y0:1.0,y1:2.3,label:'guichê da bilheteria'},
     {side:'u-',kind:'window',a:0,w:1.4,y0:1.1,y1:2.4,label:'janela',flowers:true},
@@ -280,7 +284,7 @@ function build(api,isl){
     {side:'v+',kind:'window',a:-2,w:1.4,y0:1.1,y1:2.4,label:'janela'}]});
   const ig=new T.Group();
   {const sg=new T.Mesh(new T.PlaneGeometry(2.6,.65),M.ticket);sg.position.set(2.2,H-.55,-D/2-.2);sg.rotation.y=Math.PI;ig.add(sg);
-   for(let i=0;i<6;i++){const st=box(ig,.45,.05,1.3,i%2?M.red:M.cloth,2.2-1.15+i*.46,2.9,-D/2-.6);st.rotation.x=.35;}}
+   if(!PF())for(let i=0;i<6;i++){const st=box(ig,.45,.05,1.3,i%2?M.red:M.cloth,2.2-1.15+i*.46,2.9,-D/2-.6);st.rotation.x=.35;}}
   // Balcão do guichê (livro, sineta, tinteiro) e cadeira estofada atrás.
   if(FM())FM().balcao(em(ig,2.2,.06,-D/2+.75,Math.PI),LP(),3.2);else{
   box(ig,3.2,1.05,.7,M.dark,2.2,.55,-D/2+.75,0,1.5);box(ig,3.4,.08,.85,M.door,2.2,1.1,-D/2+.75,0,1.5);
@@ -302,25 +306,25 @@ function build(api,isl){
   if(FM())FM().luz.globos(em(ig,0,H,0),LP(),window.arcanoMoveis.M);else{box(ig,.04,.6,.04,M.iron,0,H-.3,0);cyl(ig,.18,.14,.35,M.lamp,0,H-.95,0,6);}
   mergeInto(ig,b.bg,'Capitania · interior');
   const up=new T.Group();
-  box(up,L+.4,.3,D+.4,M.dark,0,H+.15,0);box(up,L,3,D,M.plaster,0,H+1.8,0,0,3);
+  box(up,L+.4,.3,D+.4,M.dark,0,H+.15,0);box(up,L,3,D,PF()?PF().MP.reboco:M.plaster,0,H+1.8,0,0,3);if(PF())PF().capitania(b,up,{L,D,H,junta:mergeInto});else
   for(const du of [-3.5,0,3.5]){box(up,1.2,1.3,.12,M.glass,du,H+1.8,-D/2-.06);box(up,1.4,.12,.25,M.dark,du,H+1.1,-D/2-.12);}
-  gableX(up,L,D,2.7,M.roofBlueS,M.plaster,H+3.3,.6,.5);
-  box(up,3,6,3,M.plaster,L/2-1.5,H+5.4,0,0,2);{const cl=new T.Mesh(new T.CircleGeometry(1,24),M.compass);cl.position.set(L/2-1.5,H+6.8,-1.52);cl.rotation.y=Math.PI;up.add(cl);}
-  {const cg=new T.ConeGeometry(2.3,2.6,4);{const uv=cg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*13/3.2,uv.getY(i)*3.8/3.2);}const c=new T.Mesh(cg,M.roofBlueS);c.rotation.y=Math.PI/4;c.position.set(L/2-1.5,H+9.7,0);up.add(c);}
-  box(up,.08,1.8,.08,M.gold,L/2-1.5,H+11.8,0);box(up,1.2,.06,.06,M.gold,L/2-1.5,H+12.3,0);
+  gableX(up,L,D,2.7,PF()?PF().MP.telhaA:M.roofBlueS,PF()?PF().MP.reboco:M.plaster,H+3.3,.6,.5);
+  box(up,3,6,3,PF()?PF().MP.reboco:M.plaster,L/2-1.5,H+5.4,0,0,2);if(!PF()){const cl=new T.Mesh(new T.CircleGeometry(1,24),M.compass);cl.position.set(L/2-1.5,H+6.8,-1.52);cl.rotation.y=Math.PI;up.add(cl);}
+  if(!PF()){const cg=new T.ConeGeometry(2.3,2.6,4);{const uv=cg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*13/3.2,uv.getY(i)*3.8/3.2);}const c=new T.Mesh(cg,M.roofBlueS);c.rotation.y=Math.PI/4;c.position.set(L/2-1.5,H+9.7,0);up.add(c);}
+  if(!PF())box(up,.08,1.8,.08,M.gold,L/2-1.5,H+11.8,0);if(!PF())box(up,1.2,.06,.06,M.gold,L/2-1.5,H+12.3,0);
   mergeInto(up,b.upper,'Capitania · andar de cima');
  }
  // ---------- Armazém ----------
  LN=2;
  {const cu=R-37,cv=-15.5,L=22,D=9,H=5.2;
-  const b=building({parent:root,cu,cv,y0:Y,L,D,H,wallM:M.dark,floorM:M.light,baseM:M.stone,linha:2,piso:'pisoHex',name:'Armazém',
+  const b=building({parent:root,cu,cv,y0:Y,L,D,H,wallM:PF()?PF().materiais().reboco:M.dark,floorM:M.light,baseM:M.stone,linha:2,piso:'pisoHex',name:'Armazém',
    openings:[{side:'v+',kind:'door',double:true,a:-4,w:3.2,y0:0,y1:3.4,label:'portão do armazém'},
     {side:'v+',kind:'door',double:true,a:5,w:3.2,y0:0,y1:3.4,label:'portão do armazém'},
     {side:'v+',kind:'window',a:.6,w:1.6,y0:2.2,y1:3.6,label:'janela'},
     {side:'u-',kind:'window',a:0,w:1.6,y0:2.2,y1:3.6,label:'janela'},
     {side:'u+',kind:'window',a:0,w:1.6,y0:2.2,y1:3.6,label:'janela'}]});
   const ig=new T.Group();
-  {const sg=new T.Mesh(new T.PlaneGeometry(3,.75),M.store);sg.position.set(.6,H-.55,D/2+.16);ig.add(sg);}
+  {const sg=new T.Mesh(new T.PlaneGeometry(3,.75),M.store);sg.position.set(.6,H-.62,D/2+(PF()?.3:.16));if(PF())PF().peca(ig,3.2,.95,.08,PF().MP.noz,.6,H-.62,D/2+.25);ig.add(sg);}
   for(const x of [-7.5,-2.5,2.5,7.5]){(FM()?rackPorto:shelf)(ig,x,0,-D/2+.45,3.6,3.4,0,'boxes');obs(cu+x,cv-D/2+.45,1.8,.25,Y-1,Y+4);}
   for(let i=0;i<5;i++)crate(ig,-8+i*1.2,0,1.6,.9,rnd()*.3);crate(ig,-7.4,.9,1.6,.8,.2);obs(cu-5.6,cv+1.6,3,.55,Y-1,Y+3);
   for(let i=0;i<4;i++)barrel(ig,7.5+i*.85,0,1.4);obs(cu+8.8,cv+1.4,1.8,.45,Y-1,Y+3);
@@ -331,11 +335,11 @@ function build(api,isl){
   for(let i=0;i<3;i++)barrel(ig,9-i*.85,0,D/2+1.2);obs(cu+8.15,cv+D/2+1.2,1.3,.45);
   mergeInto(ig,b.bg,'Armazém · interior');
   const up=new T.Group();
-  gableX(up,L,D,2.5,M.roofRedS,M.dark,H,.7,.6);
+  gableX(up,L,D,2.5,PF()?PF().MP.telhaV:M.roofRedS,PF()?PF().MP.reboco:M.dark,H,.7,.6);if(PF())PF().armazem(b,up,{L,D,H,junta:mergeInto,portas:{'v+':[[-4,3.5,0,3.7],[5,3.5,0,3.7],[.6,2.1,2.0,3.75],[.6,3.2,4.1,5.2]],'u-':[[0,2.1,2.0,3.75]],'u+':[[0,2.1,2.0,3.75]]}});
   mergeInto(up,b.upper,'Armazém · telhado');
  }
  // ---------- Guindaste com roldana ----------
- {const cu=E-3.5,cv=-8;cyl(g,1,1.2,.5,M.stone,cu,Y,cv,12);cyl(g,.32,.4,6.6,M.dark,cu,Y+.5,cv,10);
+ if(PF()){PF().guindaste(g,E-3.5,Y,-8.5,-.55);obsC(E-3.5,-8.5,1.35);{const a=-.55,x=E-3.5+Math.sin(a)*1.3,z=-8.5+Math.cos(a)*1.3;obsC(x,z,1.0);}}else{const cu=E-3.5,cv=-8;cyl(g,1,1.2,.5,M.stone,cu,Y,cv,12);cyl(g,.32,.4,6.6,M.dark,cu,Y+.5,cv,10);
   for(const e of [-1,1]){const st=box(g,.18,4,.18,M.dark,cu+e*.6,Y+2.2,cv);st.rotation.z=e*.18;}
   const arm=new T.Group();arm.position.set(cu,Y+6.8,cv);arm.rotation.y=-.75;g.add(arm);
   box(arm,8.5,.35,.35,M.dark,3.6,0,0);const br=box(arm,4.4,.15,.15,M.dark,1.8,-1,0);br.rotation.z=.45;box(arm,.6,.6,.6,M.iron,0,.3,0);
@@ -345,9 +349,9 @@ function build(api,isl){
   obsC(cu,cv,1.2);}
 
  // ---------- Píer engastado no bloco de pedra, sobre o céu ----------
- const PU0=R-3.5,PU1=E+48,PH=5,DY=Y+.08;
- box(g,PU1-PU0,.25,PH*2,M.deck,(PU0+PU1)/2,DY-.12,0,0,2.5);
- box(g,14,.25,PH*2+5,M.deck,PU1-7,DY-.12,-2.5,0,2.5);
+ const PI2=Math.PI/2,PU0=R-3.5,PU1=E+48,PH=5,DY=Y+.08;
+ if(PF())PF().pier(g,{x0:PU0,x1:PU1,y:DY+.02,hw:PH,xa:PU1-14,ext:5});else{box(g,PU1-PU0,.25,PH*2,M.deck,(PU0+PU1)/2,DY-.12,0,0,2.5);
+ box(g,14,.25,PH*2+5,M.deck,PU1-7,DY-.12,-2.5,0,2.5);}
  // Braço de pedra da própria ilha que sai do penhasco e sustenta o píer inteiro
  // (topo logo abaixo das vigas, embaixo afina numa quilha pontiaguda).
  {const OT=DY-1.05,U0=R-6,U1=PU1+2.5,NS=60,NV=12,pos=[],col=[],ix=[];
@@ -371,13 +375,15 @@ function build(api,isl){
  }
  for(const s of [-1,1])box(g,PU1-PU0,.35,.35,M.dark,(PU0+PU1)/2,DY-.65,s*(PH-.3));
  const GU=E+24,GW=2.6;
- const rail=(u0,u1,v)=>{const L=u1-u0;if(L<=.2)return;box(g,L,.12,.18,M.light,(u0+u1)/2,DY+1.05,v,0,2);box(g,L,.08,.1,M.dark,(u0+u1)/2,DY+.55,v,0,2);
+ const rail=(u0,u1,v)=>{const L=u1-u0;if(L<=.2)return;if(PF()){PF().guarda(g,[u0,v],[u1,v],DY);obs((u0+u1)/2,v,L/2,.2,DY-.6,DY+3);return;}box(g,L,.12,.18,M.light,(u0+u1)/2,DY+1.05,v,0,2);box(g,L,.08,.1,M.dark,(u0+u1)/2,DY+.55,v,0,2);
   for(let u=u0;u<=u1+.01;u+=2){box(g,.18,1.1,.18,M.dark,u,DY+.5,v);sph(g,.1,M.gold,u,DY+1.15,v);}obs((u0+u1)/2,v,L/2,.2,DY-.6,DY+3);};
  rail(E+.4,PU1-14,-PH+.1);rail(E+.4,GU-GW/2,PH-.1);rail(GU+GW/2,PU1-14,PH-.1);
- rail(PU1-14,PU1,PH-.1);rail(PU1-14,PU1,-PH-4.9);{box(g,.16,1.1,PH*2+5,M.dark,PU1,DY+.5,-2.5);box(g,.2,.12,PH*2+5,M.light,PU1,DY+1.05,-2.5);obs(PU1,-2.5,.2,PH+2.5,DY-.6,DY+3);}
- {box(g,.16,1.1,4.8,M.dark,PU1-14,DY+.5,-PH-2.5);obs(PU1-14,-PH-2.5,.2,2.4,DY-.6,DY+3);}
+ rail(PU1-14,PU1,PH-.1);rail(PU1-14,PU1,-PH-4.9);{if(PF())PF().guarda(g,[PU1,-PH-4.9],[PU1,PH-.1],DY);else{box(g,.16,1.1,PH*2+5,M.dark,PU1,DY+.5,-2.5);box(g,.2,.12,PH*2+5,M.light,PU1,DY+1.05,-2.5);}obs(PU1,-2.5,.2,PH+2.5,DY-.6,DY+3);}
+ {if(PF())PF().guarda(g,[PU1-14,-PH-4.9],[PU1-14,-PH+.1],DY);else box(g,.16,1.1,4.8,M.dark,PU1-14,DY+.5,-PH-2.5);obs(PU1-14,-PH-2.5,.2,2.4,DY-.6,DY+3);}
  for(let u=E+4;u<PU1-14;u+=8)for(const s of [-1,1]){if(s>0&&Math.abs(u-GU)<3)continue;lampPost(g,u,DY,s*(PH-.1),3);}
- for(const u of [GU-6,GU+6]){const pts=[new T.Vector2(.34,0),new T.Vector2(.26,.15),new T.Vector2(.24,.6),new T.Vector2(.4,.7),new T.Vector2(.4,.82),new T.Vector2(0,.85)];const bo=new T.Mesh(new T.LatheGeometry(pts,12),M.iron);bo.position.set(u,DY,PH-.8);g.add(bo);
+ if(PF()){const k=PF();for(const u of [GU-6,GU+6,GU-13,GU+13]){k.cabeco(g,u,DY,PH-.8);obsC(u,PH-.8,.45,DY-1,DY+2);}
+  k.carga(g,E+10.5,DY,-PH+1,0,0);obs(E+11,-PH+1,1.35,.65,DY-1,DY+2.5);k.carga(g,E+30,DY,-PH+1.0,PI2,1);obs(E+30.7,-PH+1.45,1.2,.7,DY-1,DY+2);k.carrinho(g,E+17,DY,-2.9,.35);obs(E+17,-2.9,1.35,.75,DY-1,DY+2);k.carga(g,PU1-1.9,DY,PH-1.6,.4,2);obsC(PU1-1.4,PH-1.2,1.1,DY-1,DY+2);
+ }else for(const u of [GU-6,GU+6]){const pts=[new T.Vector2(.34,0),new T.Vector2(.26,.15),new T.Vector2(.24,.6),new T.Vector2(.4,.7),new T.Vector2(.4,.82),new T.Vector2(0,.85)];const bo=new T.Mesh(new T.LatheGeometry(pts,12),M.iron);bo.position.set(u,DY,PH-.8);g.add(bo);
   const coil=new T.Mesh(new T.TorusGeometry(.32,.07,6,14),M.rope);coil.rotation.x=Math.PI/2;coil.position.set(u,DY+.45,PH-.8);g.add(coil);obsC(u,PH-.8,.45,DY-1,DY+2);}
  for(let i=0;i<3;i++)barrel(g,E+3+i*.85,DY,-PH+.9);obs(E+3.85,-PH+.9,1.3,.45,DY-1,DY+2);
  crate(g,E+6.5,DY,-PH+.9,.9,.2);crate(g,E+7.5,DY,-PH+.9,.8,.1);obs(E+7,-PH+.9,1,.5,DY-1,DY+2);
@@ -390,12 +396,14 @@ function build(api,isl){
  {const fu=PU1-6,fv=-6.5,RI=2.2,H=3.4,gap=.42;
   const bg=new T.Group();bg.position.set(fu,DY,fv);root.add(bg);const up=new T.Group();bg.add(up);
   const lo=new T.Group();
-  const wall=new T.Mesh(new T.CylinderGeometry(RI,RI+.15,H,24,1,true,Math.PI*1.5+gap,Math.PI*2-gap*2),M.stone);wall.position.y=H/2;lo.add(wall);
-  const wall2=new T.Mesh(new T.CylinderGeometry(RI-.25,RI-.1,H,24,1,true,Math.PI*1.5+gap,Math.PI*2-gap*2),M.stone);wall2.position.y=H/2;lo.add(wall2);
+  const MS=PF()?PF().materiais().pedra:M.stone;
+  const wall=new T.Mesh(new T.CylinderGeometry(RI,RI+.15,H,24,1,true,Math.PI*1.5+gap,Math.PI*2-gap*2),MS);wall.position.y=H/2;lo.add(wall);
+  const wall2=new T.Mesh(new T.CylinderGeometry(RI-.25,RI-.1,H,24,1,true,Math.PI*1.5+gap,Math.PI*2-gap*2),MS);wall2.position.y=H/2;lo.add(wall2);
   // parede acima da porta: o vão das paredes ia do chão até o topo (3,4 m) e o batente só até 2,64 m — sobrava um
   // buraco de ~0,8 m em cima da porta. Os dois pedaços seguem o mesmo afunilamento das paredes.
   {const yv=2.64,hv=H-yv;
-   for(const [rt,rb] of [[RI,RI+.15*(1-yv/H)],[RI-.25,RI-.1-.15*yv/H]]){const p=new T.Mesh(new T.CylinderGeometry(rt,rb,hv,6,1,true,Math.PI*1.5-gap,gap*2),M.stone);p.position.y=yv+hv/2;lo.add(p);}}
+   for(const [rt,rb] of [[RI,RI+.15*(1-yv/H)],[RI-.25,RI-.1-.15*yv/H]]){const p=new T.Mesh(new T.CylinderGeometry(rt,rb,hv,6,1,true,Math.PI*1.5-gap,gap*2),MS);p.position.y=yv+hv/2;lo.add(p);}}
+  if(PF())for(const m of lo.children)if(m.material===MS){const p=m.geometry.attributes.position,u=m.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,Math.atan2(p.getZ(i),p.getX(i)*-1)*RI/2.5,(p.getY(i)+m.position.y)/2.5);}
   cyl(lo,RI+.35,RI+.45,.35,M.stone,0,0,0,24);box(lo,RI*2-.5,.08,RI*2-.5,M.deck,0,.06,0,0,2);
   const dh=new T.Group();dh.position.set(-RI,0,-.85);lo.add(dh);box(dh,.08,2.3,1.7,M.door,0,1.15,.85,0,1.4);for(const yy of [.4,1.15,1.9])box(dh,.11,.08,1.6,M.iron,0,yy,.85);sph(dh,.06,M.gold,-.07,1.1,1.5);
   box(lo,.4,2.6,.15,M.dark,-RI,1.3,-.95);box(lo,.4,2.6,.15,M.dark,-RI,1.3,.95);box(lo,.45,.18,2.1,M.dark,-RI,2.55,0);
@@ -405,14 +413,15 @@ function build(api,isl){
   cyl(lo,.12,.12,H,M.dark,.6,0,.6,8);for(let i=0;i<12;i++){const a=i/12*Math.PI*1.5,st=box(lo,.9,.08,.35,M.light,.6+Math.cos(a)*.5,.25+i*.27,.6+Math.sin(a)*.5);st.rotation.y=-a;}
   LN=4;table(lo,-.6,0,.8,1,.7);chair(lo,-.6,0,1.5,Math.PI);barrel(lo,.9,0,-1.2);box(lo,.04,.5,.04,M.iron,0,H-.25,0);cyl(lo,.17,.13,.32,M.lamp,0,H-.75,0,6);
   if(O){obsC(fu-.6,fv+.8,.6,DY-1,DY+2);obsC(fu+.6,fv+.6,.9,DY-1,DY+4);obsC(fu+.9,fv-1.2,.45,DY-1,DY+2);}
+  if(PF())PF().farol(lo,new T.Group(),{RI,H});
   mergeInto(lo,bg,'Farol · térreo');
   const tw=new T.Group();
-  cyl(tw,1.8,2.25,7,M.stone,0,H,0,16);for(const hh of [H+.1,H+3.5])cyl(tw,2.1,2.1,.3,M.gold,0,hh,0,16);
+  if(PF())PF().farol(new T.Group(),tw,{RI,H});else{cyl(tw,1.8,2.25,7,M.stone,0,H,0,16);for(const hh of [H+.1,H+3.5])cyl(tw,2.1,2.1,.3,M.gold,0,hh,0,16);
   cyl(tw,2.4,2.4,.4,M.dark,0,H+7,0,16);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;box(tw,.14,2.2,.14,M.iron,Math.cos(a)*1.4,H+8.5,Math.sin(a)*1.4);}
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(tw,.08,.8,.08,M.iron,Math.cos(a)*2.3,H+7.6,Math.sin(a)*2.3);}const rl=new T.Mesh(new T.TorusGeometry(2.3,.05,4,32),M.iron);rl.rotation.x=Math.PI/2;rl.position.y=H+8;tw.add(rl);
-  const roof=new T.Mesh(new T.ConeGeometry(2.2,2.4,16),M.copper);roof.position.y=H+10.8;tw.add(roof);box(tw,.12,1.2,.12,M.gold,0,H+12.4,0);
+  const roof=new T.Mesh(new T.ConeGeometry(2.2,2.4,16),M.copper);roof.position.y=H+10.8;tw.add(roof);box(tw,.12,1.2,.12,M.gold,0,H+12.4,0);}
   mergeInto(tw,up,'Farol · torre');
-  mkCrystal(up,0,H+8.6,0,.9);
+  mkCrystal(up,0,H+8.65,0,.75);
   const beacon=new T.PointLight('#8fe0ff',1.2,40,1.6);beacon.position.set(0,H+8.6,0);up.add(beacon);
   lighthouse={bg,upper:up,beacon,walls:{},name:'Farol',L:0,D:0,inRect:(u,v)=>Math.hypot(u-fu,v-fv)<RI-.3,cuW:()=>fu,cvW:()=>fv};buildings.push(lighthouse);
  }
@@ -430,7 +439,7 @@ function build(api,isl){
    for(let k=0;k<=NK;k++){const f=k/NK*Math.PI,lat=w*Math.cos(f),y=-d*Math.pow(Math.sin(f),.85);pos.push(sx(s),y,lat);uv.push(s*LEN/3,f/Math.PI*3);}}
   for(let i=0;i<NS;i++)for(let k=0;k<NK;k++){const a=i*(NK+1)+k,b=a+1,c=a+NK+1,d=c+1;ix.push(a,b,c,b,d,c);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
-  const sg=new T.Group();sg.add(new T.Mesh(geo,M.hull));
+  const sg=new T.Group();if(PF())PF().navio(sg,{LEN,wAt,dAt,GW,CX:sx(.12),CL:7.5,CD:7.4,CH:2.8});else{sg.add(new T.Mesh(geo,M.hull));
   const sh=new T.Shape();for(let i=0;i<=40;i++){const s=i/40;sh[i?'lineTo':'moveTo'](sx(s),wAt(s));}for(let i=40;i>=0;i--){const s=i/40;sh.lineTo(sx(s),-wAt(s));}
   const dg=new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false});dg.rotateX(Math.PI/2);const duv=dg.attributes.uv;for(let i=0;i<duv.count;i++)duv.setXY(i,duv.getX(i)/2.5,duv.getY(i)/2.5);
   sg.add(new T.Mesh(dg,M.deck));
@@ -445,23 +454,27 @@ function build(api,isl){
     const pg=new T.PlaneGeometry(span-.6,sh_,10,6),pp=pg.attributes.position;for(let i=0;i<pp.count;i++){const z=pp.getX(i),y=pp.getY(i);pp.setZ(i,.9*Math.cos(z/(span)*Math.PI)*(.6+.4*Math.cos(y/sh_*Math.PI)));}pg.computeVertexNormals();
     const sail=new T.Mesh(pg,M.sail);sail.rotation.y=Math.PI/2;sail.position.set(mu+.5,yy,0);sg.add(sail);}}
   for(const s of [.3,.55,.8])for(const side of [-1,1]){if(side<0&&Math.abs(s-.5)<.08)continue;sph(sg,.22,M.lamp,sx(s),.7,side*(wAt(s)+.25));}
+  }
   mergeInto(sg,ship,'Navio voador · casco');
   // Velas-asa só do lado de FORA: o lado do píer fica livre para a prancha.
-  for(const [s,size] of [[.5,1.45],[.3,1.05]]){
+  if(PF())for(const [s,size] of [[.52,1.12],[.32,.86]]){const pivot=new T.Group(),q=new T.Group();pivot.position.set(sx(s),.35,wAt(s)+.22);PF().asa(q,size);mergeInto(q,pivot,'Navio voador · asa');ship.add(pivot);wings.push({pivot,ph:s*7});}
+  else for(const [s,size] of [[.5,1.45],[.3,1.05]]){
    const sh2=new T.Shape();sh2.moveTo(0,0);sh2.lineTo(7*size,1.2*size);sh2.quadraticCurveTo(8.5*size,-1*size,6*size,-3.2*size);sh2.quadraticCurveTo(3*size,-2.4*size,0,-1.2*size);sh2.lineTo(0,0);
    const wg=new T.Mesh(new T.ShapeGeometry(sh2),M.wing);wg.rotation.x=-Math.PI/2;const pivot=new T.Group();pivot.position.set(sx(s),.6,wAt(s));pivot.add(wg);ship.add(pivot);wings.push({pivot,ph:s*7});}
-  for(const side of [-1,1]){const hub=new T.Group();hub.position.set(sx(0)-.6,-.8,side*2.4);ship.add(hub);
+  if(PF())for(const side of [-1,1]){const hub=new T.Group();hub.position.set(sx(.045)-1.9,-2.9,side*4.0);ship.add(hub);const rot=new T.Group(),a=new T.Group(),b=new T.Group();PF().helice(a,b);mergeInto(a,rot,'Navio voador · hélice');mergeInto(b,hub,'Navio voador · aro da hélice');hub.add(rot);props.push(rot);
+   const br=new T.Group();for(const y of [-.5,.5])PF().linha(br,[[.7,y*.3,0],[1.3,y*.8+.1,-side*.7],[2.0,y+.25,-side*1.7]],.1,PF().MP.ferro,7);mergeInto(br,hub,'Navio voador · suporte');}
+  else for(const side of [-1,1]){const hub=new T.Group();hub.position.set(sx(0)-.6,-.8,side*2.4);ship.add(hub);
    const shaft=new T.Mesh(new T.CylinderGeometry(.12,.12,1.4,8),M.iron);shaft.rotation.z=Math.PI/2;shaft.position.x=.6;hub.add(shaft);
    const rot=new T.Group();rot.position.x=-.1;hub.add(rot);for(let b=0;b<4;b++){const bl=new T.Mesh(new T.BoxGeometry(.12,1.6,.4),M.gold);bl.position.y=.8;const arm=new T.Group();arm.rotation.x=b*Math.PI/2;arm.add(bl);rot.add(arm);}props.push(rot);}
-  const engine=new T.Group();engine.position.set(sx(.48),-DEPTH-1.1,0);ship.add(engine);
+  const engine=new T.Group();engine.position.set(sx(.48),-DEPTH-(PF()?1.75:1.1),0);ship.add(engine);if(PF()){const q=new T.Group();PF().motor(q);mergeInto(q,engine,'Navio voador · motor');}
   core=new T.Mesh(new T.OctahedronGeometry(1.1,0),M.crystal);core.scale.y=1.5;engine.add(core);
-  for(const [r,t] of [[1.8,.4],[2.4,-.3]]){const ring=new T.Mesh(new T.TorusGeometry(r,.1,6,32),M.gold);ring.rotation.x=Math.PI/2+t;engine.add(ring);rings.push(ring);}
+  for(const [r,t] of (PF()?[[2.0,.4],[2.45,-.3]]:[[1.8,.4],[2.4,-.3]])){const ring=new T.Mesh(new T.TorusGeometry(r,.1,6,32),M.gold);ring.rotation.x=Math.PI/2+t;engine.add(ring);rings.push(ring);}
   engine.add(new T.PointLight('#7fe2ff',1.6,26,1.8));
-  for(const [s,h] of [[.42,17],[.7,14]]){const fg=new T.Mesh(new T.PlaneGeometry(2.4,.9,6,1),M.blue);fg.geometry.translate(1.2,0,0);fg.position.set(sx(s),h+.7,0);ship.add(fg);flags.push(fg);}
+  for(const [s,h] of [[.42,17],[.7,14]]){const fg=new T.Mesh(PF()?(()=>{const P=[],I=[],n=12;for(let i=0;i<=n;i++){const t=i/n;for(const e of [-1,1])P.push(t*3.1-(i===n&&0),e*.42*(1-.55*t)+.12*Math.sin(t*5),.2*Math.sin(t*7));}for(let i=0;i<n-1;i++){const o=i*2;I.push(o,o+2,o+1,o+1,o+2,o+3);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g;})():new T.PlaneGeometry(2.4,.9,6,1),PF()?PF().MP[s<.5?'pano':'verm']:M.blue);if(!PF())fg.geometry.translate(1.2,0,0);fg.position.set(sx(s),h+.7,0);ship.add(fg);flags.push(fg);}
  }
  // Cabine do capitão (popa): porta para a proa, janelas que abrem, interior mobiliado.
  {const L=7.5,D=7.4,H=2.8,cx=sx(.12);
-  const b=building({parent:ship,cu:cx,cv:0,y0:0,worldY:SDY,offU:SU,offV:SV,L,D,H,wallM:M.hull,floorM:M.deck,baseM:M.dark,linha:3,name:'Cabine do capitão',
+  const b=building({parent:ship,cu:cx,cv:0,y0:0,worldY:SDY,offU:SU,offV:SV,L,D,H,wallM:PF()?PF().materiais().cabine:M.hull,floorM:M.deck,baseM:M.dark,navio:true,linha:3,name:'Cabine do capitão',
    openings:[{side:'u+',kind:'door',a:0,w:1.3,y0:0,y1:2.2,label:'porta da cabine'},
     {side:'v+',kind:'window',a:-1.6,w:1.1,y0:1,y1:1.9,label:'janela da cabine'},{side:'v+',kind:'window',a:1.6,w:1.1,y0:1,y1:1.9,label:'janela da cabine'},
     {side:'v-',kind:'window',a:0,w:1.1,y0:1,y1:1.9,label:'janela da cabine'},{side:'u-',kind:'window',a:0,w:1.6,y0:1,y1:1.9,label:'janela da popa'}]});
@@ -477,19 +490,28 @@ function build(api,isl){
   mergeInto(ig,b.bg,'Cabine · interior');
   {const q=(u,v)=>[SU+cx+u,SV+v];let p;
    p=q(-1.2,0);obs(p[0],p[1],.95,.65,SDY-1,SDY+2);p=q(1.6,-D/2+.75);obs(p[0],p[1],1.1,.5,SDY-1,SDY+2);p=q(1.6,D/2-.6);obs(p[0],p[1],.6,.35,SDY-1,SDY+2);p=q(-L/2+.45,-2);obs(p[0],p[1],.25,.9,SDY-1,SDY+3);}
-  const up=new T.Group();box(up,L+.3,.25,D+.3,M.gold,0,H+.1,0);box(up,L,.2,D,M.deck,0,H+.3,0,0,2.5);
+  if(PF())for(const k in b.walls){const q=new T.Group();PF().cabineFora(q,k[0]==='v'?L:D,H,k);mergeInto(q,b.walls[k],'Cabine · entalhes');}
+  const up=new T.Group();if(PF())PF().tombadilho(up,L,D,H);else{box(up,L+.3,.25,D+.3,M.gold,0,H+.1,0);box(up,L,.2,D,M.deck,0,H+.3,0,0,2.5);
   for(const s of [-1,1]){box(up,L,.12,.14,M.light,0,H+1.3,s*(D/2-.1));for(let x=-L/2;x<=L/2;x+=1.2)box(up,.12,1,.12,M.dark,x,H+.8,s*(D/2-.1));}
   box(up,.14,.12,D,M.light,-L/2+.05,H+1.3,0);
   const wheel=new T.Mesh(new T.TorusGeometry(.7,.08,6,16),M.gold);wheel.position.set(1.5,H+1.3,0);wheel.rotation.y=Math.PI/2;up.add(wheel);box(up,.3,1,.3,M.dark,1.5,H+.8,0);
   for(let i=0;i<8;i++){const sp=box(up,.06,.06,1.6,M.gold,1.5,H+1.3,0);sp.rotation.x=i*Math.PI/8;}
-  for(const s of [-1,1])sph(up,.28,M.lamp,-L/2-.3,H+.7,s*(D/2-.6));
+  for(const s of [-1,1])sph(up,.28,M.lamp,-L/2-.3,H+.7,s*(D/2-.6));}
   mergeInto(up,b.upper,'Cabine · tombadilho');
  }
  // Prancha de embarque.
  {const pg=new T.Group(),v0=PH-.1,v1=SV-wAt(.5)+.1,len=v1-v0,ang=Math.atan2(SDY-DY,len);
+  if(PF()){const k=PF(),MP=k.MP,h=t=>DY+(SDY-DY)*t,zz=t=>v0+len*t,n=Math.round(len/.3);for(let i=0;i<=n;i++){const t=i/n,q=k.peca(pg,GW-.45,.07,.26,MP.tabua,GU,h(t)-.015,zz(t));q.rotation.x=-ang;if(i%2&&i<n)k.peca(pg,GW-.6,.035,.05,MP.viga,GU,h(t)+.035,zz(t)+.0);}
+   for(const s of [-1,1]){const x=GU+s*(GW/2-.2);k.trilho(pg,[[x,h(0)-.2,v0-.1],[x,h(1)-.2,v1+.1]],.12,.17,MP.noz);for(const t of [0,.5,1]){k.linha(pg,[[x,h(t),zz(t)],[x,h(t)+1.0,zz(t)]],.045,MP.noz,7);sph(pg,.075,MP.ouro,x,h(t)+1.04,zz(t));if(t<1)for(const a of [.5,.92])k.linha(pg,k.curva([x,h(t)+a,zz(t)],[x,h(t+.5)+a,zz(t+.5)],.1,6),.026,MP.corda,5);}}
+   // amarras do navio nos cabeços
+   for(const [u,du] of [[GU-6,-4],[GU+6,4.5],[GU-13,2.5],[GU+13,-2.5]])k.linha(pg,k.curva([u,DY+.4,PH-.8],[u+du,SDY+.0,SV-wAt((u+du-SU)/LEN+.5)-.05],.55,10),.045,MP.corda,6);}else{
   const pl=box(pg,GW-.4,.14,Math.hypot(len,SDY-DY),M.deck,GU,(DY+SDY)/2-.05,(v0+v1)/2,0,1.5);pl.rotation.x=-ang;
   for(const s of [-1,1]){const r=box(pg,.06,.06,Math.hypot(len,SDY-DY),M.rope,GU+s*(GW/2-.2),(DY+SDY)/2+1,(v0+v1)/2);r.rotation.x=-ang;for(const vv of [v0,v1]){box(pg,.12,1.1,.12,M.dark,GU+s*(GW/2-.2),(vv===v0?DY:SDY)+.5,vv);sph(pg,.09,M.gold,GU+s*(GW/2-.2),(vv===v0?DY:SDY)+1.1,vv);}}
+  }
   mergeInto(pg,root,'Prancha de embarque');}
+
+ // barquinhos de balão amarrados do lado de fora do píer
+ const botes=[];if(PF())for(const [u,v,ry,c] of [[E+14,-PH-3.1,.12,0],[E+23.5,-PH-3.4,-.1,1]]){const G=new T.Group(),q=new T.Group();PF().barquinho(q,c);mergeInto(q,G,'Porto dos Ventos · barquinho');G.position.set(u,DY-.75,v);G.rotation.y=ry;root.add(G);botes.push({G,y:DY-.75,ph:u});const am=new T.Group();PF().linha(am,PF().curva([u+1.4,DY-.1,v+.4],[u+2.1,DY+.5,-PH+.1],.3,8),.03,PF().MP.corda,5);mergeInto(am,root,'Porto dos Ventos · amarra');}
 
  // ---------- Chão, colisão e limite ----------
  const deckW=s=>wAt(s)-.45;
@@ -507,6 +529,7 @@ function build(api,isl){
   return null;
  });
  if(O){for(let i=0;i<40;i++){const s=(i+.5)/40;for(const side of [-1,1]){if(side<0&&Math.abs(s-.5)<GW/2/LEN+.01)continue;const u=SU+(s-.5)*LEN,v=SV+side*wAt(s);const w=W(u,v);O.addBox({x:w.x,z:w.z,hw:LEN/80+.05,hd:.2,rot:-P.angle,ymin:SDY-.6,ymax:SDY+3});}}
+  if(PF()){obs(SU+4.1,SV,1.2,1.0,SDY-.6,SDY+1.5);obsC(SU+11.2,SV,.7,SDY-.6,SDY+2);obs(SU-7.7,SV+wAt(.28)-.9,1.9,.6,SDY-.6,SDY+2);obs(SU-7.2,SV-wAt(.29)+.8,1.2,.5,SDY-.6,SDY+2);obs(SU+6.65,SV+wAt(.68)-.75,.9,.45,SDY-.6,SDY+2);}
   for(const s of [.42,.7]){const w=W(SU+(s-.5)*LEN,SV);O.addCircle(w.x,w.z,.45,{ymin:SDY-.6,ymax:SDY+5});}
   for(const s of [-1,1]){const w=W(GU+s*(GW/2-.1),(PH+SV-wAt(.5))/2);O.addBox({x:w.x,z:w.z,hw:.1,hd:(SV-wAt(.5)-PH)/2+.2,rot:-P.angle,ymin:DY-.6,ymax:SDY+3});}}
  const baseClamp=window.arcanoIslandClamp;
@@ -524,6 +547,7 @@ function build(api,isl){
  let saved=null,curIn=null,last=performance.now();const t0=performance.now();
  (function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;const t=(now-t0)/1000;
   ship.position.y=SDY+Math.sin(t*.8)*.04;
+  for(const b of botes){b.G.position.y=b.y+Math.sin(t*.9+b.ph)*.09;b.G.rotation.z=Math.sin(t*.7+b.ph)*.018;b.G.rotation.x=Math.sin(t*.6+b.ph*2)*.022;}
   for(const w of wings)w.pivot.rotation.x=-.35+Math.sin(t*.9+w.ph)*.1;
   for(const p of props)p.rotation.x+=.18;core.rotation.y=t*.8;rings[0].rotation.z=t*.6;rings[1].rotation.z=-t*.45;
   for(const c of crystals)c.rotation.y=t*.7;for(let i=0;i<flags.length;i++)flags[i].rotation.y=Math.sin(t*2+i)*.25;
@@ -549,6 +573,7 @@ function build(api,isl){
  // marcas para a exportação do Godot (sem efeito no jogo): luz da noite = base + noite×k
  M.glass.userData.noite=[.15,1.2];M.lamp.userData.noite=[.45,2.2];
  setInterval(()=>{const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;
+  if(PF())PF().MP.janela.emissiveIntensity=.06+night*1.5;
   M.glass.emissiveIntensity=.15+night*1.2;M.lamp.emissiveIntensity=.45+night*2.2;lighthouse.beacon.intensity=1.2+night*2.5;},1000);
  return {root,ship,interact,buildings,anim:{SDY,wings,props,core,rings,crystals,flags,beacon:lighthouse.beacon}};
 }
