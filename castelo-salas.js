@@ -875,8 +875,8 @@ function andarDama(){const D='DM',ro=OJ?OJ.mat('damRoxo'):M.velvet,pr=OJ?OJ.mat(
  // tacos escuros da frente do elevador até a janela, passadeira roxa
  K.box(K.g,15.9,.016,16.1,R.taco[0],0,K.y0+K.F+.008,-.6,0,2.6);
  {const p=peca(0,-1.9,0);Bb(p,2.5,.014,13.0,ro,0,.016,0,0,1.4);for(const e of [-1,1]){Bb(p,.07,.016,13.0,M.goldM,e*1.22,.016,0);Bb(p,.025,.016,13.0,M.goldM,e*1.08,.0175,0);}}
- // janelão com vitral, moldura de pedra e cortinas pesadas
- {const p=peca(0,zf-.02,PI),W=2.95,B0=.9,HR=2.9,HA=2.45,sh=(w,b)=>{const s=new T.Shape();s.moveTo(-w,-b);s.lineTo(w,-b);s.lineTo(w,HR);s.quadraticCurveTo(w*.92,HR+HA*.62,0,HR+HA+b);s.quadraticCurveTo(-w*.92,HR+HA*.62,-w,HR);s.closePath();return s;};
+ // janelão com vitral, moldura de pedra e cortinas pesadas (some junto com a parede da frente)
+ {const g0=K.g;K.g=K.gFrente||g0;const p=peca(0,zf-.02,PI);K.g=g0;const W=2.95,B0=.9,HR=2.9,HA=2.45,sh=(w,b)=>{const s=new T.Shape();s.moveTo(-w,-b);s.lineTo(w,-b);s.lineTo(w,HR);s.quadraticCurveTo(w*.92,HR+HA*.62,0,HR+HA+b);s.quadraticCurveTo(-w*.92,HR+HA*.62,-w,HR);s.closePath();return s;};
   const v=sh(W,0),g=new T.ShapeGeometry(v,20),uv=g.attributes.uv,pp=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pp.getX(i)+W)/(2*W),pp.getY(i)/(HR+HA));Ms(p,g,R.vitralDama,0,B0,.03);
   const fr=sh(W+.28,.28);fr.holes.push(new T.Path(v.getPoints(20)));ext(p,fr,.2,.03,M.trim,0,B0,.0,0,0,0,20);const f2=sh(W+.05,.05);f2.holes.push(new T.Path(v.getPoints(20)));ext(p,f2,.05,.01,M.goldM,0,B0,.2,0,0,0,20);
   for(const x of [-W/3,W/3])Bb(p,.05,HR+HA*.82,.05,M.iron,x,B0,.06);Bb(p,2*W,.05,.05,M.iron,0,B0+HR*.5,.06);Bb(p,2*W,.05,.05,M.iron,0,B0+HR,.06);

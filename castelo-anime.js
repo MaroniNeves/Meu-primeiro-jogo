@@ -772,9 +772,9 @@ function build(api,site){
   mk(sh.west,.5,BZ1-BZ0,-DM-.25,zc,'oeste');mk(sh.east,.5,BZ1-BZ0,DM+.25,zc,'leste');mk(sh.back,2*DM+1,.5,0,BZ0+.25,'fundo');mk(sh.front,2*DM+1,.5,0,BZ1-.25,'frente');
   obsBox(-DM-.25,zc,.25,(BZ1-BZ0)/2,k);obsBox(DM+.25,zc,.25,(BZ1-BZ0)/2,k);obsBox(0,BZ0+.25,DM+.5,.25,k);obsBox(0,BZ1-.25,DM+.5,.25,k);
   const paredes=[{eixo:'x',c:-DM,n:1,a0:BZ0+.5,a1:BZ1-.5},{eixo:'x',c:DM,n:-1,a0:BZ0+.5,a1:BZ1-.5},{eixo:'z',c:BZ0+.5,n:1,a0:-DM,a1:DM},{eixo:'z',c:BZ1-.5,n:-1,a0:-DM,a1:DM}],SALAS=window.arcanoCasteloSalas;
-  if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan:{frente:[],fundo:[],oeste:[],leste:[]},EL,DM,
+  if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gFrente:P,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan:{frente:[],fundo:[],oeste:[],leste:[]},EL,DM,
    obs:(lx,lz,hw,hd,rot)=>obsBox(lx,lz,hw,hd,k,rot),armadura:(x,z,rot,v,e)=>armadura(inn,x,z,rot,v,e,k,y0)});
-  mergeInto(tmp,inn,'Interior do castelo · Sala da Dama',WUV);chamas(inn,FL,k);mergeInto(tetoG,lus,'Teto da Sala da Dama');chamas(lus,FLt,k,true);
+  mergeInto(tmp,inn,'Interior do castelo · Sala da Dama',WUV);mergeInto(P,sh.front,'Sala da Dama · janelão');chamas(inn,FL,k);mergeInto(tetoG,lus,'Teto da Sala da Dama');chamas(lus,FLt,k,true);
   {const CLm=window.arcanoCloth;if(CLm)for(const b of BN){const m=CLm.banner(b[0],b[1],{kind:b[2],indoor:true});m.position.set(b[3],b[4],b[5]);inn.add(m);}}}
 
  // ===== Núcleo de energia no sino =====
