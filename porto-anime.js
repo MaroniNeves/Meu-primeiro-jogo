@@ -573,7 +573,7 @@ function build(api,isl){
  // marcas para a exportação do Godot (sem efeito no jogo): luz da noite = base + noite×k
  M.glass.userData.noite=[.15,1.2];M.lamp.userData.noite=[.45,2.2];
  setInterval(()=>{const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;
-  if(PF())PF().MP.janela.emissiveIntensity=.06+night*1.5;
+  M.glass.userData.vidro=1;if(PF())PF().MP.janela.emissiveIntensity=.06+night*1.5;
   M.glass.emissiveIntensity=.15+night*1.2;M.lamp.emissiveIntensity=.45+night*2.2;lighthouse.beacon.intensity=1.2+night*2.5;},1000);
  return {root,ship,interact,buildings,anim:{SDY,wings,props,core,rings,crystals,flags,beacon:lighthouse.beacon}};
 }

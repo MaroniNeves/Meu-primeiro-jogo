@@ -286,5 +286,6 @@ function windowTile(){
  return {map:tex(cm,true),emit:tex(ce,true)};
 }
 function apply(material,t,scale){if(!material||!t)return material;material.bumpMap=t.bump;material.bumpScale=scale!=null?scale:2;material.needsUpdate=true;return material;}
-window.arcanoTex={stone,cobble,wood,marble,shingles,plaster,windowTile,apply};
+const marca=(fn,t)=>o=>{const r=fn(o);if(r&&r.bump)r.bump.userData={tipo:t};return r;};   // tons-procedurais.js sabe o que é pedra (relevo)
+window.arcanoTex={stone:marca(stone,'stone'),cobble:marca(cobble,'cobble'),wood,marble,shingles:marca(shingles,'shingles'),plaster,windowTile,apply};
 })();

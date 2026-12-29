@@ -237,7 +237,7 @@ function patchLand(material){
 
 /* ---------- Pedras ---------- */
 // Cinza-azulado nas laterais, topo claro com musgo e contorno escuro.
-const ROCK_KEY='anime-rock-v2';
+const ROCK_KEY='anime-rock-v3';
 const ROCK_NAME=/pedra|pedrinha|rock|seixo|stone/i;
 // Grupos cujos filhos (às vezes sem nome) são pedras.
 const ROCK_GROUP=/pedra original|rochas|rocks.fbx|pedras do leito|leito do rio/i;
@@ -296,7 +296,16 @@ function patchRock(material){
     rock=mix(rock,moss*(.85+.3*grain),smoothstep(.72,.92,up)*.65);
     rock*=mix(1.,clamp(tex*2.,.8,1.15),.2);
     diffuseColor.rgb=rock*.85;
+    #ifdef ROCHA_REL
+     vec3 rn=normalize(cross(dFdx(wp),dFdy(wp)));vec3 rw=pow(abs(rn),vec3(4.));rw/=rw.x+rw.y+rw.z;float rk=1.-smoothstep(16.,34.,length(vViewPosition));
+     if(rk>.01){vec3 q=wp*.62;vec4 a=texture2D(uRocha,q.zy),b=texture2D(uRocha,q.xz),c=texture2D(uRocha,q.xy);vec2 g1=a.gb*2.-1.,g2=b.gb*2.-1.,g3=c.gb*2.-1.;
+      rochaG=(vec3(0.,g1.y,g1.x)*rw.x+vec3(g2.x,0.,g2.y)*rw.y+vec3(g3.x,g3.y,0.)*rw.z)*rk;float tn=a.r*rw.x+b.r*rw.y+c.r*rw.z,rc=a.a*rw.x+b.a*rw.y+c.a*rw.z;
+      diffuseColor.rgb*=mix(1.,(.70+.60*tn)*(1.-.42*smoothstep(.3,.9,rc)),rk);}
+    #endif
    }`);
+  const PI_=window.arcanoPedrasIlha;
+  if(PI_&&shader.fragmentShader.includes('#include <normal_fragment_maps>')){shader.uniforms.uRocha={value:PI_.textura()};
+   shader.fragmentShader='#define ROCHA_REL\nuniform sampler2D uRocha;vec3 rochaG=vec3(0.);\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(normal-mat3(viewMatrix)*rochaG*.75);');}
  };
  const baseKey=material.customProgramCacheKey;
  material.customProgramCacheKey=function(){return (baseKey?baseKey.call(this):'')+ROCK_KEY;};

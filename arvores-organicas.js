@@ -27,8 +27,18 @@ function barkTex(kind){
   for(const y of [60,188]){g.fillStyle='rgba(206,226,190,.35)';g.fillRect(0,y+6,128,14);g.fillStyle='#e0cf74';g.fillRect(0,y-4,128,6);g.fillStyle='#4a5a22';g.fillRect(0,y+2,128,4);}}
  const t=tex(c,true);cache[k]=t;return t;
 }
+// site v124: ramo com várias folhas no mesmo cartão. Longe (ou no celular) cada cartão cobre mais área; antes ele era UMA folha esticada
+function ramoTex(base,nv){const f=leafTex(base).image,S=nv>1?512:256,c=canvas(S,S),g=c.getContext('2d'),R=mkRng(base.length*61+nv*17+base.charCodeAt(1));
+ const tons=[-.42,-.26,-.12,0,0,.16].map(v=>{const q=canvas(f.width,f.height),h=q.getContext('2d');h.drawImage(f,0,0);h.globalCompositeOperation='source-atop';h.fillStyle=v<0?'rgba(16,30,46,'+(-v)+')':'rgba(255,255,226,'+v+')';h.fillRect(0,0,q.width,q.height);return q;});
+ const ramo=(x,y,a,L,lf,n)=>{const dx=Math.sin(a),dy=-Math.cos(a),fl=[];for(let i=0;i<n;i++){const t=.12+.88*i/(n-1),sd=i%2?1:-1;fl.push(i===n-1?[x+dx*L,y+dy*L,a+(R()-.5)*.2,1]:[x+dx*L*t,y+dy*L*t,a+sd*(1.12-.45*t+(R()-.5)*.35),.86+R()*.24]);}
+  g.strokeStyle='rgba(74,58,36,.95)';g.lineWidth=S*(nv>1?.007:.013);g.beginPath();g.moveTo(x,y);g.lineTo(x+dx*L,y+dy*L);g.stroke();
+  for(const [px,py,an,k] of fl){const w=lf*k*S;g.save();g.translate(px,py);g.rotate(an);g.drawImage(tons[Math.floor(R()*tons.length)],-w/2,-w*.93,w,w);g.restore();}};
+ if(nv===1){ramo(S*.5,S*.99,0,S*.68,.31,9);ramo(S*.5,S*.80,-.85,S*.24,.27,4);ramo(S*.5,S*.78,.85,S*.24,.27,4);}
+ else{for(const [x,y,a,L,n] of [[.5,.98,0,.70,10],[.5,.84,-.98,.42,8],[.5,.82,.98,.42,8],[.5,.60,-.80,.36,7],[.5,.58,.80,.36,7],[.5,.96,-1.25,.30,6],[.5,.96,1.25,.30,6]])ramo(S*x,S*y,a,S*L,.165,n+1);}
+ return tex(c,false);}
+const IDEAL={maple:.36,oakleaf:.36,round:.27,small:.22,fan:.28,olive:.22,lance:.42,broad:.32};   // tamanho natural da folha, em metros
 function leafTex(kind){
- const k='l'+kind;if(cache[k])return cache[k];
+ const k='l'+kind;if(cache[k])return cache[k];const hs=kind.indexOf('#');if(hs>0)return cache[k]=ramoTex(kind.slice(0,hs),+kind.slice(hs+1));
  const SZ=kind==='oakleaf'?256:128,c=canvas(SZ,SZ),g=c.getContext('2d');g.translate(SZ/2,SZ/2);g.scale(SZ/128,SZ/128);
  const vein=(col)=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(0,-54);g.lineTo(0,56);g.stroke();for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(0,i*14);g.lineTo(24,i*14-12);g.moveTo(0,i*14);g.lineTo(-24,i*14-12);g.stroke();}};
  if(kind==='blossom'){
@@ -94,7 +104,7 @@ function leafTex(kind){
 }
 const matCache={};
 function barkMat(kind){return matCache['b'+kind]||(matCache['b'+kind]=(m=>window.arcanoCasca&&!/birch|bambu/.test(kind)?window.arcanoCasca.musgo(m):m)(new T.MeshStandardMaterial({name:'casca '+kind,map:barkTex(kind),roughness:1,side:T.DoubleSide})));}
-function leafMat(kind){if(matCache['l'+kind])return matCache['l'+kind];const m=matCache['l'+kind]=new T.MeshStandardMaterial({map:leafTex(kind),alphaTest:.45,side:T.DoubleSide,vertexColors:true,roughness:1,name:'tree leaf '+kind});if(window.arcanoPaintLeaf)window.arcanoPaintLeaf(m);return m;}
+function leafMat(kind){if(matCache['l'+kind])return matCache['l'+kind];const m=matCache['l'+kind]=new T.MeshStandardMaterial({map:leafTex(kind),alphaTest:kind.indexOf('#')>0?.36:.45,side:T.DoubleSide,vertexColors:true,roughness:1,name:'tree leaf '+kind});if(window.arcanoPaintLeaf)window.arcanoPaintLeaf(m);return m;}
 
 /* ---------- Construção ---------- */
 function Builder(kind,R){
@@ -135,6 +145,7 @@ function Builder(kind,R){
   for(let i=0;i<nl;i++){let vx=Rl()-.5,vy=Rl()-.15,vz=Rl()-.5;if(opt.flat)vy*=.25;const l=Math.hypot(vx,vy,vz)||1;lobes.push({x:vx/l*.62,y:vy/l*.5,z:vz/l*.62,r:.42+Rl()*.2,w:1});}
   const wsum=lobes.reduce((a,b)=>a+b.w*b.r*b.r,0),per=lod===2?2:lod===1?4:9,minS=lod?1:2;
   if(lod){let est=0;for(const lb of lobes)est+=Math.max(minS,Math.round(n*lb.w*lb.r*lb.r/wsum/per))*per;size*=Math.min(2.6,Math.sqrt(n0/est))*.9;}
+  const real=ALIGNED[lk],ideal=IDEAL[lk];if(ideal){const q=size*1.25/ideal;if(q>2.7)lk+='#2';else if(q>1.25)lk+='#1';}
   for(const lb of lobes){
    const share=n*lb.w*lb.r*lb.r/wsum,sprigs=Math.max(minS,Math.round(share/per));
    // galho principal do lóbulo (do centro da massa até o centro do lóbulo)
@@ -153,7 +164,7 @@ function Builder(kind,R){
      const t=.45+.55*Rl(),px=s0[0]+dx*t+(Rl()-.5)*size*.5,py=s0[1]+dy*t+(Rl()-.5)*size*.5,pz=s0[2]+dz*t+(Rl()-.5)*size*.5;
      const pc=palette[Math.floor(Rl()*palette.length)],col=pc.map(v=>Math.min(1.2,v*(br+(Rl()-.5)*.08))),sz=size*(1.0+Rl()*.5);
      const nrm=[vx*.8,vy*.8+.35,vz*.8];
-     if(ALIGNED[lk]){ // folha presa ao galhinho, apontando para fora e abrindo para os lados
+     if(real){ // folha presa ao galhinho, apontando para fora e abrindo para os lados
       const ang=(Rl()-.5)*1.6,ca=Math.cos(ang),sa=Math.sin(ang);let sx=Rl()-.5,sy=Rl()-.5,sz2=Rl()-.5;const dd=sx*dir[0]+sy*dir[1]+sz2*dir[2];sx-=dd*dir[0];sy-=dd*dir[1];sz2-=dd*dir[2];const sl=Math.hypot(sx,sy,sz2)||1;sx/=sl;sy/=sl;sz2/=sl;
       const v=[dir[0]*ca+sx*sa,dir[1]*ca+sy*sa-.12,dir[2]*ca+sz2*sa],vl=Math.hypot(...v);v[0]/=vl;v[1]/=vl;v[2]/=vl;
       let u=[v[1]*sz2-v[2]*sy,v[2]*sx-v[0]*sz2,v[0]*sy-v[1]*sx];const ul=Math.hypot(...u)||1;u=[u[0]/ul,u[1]/ul,u[2]/ul];

@@ -64,7 +64,9 @@ void main(){
 uniform sampler2D tColor,tAO,tDepth,tVol,tBri;uniform vec3 uSolCor,uNevL,uNevS;uniform float uNev,uVol,uBri,uAO,uTraco,uNear,uFar,uPint,uDia,uCor,uQuente;uniform vec2 uAORes,uPx,uPxV;varying vec2 vUv;
 float lz(vec2 uv){float d=texture2D(tDepth,uv).r;return uNear*uFar/(uFar-d*(uFar-uNear));}
 void main(){
- vec4 ca=texture2D(tColor,vUv);vec3 c=ca.rgb;float emite=clamp(1.-ca.a,0.,1.);
+ vec4 ca=texture2D(tColor,vUv);vec3 c=clamp(ca.rgb,0.,64.);
+ {float mx=max(c.r,max(c.g,c.b));if(mx>.88){float n=.88+.12*(1.-exp(-(mx-.88)/.12*.9));c=mix(c*(n/mx),vec3(n),smoothstep(1.1,3.,mx)*.75);}}   // passou do branco: desce suave, sem estourar de uma vez
+float emite=clamp(1.-ca.a,0.,1.);
  if(uTraco>0.){float d0=texture2D(tDepth,vUv).r;if(d0<.99999){float z0=lz(vUv);
   float m=max(max(lz(vUv+vec2(uPx.x,0.)),lz(vUv-vec2(uPx.x,0.))),max(lz(vUv+vec2(0.,uPx.y)),lz(vUv-vec2(0.,uPx.y))));
   float e=smoothstep(.07,.15,(m-z0)/z0)*(1.-smoothstep(45.,110.,z0));c=mix(c,c*vec3(.2,.14,.22),e*uTraco);}}
@@ -102,7 +104,7 @@ void main(){
   // a névoa tem cor própria: clara onde o sol bate nela, azulada na sombra
   c=mix(c,mix(uNevS,uNevL,clamp(lv.b,0.,1.)),clamp(lv.g*uNev,0.,.78));
   c=c+(1.-c)*uSolCor*clamp(lv.r*uVol,0.,.75);}
- if(uBri>0.){vec3 b=texture2D(tBri,vUv).rgb*uBri;c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b,0.,.95));}
+ if(uBri>0.){vec3 b=texture2D(tBri,vUv).rgb*uBri;b=b/(1.+b*.35);c=1.-(1.-clamp(c,0.,1.))*exp(-b*1.15);}
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
   {tColor:{value:null},tAO:{value:null},tDepth:{value:null},tVol:{value:null},tBri:{value:null},uSolCor:{value:new T.Color(1,.95,.86)},uVol:{value:0},uNev:{value:0},uNevL:{value:new T.Color(.93,.96,1)},uNevS:{value:new T.Color(.6,.72,.86)},uBri:{value:0},uPxV:{value:new T.Vector2()},uAO:{value:0},uAORes:{value:new T.Vector2()},uTraco:{value:0},uPint:{value:0},uDia:{value:1},uCor:{value:1},uQuente:{value:0},uNear:{value:.1},uFar:{value:1000},uPx:{value:new T.Vector2()}});
 
@@ -151,7 +153,9 @@ void main(){float z0=z(vUv),w=0.;vec3 t=vec3(0.);for(int i=-3;i<=3;i++){float f=
 
  // brilho dos emissivos (site v118): só o que emite entra (alfa da imagem interna, luz-nova.js), espalhado em quatro tamanhos
  const briMat=mk(`uniform sampler2D tIn;uniform vec2 uP;varying vec2 vUv;
-vec3 b(vec2 o){vec4 c=texture2D(tIn,vUv+o*uP);float m=clamp(1.-c.a,0.,1.)+clamp(c.a-1.,0.,1.)*.28;return clamp(c.rgb*c.rgb*(.5+c.rgb),0.,1.6)*m;}
+vec3 b(vec2 o){vec4 c=texture2D(tIn,vUv+o*uP);if(!(c.r>=0.&&c.r<1e4))c.r=0.;if(!(c.g>=0.&&c.g<1e4))c.g=0.;if(!(c.b>=0.&&c.b<1e4))c.b=0.;if(!(c.a>-1e3&&c.a<1e3))c.a=1.;float m=clamp(1.-c.a,0.,1.)+clamp(c.a-1.,0.,1.)*.28;
+ // HDR (site v124): além do que emite, entra tudo o que passa do branco (sol no verniz, no vidro e na água), na força que tiver
+ float mx=max(c.r,max(c.g,c.b));m=max(m,smoothstep(1.3,2.1,mx));vec3 l=min(c.rgb*c.rgb*(.5+c.rgb),vec3(9.))*m;return l/(1.+max(l.r,max(l.g,l.b))*.16);}
 void main(){gl_FragColor=vec4((b(vec2(-1.))+b(vec2(1.,-1.))+b(vec2(-1.,1.))+b(vec2(1.)))*.25,1.);}`,{tIn:{value:null},uP:{value:new T.Vector2()}});
  const desceMat=mk(`uniform sampler2D tIn;uniform vec2 uP;varying vec2 vUv;void main(){vec3 c=texture2D(tIn,vUv).rgb*4.;
  c+=texture2D(tIn,vUv+uP*vec2(-1.,-1.)).rgb+texture2D(tIn,vUv+uP*vec2(1.,-1.)).rgb+texture2D(tIn,vUv+uP*vec2(-1.,1.)).rgb+texture2D(tIn,vUv+uP).rgb;gl_FragColor=vec4(c/8.,1.);}`,{tIn:{value:null},uP:{value:new T.Vector2()}});
@@ -232,7 +236,7 @@ void main(){
    if(aoRT)aoRT.dispose();aoRT=rt(Math.max(8,w>>1),Math.max(8,h>>1));
    if(ldrRT)ldrRT.dispose();ldrRT=rt(w,h);
    if(volRT)volRT.dispose();volRT=rt(Math.max(8,w/3|0),Math.max(8,h/3|0));if(vol2)vol2.dispose();vol2=rt(volRT.width,volRT.height);
-   for(const q of bri)q.dispose();bri=[1,2,3,4].map(k=>rt(Math.max(4,w>>k),Math.max(4,h>>k),{type:T.HalfFloatType}));bri.push(...[1,2,3].map(k=>rt(Math.max(4,w>>k),Math.max(4,h>>k),{type:T.HalfFloatType})));
+   for(const q of bri)q.dispose();bri=[1,2,3,4,5].map(k=>rt(Math.max(4,w>>k),Math.max(4,h>>k),{type:T.HalfFloatType}));bri.push(...[1,2,3,4].map(k=>rt(Math.max(4,w>>k),Math.max(4,h>>k),{type:T.HalfFloatType})));
   }
   if(fs<1&&(!upRT||upRT.width!==W||upRT.height!==H)){if(upRT)upRT.dispose();upRT=rt(W,H,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});}
   return {W,H,w,h};
@@ -279,8 +283,8 @@ void main(){
      cu.uSolCor.value.setRGB(1,.955-.10*baixo,.88-.30*baixo);}}
    {const bf=LN?BRI[cfg.brilho]||0:0;cu.uBri.value=bf;if(bf>0){
      briMat.uniforms.tIn.value=mainRT.texture;briMat.uniforms.uP.value.set(.75/S.w,.75/S.h);pass(briMat,bri[0]);
-     for(let k=1;k<4;k++){desceMat.uniforms.tIn.value=bri[k-1].texture;desceMat.uniforms.uP.value.set(1/bri[k-1].width,1/bri[k-1].height);pass(desceMat,bri[k]);}
-     let de=bri[3];for(let k=2;k>=0;k--){const u=sobeMat.uniforms;u.tIn.value=de.texture;u.tMais.value=bri[k].texture;u.uP.value.set(1.2/de.width,1.2/de.height);u.uK.value=1.35;pass(sobeMat,bri[4+k]);de=bri[4+k];}
+     for(let k=1;k<5;k++){desceMat.uniforms.tIn.value=bri[k-1].texture;desceMat.uniforms.uP.value.set(1/bri[k-1].width,1/bri[k-1].height);pass(desceMat,bri[k]);}
+     let de=bri[4];for(let k=3;k>=0;k--){const u=sobeMat.uniforms;u.tIn.value=de.texture;u.tMais.value=bri[k].texture;u.uP.value.set(1.2/de.width,1.2/de.height);u.uK.value=1.22;pass(sobeMat,bri[5+k]);de=bri[5+k];}
      cu.tBri.value=de.texture;cu.uBri.value=bf*.55;}}
    cu.tColor.value=mainRT.texture;cu.tAO.value=aoRT.texture;cu.uAO.value=ao>0?1:0;cu.uAORes.value.set(aoRT.width,aoRT.height);
    {const tr=TRACO[cfg.traco]||0,k=Math.max(1.2,S.h/640);const ep=window.arcanoEstilo&&window.arcanoEstilo.ligado;cu.uTraco.value=ep?tr*.22:tr;cu.uPint.value=ep?1:0;cu.uCor.value=CORES[cfg.cores]!=null?CORES[cfg.cores]:1;cu.uDia.value=ep?window.arcanoEstilo.uniforms.epDia.value:1;cu.tDepth.value=mainRT.depthTexture;cu.uNear.value=c.near;cu.uFar.value=c.far;cu.uPx.value.set(k/S.w,k/S.h);}
