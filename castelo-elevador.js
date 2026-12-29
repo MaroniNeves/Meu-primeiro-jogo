@@ -17,17 +17,19 @@ function runas(S){const c=document.createElement('canvas');c.width=c.height=S;co
  g.beginPath();for(let i=0;i<16;i++){const a=i/16*TAU-Math.PI/2,r=(i%2?.07:i%4?.15:.22)*u;g[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.fill();
  const t=new T.CanvasTexture(c);t.anisotropy=4;return t;}
 window.arcanoElevadorCastelo=function(cx){
- const {root,EL,FH,NT,nomes,M}=cx,TOPO=k=>k*FH+.4,RP=EL.r-.04;
- const g=new T.Group();g.name='Elevador mágico';g.position.set(EL.x,TOPO(0),EL.z);root.add(g);
+ // frustumCulled=false: so-na-tela.js não pode guardar o lugar do elevador (ele viaja) e escondê-lo por engano
+ const {root,EL,FH,NT,nomes,M}=cx,TOPO=k=>k*FH+.425,RP=EL.r-.04;
+ const g=new T.Group();g.name='Elevador mágico';g.position.set(EL.x,TOPO(0),EL.z);root.add(g);g.userData.semCongelar=true;
  const pedra=new T.MeshStandardMaterial({color:'#39406a',roughness:.3,name:'elevador pedra'}),ouro=M.gold;
- const add=(geo,m,y,pai)=>{const q=new T.Mesh(geo,m);q.position.y=y||0;q.receiveShadow=true;q.userData.descolaFixo=true;(pai||g).add(q);return q;};
+ const add=(geo,m,y,pai)=>{const q=new T.Mesh(geo,m);q.position.y=y||0;q.receiveShadow=true;q.frustumCulled=false;q.userData.descolaFixo=true;(pai||g).add(q);return q;};
  add(new T.CylinderGeometry(RP,RP-.12,.2,48),pedra,-.1);
  add(new T.TorusGeometry(RP-.03,.045,8,56).rotateX(Math.PI/2),ouro,.0);
  add(new T.CylinderGeometry(RP-.2,.5,.42,28,1),ouro,-.4);
  const cri=new T.MeshStandardMaterial({color:'#bfeaff',emissive:new T.Color('#58b8ff'),emissiveIntensity:1.2,roughness:.15,flatShading:true,name:'elevador cristal'});
  {const c=add(new T.OctahedronGeometry(.42,0),cri,-1.05);c.scale.y=1.6;}
  const tex=runas(1024),luz=(cor,op)=>new T.MeshBasicMaterial({map:tex,color:cor,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false});
- const r1=add(new T.CircleGeometry(RP-.1,48).rotateX(-Math.PI/2),luz('#8fdcff',.85),.018);r1.renderOrder=3;
+ // (sem renderOrder: o que é desenhado depois da água do rio some quando ela está no campo de visão, mesmo escondida)
+ const r1=add(new T.CircleGeometry(RP-.1,48).rotateX(-Math.PI/2),luz('#8fdcff',.85),.018);
  // coluna de luz: riscos que sobem, mais forte embaixo
  const U={t:{value:0},f:{value:0},h:{value:FH}};
  const feixe=new T.Mesh(new T.CylinderGeometry(RP-.12,RP-.12,1,40,1,true).translate(0,.5,0),new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
@@ -37,10 +39,10 @@ window.arcanoElevadorCastelo=function(cx){
     float risco=smoothstep(.0,.5,fract(a))*smoothstep(1.,.5,fract(a))*smoothstep(.72,1.,y)*step(.42,r);
     float base=pow(1.-v.y,2.6)*(.30+.10*sin(t*1.7));float o=(base+risco*(.42+.5*f)*(1.-v.y))*smoothstep(1.,.86,v.y);
     gl_FragColor=vec4(mix(vec3(.38,.72,1.),vec3(.74,.62,1.),v.y+.25*r),o*(.75+.5*f));}`}));
- feixe.scale.y=FH-.7;feixe.renderOrder=5;feixe.frustumCulled=false;g.add(feixe);
- const aroM=new T.MeshBasicMaterial({color:'#a9e2ff',transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false}),aros=[0,1,2].map(i=>{const a=add(new T.TorusGeometry(RP-.06,.018,5,56).rotateX(Math.PI/2),aroM,.5);a.renderOrder=5;return a;});
+ feixe.scale.y=FH-.7;feixe.frustumCulled=false;g.add(feixe);
+ const aroM=new T.MeshBasicMaterial({color:'#a9e2ff',transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false}),aros=[0,1,2].map(i=>{const a=add(new T.TorusGeometry(RP-.06,.018,5,56).rotateX(Math.PI/2),aroM,.5);return a;});
  // tampa luminosa do vão no teto (só na primeira pessoa, junto com o teto do andar)
- const tampa=new T.Mesh(new T.CircleGeometry(EL.r+.02,40).rotateX(Math.PI/2),new T.MeshBasicMaterial({map:tex,color:'#6f8fe0',fog:false,side:T.DoubleSide}));tampa.visible=false;root.add(tampa);
+ const tampa=new T.Mesh(new T.CircleGeometry(EL.r+.02,40).rotateX(Math.PI/2),new T.MeshBasicMaterial({map:tex,color:'#6f8fe0',fog:false,side:T.DoubleSide}));tampa.frustumCulled=false;tampa.visible=false;root.add(tampa);
 
  /* ---------- lista de andares ---------- */
  const css=document.createElement('style');css.textContent=`#arcElev{position:fixed;left:calc(50% + 92px);top:46%;transform:translateY(-50%);z-index:58;display:none;flex-direction:column;gap:5px;width:216px}
@@ -56,7 +58,7 @@ body.play-active #arcElev.on{display:flex}body.arc-menu-on #arcElev{display:none
  document.body.append(painel);
  addEventListener('keydown',e=>{if(e.key&&e.key.toLowerCase()==='e'&&!e.repeat&&aberto&&!window.arcanoPausa)E.vai((E.k+1)%NT);});
  let aberto=false,marcado=-1,ult=0;
- const E={k:0,viagem:null,y:0,grupo:g,
+ const E={k:0,viagem:null,y:0,grupo:g,get lista(){return aberto;},
   vai(k){if(E.viagem||k===E.k||!aberto||window.arcanoPausa)return false;const p=cx.jogador();if(!p)return false;
    let dx=p.position.x-cx.site.x-EL.x,dz=p.position.z-cx.site.z-EL.z;const d=Math.hypot(dx,dz)||1,m=Math.min(1,(RP-.7)/d);
    E.viagem={de:E.k,para:k,t:0,dur:1.5+.7*Math.abs(k-E.k),dx:dx*m,dz:dz*m};return true;},
@@ -66,11 +68,12 @@ body.play-active #arcElev.on{display:flex}body.arc-menu-on #arcElev{display:none
   quadro(dentro,andar,lx,lz,pp,agora){const dt=Math.min(.1,Math.max(0,(agora-ult)/1000));ult=agora;U.t.value=agora/1000;const v=E.viagem;
    if(v){v.t+=dt;const q=Math.min(1,v.t/v.dur),s=q*q*q*(q*(q*6-15)+10);E.y=(v.de+(v.para-v.de)*s)*FH;U.f.value=Math.sin(q*Math.PI);
     const p=cx.jogador();if(p){p.position.x=cx.site.x+EL.x+v.dx;p.position.z=cx.site.z+EL.z+v.dz;p.position.y=cx.site.y+E.y+.4;}
-    if(q>=1){E.k=v.para;E.y=E.k*FH;E.viagem=null;if(window.arcanoUI&&window.arcanoUI.avisa)window.arcanoUI.avisa(nomes[E.k],E.k===NT-1?'topo do castelo':E.k?E.k+'º andar':'térreo');}
+    if(q>=1){E.k=v.para;E.y=E.k*FH;E.viagem=null;}
    }else{U.f.value*=.9;if(dentro&&andar!==E.k||!dentro&&E.k){E.k=dentro?andar:0;E.y=E.k*FH;}}
-   g.position.y=E.y+.4;r1.rotation.y=agora*(.00018+.0009*U.f.value);
+   g.position.y=E.y+.425;r1.rotation.y=agora*(.00018+.0009*U.f.value);
    aros.forEach((a,i)=>{const q=(agora*.00022*(1+U.f.value*3)+i/3)%1;a.position.y=.05+q*3.6;a.scale.setScalar(1-.12*q);a.visible=dentro;});aroM.opacity=.38+.3*U.f.value;
    tampa.visible=pp&&dentro&&!E.viagem;tampa.position.set(EL.x,(E.k+1)*FH+(E.k===NT-1?5:-.24),EL.z);if(E.k===NT-1)tampa.visible=false;
+   if(v&&E.viagem){const f=Math.floor((E.y+.5)/FH);if(f>0&&E.y-f*FH>.75){tampa.visible=true;tampa.position.set(EL.x,f*FH+.36,EL.z);}}   // de cima, tapa o vão por onde ele acabou de passar
    aberto=dentro&&!E.viagem&&Math.hypot(lx-EL.x,lz-EL.z)<EL.r-.25;
    if(aberto!==painel.classList.contains('on'))painel.classList.toggle('on',aberto);
    if(marcado!==E.k){marcado=E.k;bts.forEach((b,k)=>b.disabled=k===E.k);}}};

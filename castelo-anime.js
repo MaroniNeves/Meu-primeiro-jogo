@@ -842,7 +842,7 @@ function build(api,site){
    const cam=api.getMainCamera&&api.getMainCamera();
    if(cam){const c=tmpV.copy(cam.position).sub(root.position),S=shells[k];
     const hy=(g,out)=>{if(out>-1)g.visible=false;else if(out<-2.5)g.visible=true;};hy(S.front,c.z-BZ1);hy(S.back,BZ0-c.z);const lb=k===NF?DM:BX;hy(S.west,-lb-c.x);hy(S.east,c.x-lb);}
-   label.textContent=roomName(lx,lz,k)+' · '+floorNames[k];label.style.display='block';
+   label.textContent=roomName(lx,lz,k)+' · '+floorNames[k];label.style.display=elev&&elev.lista?'none':'block';
   }
  }
  requestAnimationFrame(frame);
