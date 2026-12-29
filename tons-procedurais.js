@@ -82,7 +82,7 @@ const RUGA=(o,m,raiz)=>{const k=m.name||'',n=k+'|'+(o.name||'')+'|'+raiz;
  if(/rock|pedra|stone|cantaria|tijol|muralha|castelo|ruína|seixo/i.test(n))return [.84,.18,.18,1];
  return m.roughness<.8?[0,.16,.06,.4]:[.86,.14,.10,.7];};
 // quanto a peça espelha o céu: metal muito, laca e mármore bem, madeira e pedra quase nada (site v121: a madeira dos portões ficava esbranquiçada)
-const ESPELHO=(o,m,raiz)=>{if(/^porto (?!janela)/.test(m.name||''))return .04;const n=(m.name||'')+'|'+(o.name||'')+'|'+raiz;
+const ESPELHO=(o,m,raiz)=>{if(/^porto (?!janela)|^rocha da ilha/.test(m.name||''))return .04;const n=(m.name||'')+'|'+(o.name||'')+'|'+raiz;
  if(/nogueira|claro|marchetaria|bambu|portão|portoes|porta|door|plank|deck|madeira|timber/i.test(m.name+'|'+(o.name||''))&&!/ferro|latao|cobre|ouro/i.test(m.name||''))return .06;
  if(/latao|cobre|aco|ouro|dourad|bronze|metal|espelho/i.test(n)||m.metalness>.35)return 1;
  if(/laca|marmore|mármore|azulejo|pastilha|granilite|piso|cerami/i.test(m.name||''))return .8;

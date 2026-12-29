@@ -695,7 +695,7 @@ function install(){
   // depois afina em gomos e nervuras até uma ponta afiada lá embaixo.
   // Faces facetadas, camadas de rocha (terra no topo, pedra clara, azul-acinzentada
   // no fundo), pontas penduradas e veios de cristal.
-  const SEG=mobile?80:140,RINGS=mobile?26:44,DEPTH=330;
+  const PI_=window.arcanoPedrasIlha,SEG=PI_?(mobile?220:300):mobile?80:140,RINGS=PI_?(mobile?38:48):mobile?26:44,DEPTH=330;
   const hsh=(n)=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x);};
   const lobes=a=>.11*Math.sin(a*3+1.3)+.08*Math.sin(a*5+.4)+.06*Math.sin(a*9+2.2);
   const ribs=a=>.07*Math.pow(Math.abs(Math.sin(a*11)),3)+.05*Math.pow(Math.abs(Math.sin(a*23+.7)),4);
@@ -709,8 +709,10 @@ function install(){
    else{const k=Math.min(1,(dy-45)/(DEPTH-45));c=[.60-.22*k,.62-.20*k,.68-.14*k];}
    const m=.84+.14*band+.04*fine;return [c[0]*m,c[1]*m,c[2]*m];
   };
+  // vão da cachoeira: onde o rio sai, a pedra recua e a água cai livre (site v123)
+  const sai=(()=>{let z=INNER.z1;while(Math.hypot(river.center(z)-C.x,z-C.z)<R-1&&z<C.z+R)z+=.5;return {a:Math.atan2(z-C.z,river.center(z)-C.x),g:(half(z)+5)/R};})();
   for(let r=0;r<=RINGS;r++){
-   const t=Math.pow(r/RINGS,1.15);
+   const t=Math.pow(r/RINGS,PI_?1.75:1.15);
    for(let sI=0;sI<=SEG;sI++){
     const a=sI/SEG*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
     const ex=C.x+ca*(R-1),ez=C.z+sa*(R-1);
@@ -719,15 +721,19 @@ function install(){
     const top=window.arcanoIslandHeight(ex,ez)+(nearPort?-.45:.6);
     const grow=Math.min(1,t*6);
     const wob=t>0?1+(lobes(a+t*1.7)+ribs(a+t*.9))*grow+.018*(hsh(r*31+sI*7)-.5)*grow:1;
-    const rad=(R+2)*profile(t)*wob;
-    const y=top-t*DEPTH-(t>0?6*Math.sin(a*7+t*9)*grow:0);
-    pos.push(C.x+ca*rad,y,C.z+sa*rad);col.push(...rockColor(top-y,y,a));
+    let rad=(R+2)*profile(t)*wob,y=top-t*DEPTH-(t>0?6*Math.sin(a*7+t*9)*grow:0);
+    if(PI_&&r>0){// site v123: colunas quebradas e ressaltos de pedra no penhasco
+     const col=n=>{const q=a/(Math.PI*2)*n+Math.sin(t*21+a*9)*.35,i=Math.floor(q),f=q-i,k=Math.min(1,f*5);return hsh((i+n)%n*3.1+n)*k+hsh((i-1+n)%n*3.1+n)*(1-k)-.5;};
+     const d=t*DEPTH,cam=(d+7*Math.sin(a*5)+4*Math.sin(a*17))/15,fi=cam-Math.floor(cam),g2=Math.min(1,d/9);
+     rad+=g2*(col(SEG/5|0)*7+col(SEG/11|0)*10+(fi<.72?2.6*fi:2.6*.72*(1-(fi-.72)/.28))*1.6+(hsh(r*17+(sI%SEG)*5)-.5)*2.2);y+=(hsh(r*7+(sI%SEG)*3)-.5)*1.4*g2;}
+    if(PI_&&t>0){const da=Math.abs(Math.atan2(Math.sin(a-sai.a),Math.cos(a-sai.a))),q=Math.max(0,Math.min(1,(da-sai.g-.03)/.05)),lim=R-5-Math.min(9,t*DEPTH*.2);if(rad>lim)rad=lim+(rad-lim)*q*q*(3-2*q);}
+    pos.push(C.x+ca*rad,y,C.z+sa*rad);if(PI_){const k=top-y<2?.7:.86+.14*hsh(sI*3+r);col.push(k,k,k);}else col.push(...rockColor(top-y,y,a));
     if(r<RINGS&&sI<SEG){const k=r*(SEG+1)+sI,b=k+SEG+1;ix.push(k,k+1,b,k+1,b+1,b);}
    }
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
-  const rockMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,flatShading:true});
+  const rockMat=PI_?PI_.material({cor:true,dois:true,escala:13,musgo:.55,fundo:1,relevo:.9}):new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,flatShading:true});
   const base=new T.Mesh(g,rockMat);
   // Pontas penduradas (estalactites gigantes) presas na parte de baixo.
   {const sp=[],sc=[],si=[];let off=0;
@@ -741,7 +747,7 @@ function install(){
     const tilt=new T.Matrix4().makeRotationFromEuler(new T.Euler((hsh(i*7.7)-.5)*.35,a,(hsh(i*1.3)-.5)*.35));
     cg.applyMatrix4(tilt);cg.translate(C.x+Math.cos(a)*rad*.92,y0,C.z+Math.sin(a)*rad*.92);
     const ng=cg.index?cg.toNonIndexed():cg;
-    const pa=ng.attributes.position;for(let k=0;k<pa.count;k++){sp.push(pa.getX(k),pa.getY(k),pa.getZ(k));sc.push(...rockColor(top-pa.getY(k),pa.getY(k),a));}
+    const pa=ng.attributes.position;for(let k=0;k<pa.count;k++){sp.push(pa.getX(k),pa.getY(k),pa.getZ(k));sc.push(...(PI_?[.86,.86,.86]:rockColor(top-pa.getY(k),pa.getY(k),a)));}
    }
    const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setAttribute('color',new T.Float32BufferAttribute(sc,3));sg.computeVertexNormals();
    const spikes=new T.Mesh(sg,rockMat);spikes.name='Pontas de pedra sob a ilha';spikes.frustumCulled=false;scene.add(spikes);}
@@ -764,7 +770,7 @@ function install(){
   const rp=rockGeo.attributes.position,v=new T.Vector3();
   for(let i=0;i<rp.count;i++){v.fromBufferAttribute(rp,i);const k=1+.18*Math.sin(v.x*3+v.z*2)+.12*Math.sin(v.y*4);v.multiplyScalar(k);if(v.y<0)v.y*=1.8;rp.setXYZ(i,v.x,v.y,v.z);}
   rockGeo.computeVertexNormals();
-  const floating=new T.InstancedMesh(rockGeo,new T.MeshStandardMaterial({color:'#b1aca4',roughness:1}),mobile?10:18);
+  const floating=new T.InstancedMesh(PI_?PI_.ilhota():rockGeo,PI_?PI_.material({cor:true,escala:9,musgo:1,relevo:.8}):new T.MeshStandardMaterial({color:'#b1aca4',roughness:1}),mobile?10:18);
   floating.name='Pedras flutuantes da ilha';
   const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(),pp=new T.Vector3();
   const floatData=[];floating.userData.flutua=floatData;   // exportação do Godot
@@ -804,6 +810,13 @@ function install(){
    for(let k=0;k<26;k++){rg.strokeStyle='rgba('+(40+rnd()*30)+','+(40+rnd()*30)+','+(45+rnd()*30)+',.5)';rg.lineWidth=1+rnd()*2;rg.beginPath();rg.moveTo(rnd()*128,0);rg.lineTo(rnd()*128,128);rg.stroke();}
    for(let k=0;k<300;k++){rg.fillStyle='rgba(255,255,255,'+(rnd()*.08)+')';rg.fillRect(rnd()*128,rnd()*128,2,2);}
    const rt=new T.CanvasTexture(rc);rt.wrapS=rt.wrapT=T.RepeatWrapping;rt.colorSpace=T.SRGBColorSpace;
+   if(PI_){// site v123: quatro formas de pedra em lajes quebradas, mais largas, com musgo e pedras no pé
+    const mt=PI_.material({cor:true,escala:4.6,musgo:.85,relevo:.85}),NV=4,ms=[],m=new T.Matrix4(),q=new T.Quaternion(),qy=new T.Quaternion(),ax=new T.Vector3(),up=new T.Vector3(0,1,0),pp=new T.Vector3(),sc=new T.Vector3(),cor=new T.Color();
+    for(let v=0;v<NV;v++){const L=list.filter((_,i)=>(i*7+(i>>3))%NV===v),im=new T.InstancedMesh(PI_.penedo(v),mt,L.length);im.name='Paredão de rocha da borda da ilha';
+     L.forEach((s,i)=>{const w=s.rad*.95+s.hgt*.13,z=.85+rnd()*.35;ax.set(-Math.sin(s.a),0,Math.cos(s.a));q.setFromAxisAngle(ax,-s.tilt*.45).multiply(qy.setFromAxisAngle(up,s.ry));
+      im.setMatrixAt(i,m.compose(pp.set(s.x,s.y+.25,s.z),q,sc.set(w,s.hgt*.92,w*z)));const k=.90+((s.ry*7.13)%1)*.2;im.setColorAt(i,cor.setRGB(k,k*(.98+((s.ry*3.7)%1)*.03),k*(.95+((s.ry*5.1)%1)*.07)));});
+     im.instanceMatrix.needsUpdate=true;im.castShadow=!mobile;im.receiveShadow=true;if(im.computeBoundingSphere)im.computeBoundingSphere();else im.frustumCulled=false;scene.add(im);}
+   }else{
    const spikes=new T.InstancedMesh(sg,new T.MeshStandardMaterial({color:'#b7b4b0',map:rt,roughness:1,flatShading:true}),list.length);
    spikes.name='Paredão de rocha da borda da ilha';
    const m=new T.Matrix4(),q=new T.Quaternion(),qy=new T.Quaternion(),axis=new T.Vector3(),pp=new T.Vector3(),sc=new T.Vector3();
@@ -816,6 +829,7 @@ function install(){
    spikes.instanceMatrix.needsUpdate=true;spikes.castShadow=!mobile;spikes.receiveShadow=true;
    if(spikes.computeBoundingSphere)spikes.computeBoundingSphere();else spikes.frustumCulled=false;
    scene.add(spikes);
+   }
   }
   const animateFloating=t=>{
    floatData.forEach((f,i)=>{
