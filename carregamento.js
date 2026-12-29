@@ -67,7 +67,7 @@ css.textContent=`
 #arcLoad .orbes{display:flex;justify-content:space-between;margin:0 -5px 8px}
 #arcLoad .orbes i{position:relative;width:34px;height:34px;flex:none}
 #arcLoad .orbes i::before{content:'';position:absolute;inset:9px;border-radius:50%;background:rgba(244,236,219,.10);box-shadow:inset 0 0 0 1.5px rgba(244,236,219,.42)}
-#arcLoad .orbes b{position:absolute;inset:-3px;background:url(assets/telas/orbes.webp) 0 0/700% 100% no-repeat;opacity:0;transform:scale(.55);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.3,1)}
+#arcLoad .orbes b{position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.55),rgba(255,255,255,0) 46%),radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.22) 100%),var(--c);box-shadow:0 0 9px -1px var(--c);opacity:0;transform:scale(.55);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.3,1)}
 #arcLoad .orbes .on b{opacity:1;transform:none}
 #arcLoad .orbes .vez::before{animation:arcVez 1.5s ease-in-out infinite alternate}
 @keyframes arcVez{from{opacity:.55;transform:scale(.86)}to{opacity:1;transform:scale(1.12)}}
@@ -89,7 +89,7 @@ document.head.appendChild(css);
 // ---------- montagem ----------
 const el=document.createElement('div');el.id='arcLoad';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
 el.innerHTML=`<div class="arte"></div><div class="veu"></div><div class="pe"><div class="lugar"><h2></h2><p></p></div>
-<div class="estado"><p class="dica"></p><div class="orbes" role="progressbar" aria-label="Carregando o jogo" aria-valuemin="0" aria-valuemax="100">${[0,1,2,3,4,5,6].map(i=>`<i><b style="background-position:${(i*100/6).toFixed(3)}% 0"></b></i>`).join('')}</div>
+<div class="estado"><p class="dica"></p><div class="orbes" role="progressbar" aria-label="Carregando o jogo" aria-valuemin="0" aria-valuemax="100">${['#ff8a1e','#45bcff','#4fd43a','#2f63f2','#a441ee','#f5366f','#bda8ff'].map(c=>`<i><b style="--c:${c}"></b></i>`).join('')}</div>
 <div class="linha"><span class="etapa">Preparando</span><span class="pct">0%</span></div></div></div>`;
 const mount=()=>{if(document.body)document.body.appendChild(el);else requestAnimationFrame(mount);};mount();
 const $$=q=>el.querySelector(q),arte=$$('.arte'),bloco=$$('.lugar'),nomeL=$$('h2'),fraseL=$$('.lugar p'),step=$$('.etapa'),pct=$$('.pct'),dica=$$('.dica'),barra=$$('.orbes'),orbes=[...barra.children];
