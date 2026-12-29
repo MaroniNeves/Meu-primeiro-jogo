@@ -1,6 +1,6 @@
 /* Castelo de Aurora por fora (site v127): fortaleza-catedral de pedra cinza. castelo-anime.js continua dono do prédio
    (32 × 24 m, 4 andares, salas, escada, colisão) e chama window.arcanoCasteloGotico(ctx) para levantar o que se vê de fora:
-   duas torres na fachada com agulhas de cobre, portal ogival com arquivoltas, rosácea, contrafortes e arcobotantes nos lados,
+   duas torres na fachada com agulhas de telha cor de vinho, portal ogival com arquivoltas, rosácea, contrafortes e arcobotantes nos lados,
    torre-mestra atrás com o núcleo de energia no sino, torres da muralha e telhados íngremes.
    Desenho próprio, na linguagem do gótico: arcos quebrados, pináculos, tudo puxando para cima.
    Medidas no espaço do castelo: frente em +z, chão em 0. Devolve grupos soltos; quem chama funde por material. */
@@ -12,7 +12,7 @@ window.arcanoCasteloGotico=function(K){
  const {M,BX,BZ0,BZ1,TOP}=K;
  // ---------- materiais: a mesma cantaria do castelo, mais fria e mais escura ----------
  const pedra=(src,cor)=>{const m=src.clone();m.color.set(cor);m.userData=Object.assign({},src.userData,{uvFace:4,arcTom:'castelo'});return m;};
- const P=pedra(M.wall,'#aeb7c6'),E=pedra(M.base,'#8d97ab'),F=pedra(M.wall,'#cdd3dc'),A=pedra(M.slate,'#8fa0c4'),C=pedra(M.copper,'#8a9fa6');
+ const P=pedra(M.wall,'#aeb7c6'),E=pedra(M.base,'#8d97ab'),F=pedra(M.wall,'#cdd3dc'),A=pedra(M.slate,'#8fa0c4'),C=pedra(M.copper,'#f2e6e8');
  P.name='pedra do castelo';E.name='pedra escura do castelo';F.name='friso do castelo';A.userData.uvFace=3.5;C.userData.uvFace=3;for(const m of[P,E,F])m.roughness=.86;
  const FE=M.iron,OU=M.goldM||M.gold,VI=M.winOut;
  const cv=document.createElement('canvas');cv.width=cv.height=512;   // vitral da rosácea

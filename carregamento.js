@@ -97,7 +97,7 @@ let falhou=false,atual=-1,ndica=Math.floor(Math.random()*DICAS.length);const fot
 function pede(i){   // a miniatura borrada (dentro deste arquivo) aparece na hora; a foto entra por cima quando chega
  if(fotos[i])return fotos[i];const L=LUGARES[i],d=document.createElement('div'),im=new Image();d.className='foto';
  d.style.backgroundImage='url(data:image/webp;base64,'+L.mini+')';d.style.backgroundPosition=im.style.objectPosition=L.foco+'% 50%';
- im.alt='';im.decoding='async';im.onload=()=>im.classList.add('ok');im.src='assets/telas/'+L.arq+'.webp';d.appendChild(im);arte.appendChild(d);return fotos[i]=d;}
+ im.alt='';im.decoding='async';im.onload=()=>im.classList.add('ok');im.src='assets/telas/'+L.arq+'.webp?v=129';d.appendChild(im);arte.appendChild(d);return fotos[i]=d;}
 function escreve(L){nomeL.textContent=L.nome;fraseL.textContent=L.frase;}
 function mostraLugar(i,ja){
  i=(i+LUGARES.length)%LUGARES.length;if(i===atual)return;const d=pede(i),L=LUGARES[i];atual=i;

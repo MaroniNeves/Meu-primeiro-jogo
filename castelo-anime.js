@@ -56,7 +56,7 @@ if(AT){
  const put=(k,t,sc)=>{TX[k]=t.map;TB[k]=[t.bump,sc];};
  put('wood',AT.wood({hue:28,light:44}),.8);put('woodDark',AT.wood({hue:22,light:30,seed:5,peca:true}),.8);put('woodLight',AT.wood({hue:32,light:56,seed:8}),.8);
  put('slate',AT.shingles({hue:216,sat:22,l0:32,l1:48}),.9);
- put('copper',AT.shingles({hue:170,sat:36,l0:40,l1:56,seed:4}),.9);
+ put('copper',AT.shingles({hue:348,sat:46,l0:24,l1:38,seed:4}),.9);   // site v129: telhas cor de vinho (antes verde-cobre)
 }
 // ---------- Mármore (site v63): o castelo inteiro, a escadaria, o jardim e o chafariz ----------
 // Placa de mármore pintada em canvas, sem emenda: manchas grandes de tom, veios longos numa direção dominante
