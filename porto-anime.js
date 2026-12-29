@@ -128,7 +128,7 @@ function sack(g,x,y,z,ry=0){
  // site v116: saco de pano torneado, com barriga, amarração e boca franzida (eram duas bolas)
  if(FM()){const P=[[0,0],[.2,.0],[.29,.05],[.33,.16],[.31,.3],[.22,.43],[.1,.51],[.075,.54],[.09,.57],[.15,.66],[.12,.655],[0,.6]].map(a=>new T.Vector2(...a)),q=new T.LatheGeometry(P,18),p=q.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),Yy=p.getY(i),a=Math.atan2(Z,X),k=1+(Yy>.4?.12*Math.sin(a*8):.03*Math.sin(a*3+x));p.setXYZ(i,X*k,Yy,Z*k*.88);}q.computeVertexNormals();const m=new T.Mesh(q,M.sack);m.position.set(x,y,z);m.rotation.y=ry;m.scale.y=1.05;g.add(m);const t=new T.Mesh(new T.TorusGeometry(.082,.018,5,14),M.rope);t.rotation.x=Math.PI/2;t.position.set(x,y+.565,z);g.add(t);return;}
  const s=sph(g,.32,M.sack,x,y+.28,z,1,.85,.75);s.rotation.y=ry;sph(g,.12,M.sack,x,y+.62,z,1,1.2,1);box(g,.2,.04,.2,M.rope,x,y+.56,z);}
-function bench(g,x,y,z,ry=0,len=2){const b=new T.Group();b.position.set(x,y,z);b.rotation.y=ry;
+function bench(g,x,y,z,ry=0,len=2){const b=new T.Group();b.position.set(x,y,z);b.rotation.y=ry;if(FM()&&FM().bancoPraca){FM().bancoPraca(b,len);g.add(b);return b;}
  for(const e of [-1,1]){const s=new T.Shape();s.moveTo(0,0);s.lineTo(.1,0);s.quadraticCurveTo(.15,.25,.05,.45);s.lineTo(.42,.45);s.lineTo(.42,.5);s.lineTo(.02,.5);s.quadraticCurveTo(-.05,.75,-.22,1.0);s.lineTo(-.28,.98);s.quadraticCurveTo(-.1,.7,-.05,.48);s.quadraticCurveTo(.05,.25,0,0);
   const side=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),M.iron);side.rotation.y=Math.PI/2;side.position.set(e*(len/2-.15)-.03,0,-.2);b.add(side);}
  for(let i=0;i<4;i++)box(b,len,.04,.1,M.light,0,.5,-.15+i*.13,0,1.2);
