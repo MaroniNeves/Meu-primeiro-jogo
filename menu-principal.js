@@ -663,7 +663,7 @@ async function entrar(reg){
  const C=window.arcanoCarga,A=api(),t0=performance.now();
  if(!A){if(C&&C.falha)C.falha();else avisa('O mundo ainda não terminou de carregar.');return;}
  estado='carregando';ligaAudio();toca('comecar',.9);musica(1,1);
- if(C)C.mostrar(reg?'Retomando a aventura':'Uma nova aventura começa');
+ if(C)C.mostrar(reg?'Retomando a aventura':'Uma nova aventura começa',reg&&reg.pos);
  await quadros(2);
  menu.classList.remove('on','em-jogo');pararFx();dlg.classList.remove('on');
  cameraAtiva=false;restauraVista();document.body.classList.remove('arc-menu-on');
@@ -673,13 +673,13 @@ async function entrar(reg){
  if(!jogo){if(C)C.esconder();abreMenu('principal');avisa('Não foi possível começar o jogo.');return;}
  if(!spawn)spawn={x:jogo.position.x,y:jogo.position.y,z:jogo.position.z};
  window.arcanoPausa=false;
- if(C){C.progresso(.25,'Chamando o aventureiro…');await C.aguardar(()=>{const g=A.getGrassPlayer();return g&&g.hasModel&&!g.loading;},15000);}
+ if(C){C.progresso(.25,'Chamando o aventureiro');await C.aguardar(()=>{const g=A.getGrassPlayer();return g&&g.hasModel&&!g.loading;},15000);}
  aplica(reg);
- if(C)C.progresso(.55,reg?'Voltando para '+reg.lugar+'…':'Chegando à ilha central…');
+ if(C)C.progresso(.55,reg?'Voltando para '+reg.lugar:'Chegando à ilha central');
  await quadros(14);
- if(C){C.progresso(.8,'Acendendo a magia (shaders)…');await quadros(2);C.compilar();await quadros(4);}
+ if(C){C.progresso(.8,'Acendendo a magia');await quadros(2);C.compilar();await quadros(4);}
  const falta=2600-(performance.now()-t0);if(falta>0)await esperaMs(falta);
- if(C){C.progresso(1,'Pronto!');await quadros(3);}
+ if(C){C.progresso(1,'Pronto');await quadros(3);}
  estado='jogo';window.arcanoPausa=false;limpaEntrada();
  if(C)C.esconder();
  musica(cfg.musicaJogo?.45:0,3.5);
