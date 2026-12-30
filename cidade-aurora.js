@@ -1624,7 +1624,8 @@ const AGUA_TERMAS=new T.MeshStandardMaterial({name:'agua das termas',color:'#5fc
  const camP=new T.Vector3();
  setInterval(()=>{const cam=api.getMainCamera&&api.getMainCamera();if(!cam)return;camP.copy(cam.position);
   for(const s of salas){const dd=Math.hypot(camP.x-s.x,camP.z-s.z);const v=dd<s.R+16&&camP.y<FY+40;if(s.merged.visible!==v)s.merged.visible=v;}
-  const LIM=MOBILE?38:62;for(const q of detalhes){const v=camP.distanceTo(q.c)-q.r<LIM;if(q.g.visible!==v)q.g.visible=v;}},250);
+  // site v134: iam só até 38 m no celular e surgiam de repente na frente do jogador; agora só trocam quando já têm ~1 pixel, e com folga
+  const LIM=MOBILE?115:170;for(const q of detalhes){const v=camP.distanceTo(q.c)-q.r<LIM*(q.g.visible?1.12:1);if(q.g.visible!==v)q.g.visible=v;}},250);
 
  window.arcanoCidade={raiz,dados:DADOS,salas,lotes,zonasTP,corredores,portasInst,chaoExtra,obst:{c0:obst0.c,b0:obst0.b,c1:OB?OB.C.length:0,b1:OB?OB.B.length:0}};
  if(window.arcanoMinimapaCidade)window.arcanoMinimapaCidade();   // minimapa (se já estava pronto antes da cidade)

@@ -48,7 +48,7 @@ const FRAG=`//RELEVO
  {float arcG=uArcGeral;
   #ifdef USE_MAP
   if(uArcT.x>0.){
-   vec2 pu=ARCPU,dw=fwidth(vMapUv)*uArcN;float perto=1.-smoothstep(7.,20.,max(dw.x,dw.y));
+   vec2 pu=ARCPU,dw=fwidth(vMapUv)*uArcN;float perto=1.-smoothstep(3.5,11.,max(dw.x,dw.y));
    if(perto>0.){vec4 e=texture2D(uArcPeca,fract(pu));float cod=floor(e.g*255.+.5),cy=floor(cod/4.),cx=cod-cy*4.;
     vec2 cel=floor(pu);cel.x=cx>2.5?0.:cel.x-(cx-1.);cel.y=cy>2.5?0.:cel.y-(cy-1.);
     vec3 k=vec3(floor(e.r*255.+.5)+floor(e.b*255.+.5)*251.,mod(cel,vec2(289.)));
@@ -80,6 +80,8 @@ const RELEVO=`{arcDx=dFdx(vMapUv);arcDy=dFdy(vMapUv);arcPU=vMapUv;float dd=lengt
    vec3 L=normalize((viewMatrix*vec4(uArcSol,0.)).xyz);float ln=dot(L,N);if(ln>.04){vec3 sl=(L-N*ln)/max(ln,.3);vec2 dl=vec2(dot(gu,sl),dot(gv,sl))*fu;float m=0.;for(int i=1;i<=3;i++){float e=float(i)*.24;m=max(m,textureGrad(bumpMap,arcPU+dl*e,arcDx,arcDy).r-t-e);}arcSomb=1.-smoothstep(.02,.26,m)*.68*kf;}}}}
 diffuseColor.rgb*=arcFundo;`;
 const CMAPA=()=>T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','textureGrad( map, arcPU, arcDx, arcDy )');
+// site v134: de longe o relevo some aos poucos (uma telha menor que um pixel cintilava quando a câmera andava)
+{let c=T.ShaderChunk.bumpmap_pars_fragment;const m=/return vec2\( dBx, dBy \);/;if(m.test(c)&&!c.includes('arcRel'))T.ShaderChunk.bumpmap_pars_fragment=c.replace(m,'vec2 arcTs=vec2(textureSize(bumpMap,0));float arcRel=max(length(dSTdx*arcTs),length(dSTdy*arcTs));return vec2( dBx, dBy )*(1.-.92*smoothstep(1.8,7.,arcRel));');}
 const CBUMP=()=>T.ShaderChunk.bumpmap_pars_fragment.replace(/texture2D\( bumpMap, vBumpMapUv/g,'texture2D( bumpMap, arcPU');
 // quanto a pedra é funda, em metros (0 = sem relevo)
 const FUNDO=(o,m,raiz)=>{if(!m.isMeshStandardMaterial||!m.map||!m.bumpMap||!m.map.repeat.equals(m.bumpMap.repeat)||m.flatShading)return 0;const k=m.name||'',t=m.bumpMap.userData.tipo;
