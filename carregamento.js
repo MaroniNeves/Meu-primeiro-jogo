@@ -148,15 +148,20 @@ const hide=()=>{el.classList.add('hide');setTimeout(()=>{if(el.classList.contain
 function compile(){const api=window.arcanoWaterV1226;if(!api||!api.renderer)return;const cam=api.getMainCamera&&api.getMainCamera();if(!cam)return;
  const M=window.arcanoMinasObj;try{if(M&&M.showAll)M.showAll(true);api.renderer.compile(api.scene,cam);}catch(e){console.warn('compile',e);}}
 let pronto=false;
+// site v132: enquanto esta tela cobre o jogo, o mundo não é desenhado por trás dela (era o que mais demorava ao abrir);
+// ele volta a ser desenhado nos últimos quadros, já com tudo compilado, antes de a tela sair.
+let desenha=false;
+(function guarda(){const a=window.arcanoWaterV1226;if(!a||!a.renderer||!a.scene){setTimeout(guarda,30);return;}const r=a.renderer,d=r.render;
+ r.render=function(s){if(!desenha&&s===a.scene&&el.style.display!=='none'&&!el.classList.contains('hide')&&!window.arcanoAssando)return;return d.apply(this,arguments);};})();
 // API usada pelo menu principal (Novo jogo, Continuar, Carregar)
 window.arcanoCarga={
- mostrar(sub,pos){fixo=true;set(0,sub||'Preparando');mostraLugar(pos?pertoDe(pos):inicio,true);mostraDica();roda();show();},   // pos: onde o jogo salvo parou; sem ela, o começo da aventura
- progresso:set,falha:telaFalha,esconder:hide,aguardar:wait,quadros:frames,compilar:compile,
+ mostrar(sub,pos){fixo=true;desenha=false;set(0,sub||'Preparando');mostraLugar(pos?pertoDe(pos):inicio,true);mostraDica();roda();show();},   // pos: onde o jogo salvo parou; sem ela, o começo da aventura
+ progresso:set,falha:telaFalha,esconder:hide,aguardar:wait,quadros:frames,compilar(){compile();desenha=true;},
  get pronto(){return pronto;},get visivel(){return el.style.display!=='none'&&!el.classList.contains('hide');}
 };
 let prazo=0;
 function fimBoot(){
- if(pronto)return;clearTimeout(prazo);pronto=true;
+ if(pronto)return;clearTimeout(prazo);pronto=true;desenha=true;
  // com o menu, quem tira esta tela é ele (a abertura aparece por baixo e a tela some devagar)
  if(comMenu&&window.arcanoMenuPrincipal)window.arcanoMenuPrincipal.mundoPronto();else hide();
  document.dispatchEvent(new Event('arcano:mundo-pronto'));
@@ -166,16 +171,17 @@ async function boot(){
  if(!await motorPronto())return;prazo=setTimeout(()=>{if(!pronto)fimBoot();},70000);set(.2,'Erguendo a ilha acima das nuvens');
  await wait(()=>window.arcanoIsland&&window.arcanoIsland.forest,35000);set(.45,'Plantando a floresta e as vilas');
  await wait(()=>document.readyState==='complete',15000);await wait(()=>window.arcanoMinasObj,15000);set(.6,'Abrindo as minas');
- if(window.arcanoMinasObj&&window.arcanoMinasObj.prewarm)await window.arcanoMinasObj.prewarm();
  set(.8,'Acendendo a magia');await frames(2);compile();await frames(3);compile();
- set(1,'Pronto');await frames(4);fimBoot();}
+ desenha=true;set(1,'Pronto');await frames(3);fimBoot();
+ // a primeira mina é montada depois, com o menu já na tela
+ setTimeout(()=>{const M=window.arcanoMinasObj;if(M&&M.prewarm)M.prewarm().then(()=>{try{const a=window.arcanoWaterV1226;a.renderer.compile(M.objs[0].root,a.getMainCamera(),a.scene);}catch(e){}});},5000);}
 boot().catch(e=>{console.warn(e);if(motor())fimBoot();else telaFalha();});
 // sem menu (testes): ao entrar no modo Jogar, a tela volta enquanto o personagem fica pronto (como antes)
 if(!comMenu){
  let wasPlay=false;
  new MutationObserver(async()=>{const on=document.body.classList.contains('play-active');if(on&&!wasPlay){wasPlay=true;window.__arcPlayLoading=true;show();set(.3,'Preparando o personagem');
    const api=window.arcanoWaterV1226;await wait(()=>{const g=api&&api.getGrassPlayer&&api.getGrassPlayer();return g&&g.hasModel&&!g.loading;},15000);
-   set(.7,'Acendendo a magia');await frames(2);compile();await frames(4);set(1,'Pronto');await frames(3);window.__arcPlayLoading=false;hide();}
+   set(.7,'Acendendo a magia');await frames(2);compile();desenha=true;await frames(4);set(1,'Pronto');await frames(3);window.__arcPlayLoading=false;hide();}
   else if(!on)wasPlay=false;}).observe(document.body||document.documentElement,{attributes:true,attributeFilter:['class']});
 }
 })();
