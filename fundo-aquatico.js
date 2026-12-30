@@ -115,12 +115,20 @@ function install(){
   im.frustumCulled=false;root.add(im);}
  // ---------- algas, plantas, juncos e taboas (fitas que balançam) ----------
  const U={uTime:{value:0},uDay:{value:1},uFogColor:{value:new T.Color('#b6c6bc')},uFogNear:{value:45},uFogFar:{value:120}};
- function makeRibbons(blades,name){const base=new T.PlaneGeometry(1,1,1,7);base.translate(0,.5,0);
+ // site v132: as folhas são separadas em blocos de 40 m (o que está fora da tela não é desenhado; antes ia tudo, sempre) e as de
+ // longe usam uma fita com menos dobras
+ function makeRibbons(todas,name){const K=new Map(),G=new T.Group(),L=[];G.name=name;for(let i=0;i<todas.length;i+=10){const k=Math.floor(todas[i]/40)+','+Math.floor(todas[i+2]/40);let l=K.get(k);if(!l)K.set(k,l=[]);for(let j=0;j<10;j++)l.push(todas[i+j]);}
+  let mat=null;for(const l of K.values()){const m=fitas(l,name,mat);mat=m.material;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<l.length;i+=10){x0=Math.min(x0,l[i]);x1=Math.max(x1,l[i]);y0=Math.min(y0,l[i+1]);y1=Math.max(y1,l[i+1]+l[i+4]);z0=Math.min(z0,l[i+2]);z1=Math.max(z1,l[i+2]);}
+   const g=m.geometry,s=new T.Sphere(new T.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+1.2),q=new T.InstancedBufferGeometry(),b=new T.PlaneGeometry(1,1,1,3);b.translate(0,.5,0);
+   q.index=b.index;q.setAttribute('position',b.attributes.position);q.setAttribute('uv',b.attributes.uv);for(const n of ['iPos','iDat','iLean'])q.setAttribute(n,g.attributes[n]);q.instanceCount=g.instanceCount;g.boundingSphere=q.boundingSphere=s;m.frustumCulled=true;G.add(m);L.push({m,g,q,s});}
+  if(!/[?&]longe=0/.test(location.search))setInterval(()=>{const a=window.arcanoWaterV1226,c=a&&a.getMainCamera&&a.getMainCamera();if(!c||document.hidden)return;for(const o of L){const d=c.position.distanceTo(o.s.center)-o.s.radius,v=o.m.geometry===o.q?d>30:d>34;o.m.geometry=v?o.q:o.g;}},300);
+  root.add(G);return G;}
+ function fitas(blades,name,mat){const base=new T.PlaneGeometry(1,1,1,7);base.translate(0,.5,0);
   const g=new T.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);g.setAttribute('uv',base.attributes.uv);
   const n=blades.length/10,a=new Float32Array(n*3),b=new Float32Array(n*4),c=new Float32Array(n*3);
   for(let i=0;i<n;i++){a.set(blades.slice(i*10,i*10+3),i*3);b.set(blades.slice(i*10+3,i*10+7),i*4);c.set(blades.slice(i*10+7,i*10+10),i*3);}
   g.setAttribute('iPos',new T.InstancedBufferAttribute(a,3));g.setAttribute('iDat',new T.InstancedBufferAttribute(b,4));g.setAttribute('iLean',new T.InstancedBufferAttribute(c,3));g.instanceCount=n;
-  const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,
+  const m=new T.Mesh(g,mat||new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,
    vertexShader:`attribute vec3 iPos;attribute vec4 iDat;attribute vec3 iLean;uniform float uTime,uFogNear,uFogFar;
    varying float vT;varying float vKind;varying float vTone;varying float vFog;varying float vX;
    void main(){float t=uv.y,kind=iDat.w,h=iDat.y;
@@ -151,7 +159,7 @@ function install(){
     else if(vKind>3.5){float hd=smoothstep(.72,.75,vT)*smoothstep(.95,.92,vT);col=mix(col,vec3(.40,.23,.12)*(.8+.4*vX),hd);}
     col*=mix(.28,1.,uDay);
     gl_FragColor=vec4(mix(col,uFogColor,vFog),1.);}`}));
-  m.name=name;m.frustumCulled=false;root.add(m);return m;}
+  m.name=name;return m;}
  makeRibbons(blades,'Algas e juncos');
  // ---------- vitórias-régias e flores ----------
  {const g=new T.CircleGeometry(1,20,.22,TAU-.44);g.rotateX(-PI/2);

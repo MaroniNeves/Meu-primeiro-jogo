@@ -33,7 +33,7 @@ function agrupa(P,N,U,I,n,eps,bloco,seg){
   if(m>ant*.82){saida.push(null);continue;}ant=Math.max(m,1);saida.push(Object.assign(ordena(L,q,m),{e}));}
  return {caixas,niveis:saida};}
 const plano=a=>a.isInterleavedBufferAttribute?null:a.array;
-const api={agrupa,ligado:!/[?&]longe=0/.test(location.search),
+const api={agrupa,ativo:true,ligado:!/[?&]longe=0/.test(location.search),
  // versão leve de uma pedrinha/peça pequena, feita na hora (usada por so-na-tela.js nas instâncias pequenas na tela)
  leve(g,k){const P=g.attributes.position;if(!P||!plano(P)||!(P.array instanceof Float32Array)||g.groups.length||g.drawRange.count!==Infinity)return null;if(!g.boundingSphere)g.computeBoundingSphere();
   const N=g.attributes.normal,r=agrupa(P.array,N&&!N.normalized&&plano(N),null,g.index&&g.index.array,g.index?g.index.count:P.count,[g.boundingSphere.radius*k],0,null).niveis[1];if(!r||r.i.length<12)return null;return irma(g,r.i);}};
@@ -45,7 +45,7 @@ if(!api.ligado)return;
 
 const FORA=/terreno|água|agua|\brio\b|lago\b|cachoeira|queda|grama|céu|ceu\b|nuve|n[eé]voa|neblina|esfera|personagem|jogável|orbe|espelho|elevador|portal|teleporte|chuva|poça|caixa de pergunta|estrada|na tela/i,FOLHA=/folha|leaf|flor|hera\b|petal|pétala|capim|grass/i;
 const PXMAX=.75,PXSOBE=.6,MINTRI=1400;
-let A=null,W=null,ocup=null,fila=[],nJob=0;const info=new WeakMap(),regs=new Map(),vetor=new T.Vector3(),cp=new T.Vector3(),esc=new T.Vector3(),inv=new T.Matrix4(),m4=new T.Matrix4();
+let A=null,W=null,nJob=0;const ocup=new Map(),MAXJ=3;const info=new WeakMap(),regs=new Map(),vetor=new T.Vector3(),cp=new T.Vector3(),esc=new T.Vector3(),inv=new T.Matrix4(),m4=new T.Matrix4();
 const dados=new WeakMap();   // geometria original -> versões prontas (malhas iguais dividem as mesmas)
 const visivel=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return true;};
 function serve(o){if(!o.isMesh||o.userData.semLonge||!o.geometry)return false;const g=o.geometry,p=g.attributes&&g.attributes.position;if(!p||p.isInterleavedBufferAttribute||!(p.array instanceof Float32Array)||p.itemSize!==3)return false;
@@ -64,21 +64,20 @@ function varre(){if(document.hidden)return;const vivos=new Set();
 const ate=(p,b)=>Math.hypot(Math.max(b[0]-p.x,0,p.x-b[3]),Math.max(b[1]-p.y,0,p.y-b[4]),Math.max(b[2]-p.z,0,p.z-b[5]));
 function dist(r,cam){const o=r.o,c=r.g.boundingSphere;if(o.isInstancedMesh){let d=1e9;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements,s=Math.hypot(e[0],e[1],e[2]);if(s<1e-4)continue;d=Math.min(d,vetor.set(e[12],e[13],e[14]).applyMatrix4(o.matrixWorld).distanceTo(cam)-c.radius*s);}return Math.max(0,d);}
  const s=o.isSkinnedMesh?1.35:1;return Math.max(0,vetor.copy(c.center).applyMatrix4(o.matrixWorld).distanceTo(cam)-c.radius*r.s*s);}
-function pede(r){const g=r.g;if(dados.has(g)||ocup)return false;const P=g.attributes.position.array,N=g.attributes.normal,U=g.attributes.uv,s=r.s,raio=g.boundingSphere.radius*s,fl=r.folha,multi=Array.isArray(r.o.material)||g.groups.length>0;
+function pede(r){const g=r.g;if(dados.has(g)||ocup.size>=MAXJ)return false;const P=g.attributes.position.array,N=g.attributes.normal,U=g.attributes.uv,s=r.s,raio=g.boundingSphere.radius*s,fl=r.folha,multi=Array.isArray(r.o.material)||g.groups.length>0;
  const eps=(fl?[.012,.022]:raio<4?[.007,.018,.045,.11]:[.018,.045,.11,.24]).map(e=>e/s),bloco=!multi&&!r.o.isSkinnedMesh&&!r.o.isInstancedMesh&&raio>13&&r.n>4000?15/s:0;
  const seg=multi?(g.groups.length?g.groups.map(q=>[q.start,Math.min(q.count,1e9)]):[[0,g.index?g.index.count:g.attributes.position.count]]):null;
  const n=N&&!N.isInterleavedBufferAttribute&&!N.normalized&&N.array instanceof Float32Array?N.array.slice():null,u=U&&!U.isInterleavedBufferAttribute&&!U.normalized&&U.array instanceof Float32Array?U.array.slice():null,p=P.slice(),i=g.index?g.index.array.slice():null;
- dados.set(g,{pronto:false});ocup={g,id:++nJob,t:performance.now()};W.postMessage({id:nJob,P:p,N:n,U:u,I:i,n:g.index?g.index.count:g.attributes.position.count,eps,bloco,seg},[p.buffer,n&&n.buffer,u&&u.buffer,i&&i.buffer].filter(Boolean));return true;}
-function chegou(e){const m=e.data;if(!ocup||m.id!==ocup.id)return;const g=ocup.g;ocup=null;if(m.erro){console.warn('[Longe]',m.erro);dados.set(g,{pronto:true,nada:true});return;}
+ dados.set(g,{pronto:false});ocup.set(++nJob,g);W.postMessage({id:nJob,P:p,N:n,U:u,I:i,n:g.index?g.index.count:g.attributes.position.count,eps,bloco,seg},[p.buffer,n&&n.buffer,u&&u.buffer,i&&i.buffer].filter(Boolean));return true;}
+function chegou(e){const m=e.data;const g=ocup.get(m.id);if(!g)return;ocup.delete(m.id);if(m.erro){console.warn('[Longe]',m.erro);dados.set(g,{pronto:true,nada:true});return;}
  // nível 0 = original; os níveis que não compensam foram descartados
- const D={pronto:true,caixas:m.caixas,niveis:[{e:0,i:m.niveis[0]&&m.niveis[0].i,ini:m.niveis[0]&&m.niveis[0].ini}],geo:[g]};for(const q of m.niveis.slice(1))if(q)D.niveis.push(q);D.nada=D.niveis.length<2;dados.set(g,D);tris+=0;}
-let tris=0;
+ const D={pronto:true,caixas:m.caixas,niveis:[{e:0,i:m.niveis[0]&&m.niveis[0].i,ini:m.niveis[0]&&m.niveis[0].ini}],geo:[g]};for(const q of m.niveis.slice(1))if(q)D.niveis.push(q);D.nada=D.niveis.length<2;dados.set(g,D);}
 function geoNivel(D,g,k){if(!D.geo[k]){const L=D.niveis[k],q=D.geo[k]=irma(g,L.i);if(g.groups.length)g.groups.forEach((s,j)=>q.addGroup(L.ini[j]*3,(L.ini[j+1]-L.ini[j])*3,s.materialIndex));else if(D.multi)q.addGroup(0,L.i.length,0);}return D.geo[k];}
 let vez=0;
-function passo(){if(document.hidden||!A)return;const cam=A.getMainCamera&&A.getMainCamera();if(!cam)return;cp.setFromMatrixPosition(cam.matrixWorld);const H=A.renderer.domElement.height||720,mrt=window.arcanoMainRT,h=Math.min(H,mrt&&mrt.height||H),px=2*Math.tan(cam.fov*Math.PI/360)/Math.max(h,360);
- let feitos=0,melhor=null,ganho=0;vez++;
+function passo(){if(document.hidden||!A||!api.ativo)return;const cam=A.getMainCamera&&A.getMainCamera();if(!cam)return;cp.setFromMatrixPosition(cam.matrixWorld);const H=A.renderer.domElement.height||720,mrt=window.arcanoMainRT,h=Math.min(H,mrt&&mrt.height||H),px=2*Math.tan(cam.fov*Math.PI/360)/Math.max(h,360);
+ let feitos=0;const quer=[];vez++;
  for(const r of regs.values()){const o=r.o,D=dados.get(r.g);
-  if(!D){if(!ocup&&(o.layers.mask&cam.layers.mask)&&visivel(o)){const d=dist(r,cp);const q=(r.g.boundingSphere.radius*r.s>13?d+18:d)*px;if(q*PXMAX>.007){const w=r.n*Math.min(1,q*60);if(w>ganho){ganho=w;melhor=r;}}}continue;}
+  if(!D){if(ocup.size<MAXJ&&(o.layers.mask&cam.layers.mask)&&visivel(o)){const d=dist(r,cp);const q=(r.g.boundingSphere.radius*r.s>13?d+18:d)*px;if(q*PXMAX>.007){r.w=r.n*Math.min(1,q*60);quer.push(r);}}continue;}
   if(!D.pronto||D.nada)continue;
   if(D.niveis[0].i&&D.caixas.length>1){   // malha grande: cada bloco com o seu nível
    if((vez+o.id)%3)continue;cp2.copy(cp).applyMatrix4(inv.copy(o.matrixWorld).invert());const L=r.L||(r.L=new Uint8Array(D.caixas.length));let mudou=!r.k,igual=true;
@@ -87,14 +86,16 @@ function passo(){if(document.hidden||!A)return;const cam=A.getMainCamera&&A.getM
    if(igual)q=geoNivel(D,r.g,L[0]);else{feitos++;let n=0;for(let j=0;j<L.length;j++){const s=D.niveis[L[j]].ini;n+=(s[j+1]-s[j])*3;}const B=new D.niveis[0].i.constructor(n);let p=0;for(let j=0;j<L.length;j++){const N=D.niveis[L[j]],a=N.ini[j]*3,b=N.ini[j+1]*3;B.set(N.i.subarray(a,b),p);p+=b-a;}q=irma(r.g,B);q.userData.mista=true;}
    poe(r,q);continue;}
   const e=dist(r,cp)*px/r.s,a=r.niv||0;let k=a;while(k>0&&D.niveis[k].e>e*PXMAX)k--;while(k+1<D.niveis.length&&D.niveis[k+1].e<=e*PXSOBE)k++;if(k!==a||!r.posta){r.niv=k;poe(r,geoNivel(D,r.g,k));}}
- if(melhor)pede(melhor);}
+ if(quer.length){quer.sort((a,b)=>b.w-a.w);for(const r of quer)if(ocup.size>=MAXJ)break;else pede(r);}}
 const cp2=new T.Vector3();
 function poe(r,q){const v=r.posta;if(v===q)return;if(r.o.geometry!==r.g&&r.o.geometry!==v)return;r.o.geometry=q;r.posta=q;if(v&&v.userData.mista)solta(v);}
 function inicia(){A=window.arcanoWaterV1226;if(!A||!A.scene||!A.renderer||!(window.arcanoCarga&&window.arcanoCarga.pronto)){setTimeout(inicia,700);return;}
  try{W=new Worker(URL.createObjectURL(new Blob(['const agrupa='+agrupa.toString()+';onmessage=e=>{const m=e.data;try{const r=agrupa(m.P,m.N,m.U,m.I,m.n,m.eps,m.bloco,m.seg);postMessage({id:m.id,caixas:r.caixas,niveis:r.niveis},r.niveis.flatMap(q=>q?[q.i.buffer,q.ini.buffer]:[]));}catch(x){postMessage({id:m.id,erro:String(x)});}};'],{type:'text/javascript'})));}catch(e){console.warn('[Longe] sem Worker',e);return;}
- W.onmessage=chegou;W.onerror=e=>{console.warn('[Longe]',e.message);ocup=null;};
+ W.onmessage=chegou;W.onerror=e=>{console.warn('[Longe]',e.message);ocup.clear();};
  varre();setInterval(varre,3000);setInterval(passo,120);
- Object.defineProperty(api,'numeros',{get(){let cheio=0,agora=0,p=0,n=0;for(const r of regs.values()){n++;const D=dados.get(r.g);if(D&&D.pronto)p++;cheio+=r.n;const q=r.o.geometry;agora+=(q.index?q.index.count:q.attributes.position?q.attributes.position.count:0)/3;}return {malhas:n,prontas:p,cheio:Math.round(cheio),agora:Math.round(agora),trabalhando:!!ocup};}});
- api.regs=regs;api.dados=dados;}
+ Object.defineProperty(api,'numeros',{get(){let cheio=0,agora=0,p=0,n=0;for(const r of regs.values()){n++;const D=dados.get(r.g);if(D&&D.pronto)p++;cheio+=r.n;const q=r.o.geometry;agora+=(q.index?q.index.count:q.attributes.position?q.attributes.position.count:0)/3;}return {malhas:n,prontas:p,cheio:Math.round(cheio),agora:Math.round(agora),trabalhando:ocup.size};}});
+ api.regs=regs;api.dados=dados;api.passo=passo;
+ // liga(false) volta tudo ao original na hora (para comparar as duas imagens)
+ api.liga=v=>{api.ativo=!!v;if(!v)for(const r of regs.values()){if(r.posta)poe(r,r.g);r.k='';r.niv=0;r.L=null;}const C=window.arcanoCorte;if(C)for(const q of C.recs.values())q.suja=true;};}
 setTimeout(inicia,1500);
 })();

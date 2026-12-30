@@ -39,13 +39,13 @@ function monta(rec){   // ordena as instâncias por bloco de chão e guarda a es
   rec.cap=Math.max(16,Math.ceil(p*1.15));const v=rec.vista=new T.InstancedMesh(g,s.material,rec.cap);v.name='Na tela · '+(s.name||'instâncias');v.instanceMatrix.setUsage(T.DynamicDrawUsage);if(C){v.instanceColor=new T.InstancedBufferAttribute(new Float32Array(rec.cap*3),3);v.instanceColor.setUsage(T.DynamicDrawUsage);}
   v.frustumCulled=false;v.matrixAutoUpdate=false;v.matrixWorldAutoUpdate=false;v.userData.vistaDe=s;v.userData.semCorte=true;v.userData.semContorno=true;v.raycast=()=>{};grupo.add(v);}
  // site v132: instâncias que ocupam poucos pixels usam uma versão com menos triângulos da mesma pedra/peça (longe-simples.js)
- if(rec.leveDe!==g){rec.leveDe=g;rec.gl=LEVE&&tri(g)>=60&&!s.castShadow&&window.arcanoSimples&&window.arcanoSimples.ligado?window.arcanoSimples.leve(g,.24):null;if(rec.gl&&tri(rec.gl)>tri(g)*.6)rec.gl=null;}
+ if(rec.leveDe!==g){rec.leveDe=g;rec.gl=LEVE&&tri(g)>=60&&!s.castShadow&&window.arcanoSimples&&window.arcanoSimples.ligado?window.arcanoSimples.leve(g,.5):null;if(rec.gl&&tri(rec.gl)>tri(g)*.6)rec.gl=null;rec.pxl=/fundo|Musgo/.test(s.name)?17:9;}
  if(rec.v2&&(!rec.gl||rec.v2.geometry!==rec.gl||rec.cap2<rec.cap||!!rec.v2.instanceColor!==!!C)){grupo.remove(rec.v2);rec.v2.dispose();rec.v2=null;}
  if(rec.gl&&!rec.v2){rec.cap2=rec.cap;const v=rec.v2=new T.InstancedMesh(rec.gl,s.material,rec.cap);v.name='Na tela · leve · '+(s.name||'instâncias');v.instanceMatrix.setUsage(T.DynamicDrawUsage);if(C){v.instanceColor=new T.InstancedBufferAttribute(new Float32Array(rec.cap*3),3);v.instanceColor.setUsage(T.DynamicDrawUsage);}
   v.frustumCulled=false;v.matrixAutoUpdate=false;v.matrixWorldAutoUpdate=false;v.userData.vistaDe=s;v.userData.semCorte=true;v.userData.semContorno=true;v.userData.semLonge=true;v.raycast=()=>{};grupo.add(v);}
  rec.nE2=rec.nA2=0;if(rec.v2){rec.v2.matrix.copy(s.matrixWorld);rec.v2.matrixWorld.copy(s.matrixWorld);}
  rec.vista.matrix.copy(s.matrixWorld);rec.vista.matrixWorld.copy(s.matrixWorld);}
-const LEVE=!/[?&]longe=0/.test(location.search),PXLEVE=13;   // diâmetro na tela, em pixels, abaixo do qual entra a versão leve
+const LEVE=!/[?&]longe=0/.test(location.search); // rec.pxl: diâmetro na tela, em pixels, abaixo do qual entra a versão leve (debaixo d'água pode ser maior)
 function larga(rec,vai){recs.delete(rec.s);if(rec.vista){grupo.remove(rec.vista);rec.vista.dispose();}if(rec.v2){grupo.remove(rec.v2);rec.v2.dispose();}delete rec.s.layers.test;if(vai)rec.s.userData.semCorte=true;}
 
 function escolhe(rec,cam,esp,yE,pxm){   // [0,nE) = espelho (e também tela) · [0,nA) = tudo da tela
@@ -55,7 +55,7 @@ function escolhe(rec,cam,esp,yE,pxm){   // [0,nE) = espelho (e também tela) · 
  for(let q=0;q<E.length;q+=7){const x=E[q],y=E[q+1],z=E[q+2],r=E[q+3],a=E[q+5],b=E[q+6],d=Math.hypot(x-cp.x,y-cp.y,z-cp.z),dn=Math.max(0,d-r);
   if(dn>far+2||2*E[q+4]*pxm<.7*dn){if(!(sm&&d<SOMBRA+r))continue;}
   const tela=passa(x,y,z,r,d)||(sm&&d<SOMBRA+r),e=esp&&dn<50&&y+r>yE-.35&&passa(x,2*yE-y,z,r,d);
-  if(v2&&2*E[q+4]*pxm<PXLEVE*dn){if(e)perto2.push(a,b);else if(tela)longe2.push(a,b);continue;}
+  if(v2&&2*E[q+4]*pxm<(window.arcanoSimples.ativo?rec.pxl:0)*dn){if(e)perto2.push(a,b);else if(tela)longe2.push(a,b);continue;}
   if(e)copia(a,b);else if(tela)resto.push(a,b);}
  rec.nE=n;for(let i=0;i<resto.length;i+=2)copia(resto[i],resto[i+1]);rec.nA=n;
  const im=rec.vista.instanceMatrix;im.updateRange.offset=0;im.updateRange.count=n*16;if(n)im.needsUpdate=true;if(C){const ic=rec.vista.instanceColor;ic.updateRange.offset=0;ic.updateRange.count=n*3;if(n)ic.needsUpdate=true;}
