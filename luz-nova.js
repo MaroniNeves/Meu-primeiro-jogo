@@ -129,7 +129,7 @@ function mata(scene,a){
 const inv=new T.Matrix4(),l=new T.Vector3();let dentro=0,alvoD=0,nd=0;const ULT=new T.Vector3();
 function coberto(c){
  for(const h of [...(window.arcanoCasasJogo||[]),...(window.arcanoSalasVilas||[])]){const e=h.matrixWorld.elements;if(Math.abs(e[12]-c.x)>24||Math.abs(e[14]-c.z)>24||!h.userData.rooms)continue;l.copy(c).applyMatrix4(inv.copy(h.matrixWorld).invert());for(const r of h.userData.rooms)if(Math.abs(l.x-r.x)<r.hw+.15&&Math.abs(l.z-r.z)<r.hd+.15&&l.y>r.y-.6&&l.y<r.top+.6)return true;}
- const K=window.arcanoCastle;if(K&&K.site){const dx=c.x-K.site.x,dz=c.z-K.site.z;if(Math.abs(dx)<15.6&&Math.abs(dz)<15.6&&c.y>21.5&&c.y<21.5+(K.floorH||6.5)*3)return true;}
+ const K=window.arcanoCastle;if(K&&K.site){const dx=c.x-K.site.x,dz=c.z-K.site.z;if(Math.abs(dx)<15.6&&Math.abs(dz)<15.6&&c.y>21.5&&c.y<21.5+(K.floorH||6.5)*((K.floors||5)-1)+8)return true;}
  for(const b of (window.arcanoPort&&window.arcanoPort.buildings)||[]){if(!b.L||!b.bg)continue;l.copy(c).applyMatrix4(inv.copy(b.bg.matrixWorld).invert());if(Math.abs(l.x)<b.L/2&&Math.abs(l.z)<b.D/2&&l.y>0&&l.y<b.H)return true;}
  const G=window.arcanoArvoreGigante&&window.arcanoArvoreGigante.interior;if(G&&Math.hypot(c.x-G.x,c.z-G.z)<G.RIN)return true;
  const M=window.arcanoMinasObj;if(M&&M.SITES)for(const s of M.SITES){if(!s.L||!s.toL)continue;if((c.x-s.x)**2+(c.z-s.z)**2>2600)continue;const chao=window.arcanoWaterV1226.getGroundHeight;if(chao&&c.y<chao(c.x,c.z)-2)return true;}
