@@ -39,19 +39,25 @@ function cria(L){
   const n=12,P=[];for(let i=0;i<=n;i++){const v=i/n,b=Math.pow(Math.sin(Math.PI*v),.8)*(.65+R()*.7);P.push({v,y:(v-.5)*l,c:.05*Math.sin(v*9+x*5)+(R()-.5)*.03,e:w*b,d:w*b});}
   const M=vazio(P,0);M.position.set(x,y,0);M.rotation.z=a;g.add(M);}
  // ---- pedra: borda lascada, blocos empurrados e lascas no chão (cor pintada, luz violeta vinda de dentro) ----
- const p=[],co=[],gl=[],br=[];const tri=(a,b,c,cor,ga,gb,gc,s)=>{p.push(...a,...b,...c);for(let i=0;i<3;i++){co.push(...cor);br.push(s);}gl.push(ga,gb,gc);};
+ // aM: de quem é a peça (0 borda, 1 bloco da parede, 2 pedra que cai) e o ponto de onde ela parte
+ const p=[],co=[],gl=[],br=[],mo=[];let peca=[0,0,0];const tri=(a,b,c,cor,ga,gb,gc,s)=>{p.push(...a,...b,...c);for(let i=0;i<3;i++){co.push(...cor);br.push(s);mo.push(...(peca[i]&&peca[i].length?peca[i]:peca));}gl.push(ga,gb,gc);};
  const pedra=()=>{const l=.75+R()*.5;return [.150*l,.118*l,.098*l];};
- for(const lado of [-1,1]){let ant=null;C.forEach((q,i)=>{const x=q.c+(lado<0?-q.e:q.d),f=Math.sin(Math.PI*q.v),o={a:[x,q.y,.03],r:[x+lado*(.035+R()*.07),q.y+(R()-.5)*.05,(.09+R()*.17)*(.35+.65*f)],o:[x+lado*(.17+R()*.30)*(.4+.6*f),q.y+(R()-.5)*.12,.006]};
-   if(ant){const c1=pedra(),c2=pedra(),s=q.v;tri(ant.a,o.a,ant.r,c1,1,1,.62,s);tri(o.a,o.r,ant.r,c1,1,.62,.62,s);tri(ant.r,o.r,ant.o,c2,.35,.35,.03,s);tri(o.r,o.o,ant.o,c2.map(v=>v*.9),.35,.03,.03,s);}ant=o;});}
+ for(const lado of [-1,1]){let ant=null;C.forEach((q,i)=>{const x=q.c+(lado<0?-q.e:q.d),f=Math.sin(Math.PI*q.v),o={a:[x,q.y,.03],r:[x+lado*(.035+R()*.07),q.y+(R()-.5)*.05,(.09+R()*.17)*(.35+.65*f)],o:[x+lado*(.17+R()*.30)*(.4+.6*f),q.y+(R()-.5)*.12,.006],c:q.c,b:x-q.c};
+   if(ant){const c1=pedra(),c2=pedra(),s=q.v,A=[0,ant.c,ant.b],B=[0,q.c,x-q.c];peca=[A,B,A];tri(ant.a,o.a,ant.r,c1,1,1,.62,s);peca=[B,B,A];tri(o.a,o.r,ant.r,c1,1,.62,.62,s);peca=[A,B,A];tri(ant.r,o.r,ant.o,c2,.35,.35,.03,s);peca=[B,B,A];tri(o.r,o.o,ant.o,c2.map(v=>v*.9),.35,.03,.03,s);}ant=o;});}
  const lasca=(x,y,z,t,s)=>{const k=[];for(const [a,b,c] of [[-1,-.6,-.8],[1,-.7,-.7],[.8,-.6,.9],[-.9,-.7,.8],[-.6,.6,-.5],[.7,.7,-.6],[.5,.5,.6],[-.7,.75,.5]])k.push([x+t*(a+(R()-.5)*.7),y+t*(b+(R()-.5)*.5)*.8,z+t*(c+(R()-.5)*.6)*.8]);
   const cor=pedra();for(const f of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]){const c=cor.map(v=>v*(f[0]===4?1.25:.85+R()*.25)),h=k[f[0]];const gg=Math.max(0,.55-Math.hypot(x,z)*.2);tri(k[f[0]],k[f[1]],k[f[2]],c,gg,gg,gg,s);tri(k[f[0]],k[f[2]],k[f[3]],c,gg,gg,gg,s);}};
- for(let i=0;i<22;i++){const a=R()*Math.PI,r=.25+R()*1.7,t=.05+R()*R()*.2;lasca(Math.cos(a)*r*1.1,t*.45,.18+Math.sin(a)*r,t,.05);}
+ for(let i=0;i<22;i++){const a=R()*Math.PI,r=.25+R()*1.7,t=.05+R()*R()*.2;peca=[2,Math.cos(a)*r*1.1,.18+Math.sin(a)*r];lasca(peca[1],t*.45,peca[2],t,.05);}
  // blocos meio arrancados da parede, em volta do rasgo
- for(let i=0;i<13;i++){const q=C[3+Math.floor(R()*(N-6))],l=R()<.5?-1:1,x=q.c+l*((l<0?q.e:q.d)+.25+R()*.55),t=.10+R()*.13;lasca(x,q.y,.03+R()*.05,t,q.v);}
- const PG=geo({position:[p,3],aCor:[co,3],aG:[gl,1],aV:[br,1]});PG.computeVertexNormals();
+ for(let i=0;i<13;i++){const q=C[3+Math.floor(R()*(N-6))],l=R()<.5?-1:1,x=q.c+l*((l<0?q.e:q.d)+.25+R()*.55),t=.10+R()*.13;peca=[1,x,q.y];lasca(x,q.y,.03+R()*.05,t,q.v);}
+ const PG=geo({position:[p,3],aCor:[co,3],aG:[gl,1],aV:[br,1],aM:[mo,3]});PG.computeVertexNormals();
  const pm=new T.Mesh(PG,new T.ShaderMaterial({name:'fenda pedra',uniforms:U,toneMapped:false,side:T.DoubleSide,
-  vertexShader:`attribute vec3 aCor;attribute float aG,aV;uniform float uA;varying vec3 vC,vN,vP;varying float vG;
-   void main(){float k=smoothstep(abs(aV-.46)*1.15,abs(aV-.46)*1.15+.3,uA*1.12);if(position.z>.3||position.y<.14)k=step(.5,uA)*smoothstep(.5,.75,uA);vec3 p=position;p.z*=k;p.y*=mix(1.,k,step(position.y,.4));vC=aCor;vG=aG*k;vN=normalize(normalMatrix*normal);vN=normal;vP=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);if(k<.02)gl_Position=vec4(2.,2.,2.,1.);}`,
+  // a borda abre junto com o rasgo, os blocos saem da parede quando ela cede e as pedras caem de verdade
+  vertexShader:`attribute vec3 aCor,aM;attribute float aG,aV;uniform float uA;varying vec3 vC,vN,vP;varying float vG;
+   void main(){vec3 p=position;float k,d=abs(aV-.46)*1.15;
+    if(aM.x<.5){k=smoothstep(d,d+.42,uA*1.12);p.x=aM.y+aM.z*k+(p.x-aM.y-aM.z)*mix(.2,1.,k);p.z*=k;}
+    else if(aM.x<1.5){k=smoothstep(d*.5+.42,d*.5+.60,uA*1.12);p.z=p.z*k-(1.-k)*.30;}
+    else{float a=.50+.07*fract(aM.y*7.3),t=clamp((uA-a)/.19,0.,1.);k=step(.001,t);p.x-=aM.y*(1.-t)*.75;p.z-=(aM.z-.15)*(1.-t);p.y+=(1.-t*t)*(1.5+1.5*fract(aM.z*9.1));}
+    vC=aCor;vG=aG*k;vN=normal;vP=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);if(k<.004)gl_Position=vec4(2.,2.,2.,1.);}`,
   fragmentShader:`uniform float uT,uA;varying vec3 vC,vN,vP;varying float vG;${RUIDO}
    void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float l=.42+.40*max(0.,dot(n,normalize(vec3(.35,.75,.6))))+.12*n.y;vec3 c=vC*l*(.82+.36*fb(vP.xy*7.+vP.z*5.));
     float dx=length(vP.xy-vec2(0.,2.2));c+=vec3(.20,.065,.62)*(vG*vG*.42+.018*exp(-dx*.6))*uA*(.88+.12*sin(uT*2.3+vP.y*3.));gl_FragColor=vec4(c,1.);${FIM}}`}));pm.name='Fenda · pedra';g.add(pm);
@@ -68,7 +74,7 @@ function cria(L){
   const m=new T.Mesh(geo({position:[P,3],aX:[X,1],aS:[S,1],aW:[W,1],i:I}),new T.ShaderMaterial({name:'fenda rachaduras',uniforms:U,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
    vertexShader:`attribute float aX,aS,aW;varying float vX,vS,vW;varying vec2 vP;void main(){vX=aX;vS=aS;vW=aW;vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`uniform float uT,uA;varying float vX,vS,vW;varying vec2 vP;${RUIDO}
-    void main(){float r=uA*6.6-2.7;if(vS>r)discard;float n=vn(vP*26.)*.35,x=abs(vX)+n*.35-.05,k=1.-smoothstep(vW*.8,vW*1.1,x),b=1.-smoothstep(vW*1.1,1.,x);
+    void main(){float r=uA*6.6-2.7;if(vS>=0.)r=min(r,(uA-.55)*8.67);if(vS>r)discard;float n=vn(vP*26.)*.35,x=abs(vX)+n*.35-.05,k=1.-smoothstep(vW*.8,vW*1.1,x),b=1.-smoothstep(vW*1.1,1.,x);
      float calor=exp(-max(vS,0.)*2.7)*(.42+.2*sin(uT*2.1+vS*5.))+smoothstep(r-.5,r,vS)*1.2*step(uA,.999);
      vec3 c=mix(mix(vec3(.17,.135,.115),vec3(.10,.065,.20),exp(-vS*.9))*(vX>0.?1.25:.2),mix(vec3(.004,.003,.007),vec3(.30,.11,.95),clamp(calor*(1.-x/max(vW,.02)*.7),0.,1.)),k);gl_FragColor=vec4(c,max(k*.96,b*.6));${FIM}}`}));m.name='Fenda · rachaduras';m.renderOrder=-1;g.add(m);}
  // ---- sombra que ela joga na sala e clarão violeta na parede e no chão ----
@@ -92,7 +98,7 @@ function instala(){const A=window.arcanoWaterV1226,M=window.arcanoMinasObj;if(!A
  let ant=performance.now();(function laco(){requestAnimationFrame(laco);const a=performance.now(),dt=Math.min(.1,(a-ant)/1000);ant=a;const p=A.getGrassPlayer&&A.getGrassPlayer();
   for(const F of lista){const L=F.L,d=p?Math.hypot(p.position.x-L.x,p.position.z-L.z,(p.position.y-L.y)*2):1e9;F.perto=d<34;if(!F.perto&&F.preso==null)continue;F.U.uT.value=(F.U.uT.value+dt)%3000;
    if(F.preso==null){if(!F.aberta&&d<8.5)F.aberta=true;const v=F.U.uA;if(F.aberta&&v.value<1)v.value=Math.min(1,v.value+dt/2.1);}
-   F.g.userData.traco.material.opacity=.75*Math.max(0,F.U.uA.value*2-1);}})();}
+   F.g.userData.traco.material.opacity=.75*Math.max(0,F.U.uA.value*6-5);}})();}
 window.arcanoFendas={lista,cria};
 if(T)instala();
 })();
