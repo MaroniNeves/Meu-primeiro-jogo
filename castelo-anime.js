@@ -674,6 +674,9 @@ function build(api,site){
  const WUV=new Map([[M.inner,4],[M.trim,4]]);
  // ===== Andares =====
  const shells=[],interiors=[],outerPanes=[],ceilings=[],lustres=[];
+ // site v132: só o térreo é mobiliado ao abrir o jogo; os andares de cima e a Sala da Dama são montados, um por vez,
+ // quando você chega perto do castelo (ou na hora, se subir antes). Menos espera no carregamento e menos memória.
+ const tarde=new Map(),avisaPecas=(...G)=>{for(const g of G)for(const h of window.__animeAddHooks||[])try{h(g);}catch(e){}},montaAndar=k=>{const f=tarde.get(k);if(!f)return false;tarde.delete(k);try{f();}catch(e){console.error('[Castelo] andar '+k,e);}return true;};let ultMonta=0;
  for(let k=0;k<NF;k++){
   const y0=Fy(k),y1=Fy(k+1),H=y1-y0;
   const shell={front:new T.Group(),back:new T.Group(),west:new T.Group(),east:new T.Group()};
@@ -754,12 +757,15 @@ function build(api,site){
   // lustres: grupo à parte que só aparece em 1ª pessoa, como o teto (na câmera de cima eles tapavam a sala)
   const lus=new T.Group();lus.visible=false;root.add(lus);lustres.push(lus);const tetoG=new T.Group(),FLt=[];
   const FL=[],BN=[],SALAS=window.arcanoCasteloSalas;
+  const monta=()=>{
   if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan,EL,DM,
    obs:(lx,lz,hw,hd,rot)=>obsBox(lx,lz,hw,hd,k,rot),armadura:(x,z,rot,v,estatua)=>armadura(inn,x,z,rot,v,estatua,k,y0)});
   mergeInto(tmp,inn,'Interior do castelo · andar '+k,WUV);
   addLife(inn,k,y0,H,FL);
   mergeInto(tetoG,lus,'Lustres do castelo · andar '+k);chamas(lus,FLt,k,true);
   {const CLm=window.arcanoCloth;if(CLm)for(const b of BN){const m=CLm.banner(b[0],b[1],{kind:b[2],indoor:true});m.position.set(b[3],b[4],b[5]);inn.add(m);}}
+  };
+  if(k)tarde.set(k,()=>{monta();avisaPecas(inn,lus);});else monta();
  }
 
  // ===== Sala da Dama (topo, dentro do telhado alto): paredes próprias, só aparecem com você lá em cima =====
@@ -772,10 +778,12 @@ function build(api,site){
   mk(sh.west,.5,BZ1-BZ0,-DM-.25,zc,'oeste');mk(sh.east,.5,BZ1-BZ0,DM+.25,zc,'leste');mk(sh.back,2*DM+1,.5,0,BZ0+.25,'fundo');mk(sh.front,2*DM+1,.5,0,BZ1-.25,'frente');
   obsBox(-DM-.25,zc,.25,(BZ1-BZ0)/2,k);obsBox(DM+.25,zc,.25,(BZ1-BZ0)/2,k);obsBox(0,BZ0+.25,DM+.5,.25,k);obsBox(0,BZ1-.25,DM+.5,.25,k);
   const paredes=[{eixo:'x',c:-DM,n:1,a0:BZ0+.5,a1:BZ1-.5},{eixo:'x',c:DM,n:-1,a0:BZ0+.5,a1:BZ1-.5},{eixo:'z',c:BZ0+.5,n:1,a0:-DM,a1:DM},{eixo:'z',c:BZ1-.5,n:-1,a0:-DM,a1:DM}],SALAS=window.arcanoCasteloSalas;
+  tarde.set(k,()=>{
   if(SALAS)SALAS.mobiliar({k,y0,H,F:.4,g:tmp,gFrente:P,gTeto:tetoG,FLteto:FLt,inn,FL,BN,M,box,cyl,drapeGeo,valanceGeo,tapMats,ANIM:LIFE.anim,BX,BZ0,BZ1,paredes,jan:{frente:[],fundo:[],oeste:[],leste:[]},EL,DM,
    obs:(lx,lz,hw,hd,rot)=>obsBox(lx,lz,hw,hd,k,rot),armadura:(x,z,rot,v,e)=>armadura(inn,x,z,rot,v,e,k,y0)});
   mergeInto(tmp,inn,'Interior do castelo · Sala da Dama',WUV);mergeInto(P,sh.front,'Sala da Dama · janelão');chamas(inn,FL,k);mergeInto(tetoG,lus,'Teto da Sala da Dama');chamas(lus,FLt,k,true);
-  {const CLm=window.arcanoCloth;if(CLm)for(const b of BN){const m=CLm.banner(b[0],b[1],{kind:b[2],indoor:true});m.position.set(b[3],b[4],b[5]);inn.add(m);}}}
+  {const CLm=window.arcanoCloth;if(CLm)for(const b of BN){const m=CLm.banner(b[0],b[1],{kind:b[2],indoor:true});m.position.set(b[3],b[4],b[5]);inn.add(m);}}
+   avisaPecas(inn,lus,sh.front);});}
 
  // ===== Núcleo de energia no sino =====
  const coreLocal=new T.Vector3(0,62,BZB);
@@ -812,7 +820,7 @@ function build(api,site){
  const floorNames=['Térreo','1º andar','2º andar','3º andar','Topo do castelo'];
  if(window.arcanoElevadorCastelo)elev=window.arcanoElevadorCastelo({root,site,EL,FH,NT,M,jogador:()=>api.getGrassPlayer&&api.getGrassPlayer(),nomes:['Recepção','Galeria','Salão de Música','Salão de Reuniões','Sala da Dama']});
  const tmpV=new T.Vector3();let inside=false,saved=null,curFloor=-2;
- function setFloor(k){
+ function setFloor(k){if(k>0)montaAndar(k);
   curFloor=k;
   for(let i=0;i<NT;i++){interiors[i].visible=k>=0?i===k:i===0; // de fora, o térreo aparece pela porta e pelas janelas
    for(const g of Object.values(shells[i]))g.visible=i===NF?k===NF:k<0||i<=k;}
@@ -835,6 +843,7 @@ function build(api,site){
   }
   {const fp=!!(window.arcanoFirstPerson&&window.arcanoFirstPerson.active);for(let i=0;i<ceilings.length;i++){ceilings[i].visible=inside&&fp&&i===curFloor;lustres[i].visible=inside&&fp&&i===curFloor;}}
   if(elev)elev.quadro(inside,Math.max(0,curFloor),lx,lz,!!(window.arcanoFirstPerson&&window.arcanoFirstPerson.active),performance.now());
+  if(tarde.size&&p&&document.body.classList.contains('play-active')&&Math.hypot(lx,lz)<48&&performance.now()-ultMonta>450){montaAndar(tarde.keys().next().value);ultMonta=performance.now();}
   if(inside){
    const k=Math.max(0,Math.min(NT-1,Math.floor((p.position.y-site.y+.6)/FH)));
    if(k!==curFloor)setFloor(k);
@@ -849,7 +858,7 @@ function build(api,site){
  // marcas para a exportação do Godot (sem efeito no jogo): luz da noite = base + noite×k; chama tremula
  M.glass.userData.noite=[.9,1.6];M.winOut.userData.noite=[.05,2.2];if(M.winTile)M.winTile.userData.noite=[.05,2.2];M.fire.userData.chama=[1.8,.3];
  setInterval(()=>{const s=window.arcanoAnimeSky&&window.arcanoAnimeSky.material.uniforms.uSunDir.value;const night=s?Math.min(1,Math.max(0,(-s.y+.02)/.2)):0;M.glass.emissiveIntensity=.9+night*1.6;M.winOut.emissiveIntensity=.05+night*2.2;if(M.winTile)M.winTile.emissiveIntensity=.05+night*2.2;M.fire.emissiveIntensity=1.8+Math.sin(performance.now()*.01)*.3;GO.vitral.emissiveIntensity=.22+night*1.5;},120);
- return {root,elev,interiors,shells,ceilings,lustres,outerPanes,roof,lid,core,halo,coreLocal,coreLight,lamps};
+ return {root,elev,montarTudo(){for(const k of [...tarde.keys()])montaAndar(k);},interiors,shells,ceilings,lustres,outerPanes,roof,lid,core,halo,coreLocal,coreLight,lamps};
 }
 
 // ---------- Escadaria e chafariz ----------
@@ -1098,7 +1107,7 @@ function install(){
  if(!api||!api.scene||!site||!window.arcanoIslandHeight){setTimeout(install,300);return;}
  const c=build(api,site);buildPlaza(api,site);buildGarden(api,site);
  // grupos por andar expostos para a exportação do Godot (o jogo mostra um andar por vez: setFloor)
- window.arcanoCastle={life:LIFE,anim:{core:c.core,halo:c.halo,coreLocal:c.coreLocal,coreLight:c.coreLight,lamps:c.lamps},site,root:c.root,interiors:c.interiors,shells:c.shells,ceilings:c.ceilings,lustres:c.lustres,outerPanes:c.outerPanes,roof:c.roof,lid:c.lid,elevador:c.elev,vao:EL,floorH:FH,floors:NT,box:{x:BX,z0:BZ0,z1:BZ1}};
+ window.arcanoCastle={life:LIFE,anim:{core:c.core,halo:c.halo,coreLocal:c.coreLocal,coreLight:c.coreLight,lamps:c.lamps},site,root:c.root,interiors:c.interiors,shells:c.shells,ceilings:c.ceilings,lustres:c.lustres,outerPanes:c.outerPanes,roof:c.roof,lid:c.lid,elevador:c.elev,montarTudo:c.montarTudo,vao:EL,floorH:FH,floors:NT,box:{x:BX,z0:BZ0,z1:BZ1}};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();

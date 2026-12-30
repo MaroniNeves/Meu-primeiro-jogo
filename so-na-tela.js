@@ -38,19 +38,29 @@ function monta(rec){   // ordena as instâncias por bloco de chão e guarda a es
  if(!rec.vista||rec.cap<p||rec.vista.geometry!==g||!!rec.vista.instanceColor!==!!C){if(rec.vista){grupo.remove(rec.vista);rec.vista.dispose();}
   rec.cap=Math.max(16,Math.ceil(p*1.15));const v=rec.vista=new T.InstancedMesh(g,s.material,rec.cap);v.name='Na tela · '+(s.name||'instâncias');v.instanceMatrix.setUsage(T.DynamicDrawUsage);if(C){v.instanceColor=new T.InstancedBufferAttribute(new Float32Array(rec.cap*3),3);v.instanceColor.setUsage(T.DynamicDrawUsage);}
   v.frustumCulled=false;v.matrixAutoUpdate=false;v.matrixWorldAutoUpdate=false;v.userData.vistaDe=s;v.userData.semCorte=true;v.userData.semContorno=true;v.raycast=()=>{};grupo.add(v);}
+ // site v132: instâncias que ocupam poucos pixels usam uma versão com menos triângulos da mesma pedra/peça (longe-simples.js)
+ if(rec.leveDe!==g){rec.leveDe=g;rec.gl=LEVE&&tri(g)>=60&&!s.castShadow&&window.arcanoSimples&&window.arcanoSimples.ligado?window.arcanoSimples.leve(g,.5):null;if(rec.gl&&tri(rec.gl)>tri(g)*.6)rec.gl=null;rec.pxl=/fundo|Musgo/.test(s.name)?17:9;}
+ if(rec.v2&&(!rec.gl||rec.v2.geometry!==rec.gl||rec.cap2<rec.cap||!!rec.v2.instanceColor!==!!C)){grupo.remove(rec.v2);rec.v2.dispose();rec.v2=null;}
+ if(rec.gl&&!rec.v2){rec.cap2=rec.cap;const v=rec.v2=new T.InstancedMesh(rec.gl,s.material,rec.cap);v.name='Na tela · leve · '+(s.name||'instâncias');v.instanceMatrix.setUsage(T.DynamicDrawUsage);if(C){v.instanceColor=new T.InstancedBufferAttribute(new Float32Array(rec.cap*3),3);v.instanceColor.setUsage(T.DynamicDrawUsage);}
+  v.frustumCulled=false;v.matrixAutoUpdate=false;v.matrixWorldAutoUpdate=false;v.userData.vistaDe=s;v.userData.semCorte=true;v.userData.semContorno=true;v.userData.semLonge=true;v.raycast=()=>{};grupo.add(v);}
+ rec.nE2=rec.nA2=0;if(rec.v2){rec.v2.matrix.copy(s.matrixWorld);rec.v2.matrixWorld.copy(s.matrixWorld);}
  rec.vista.matrix.copy(s.matrixWorld);rec.vista.matrixWorld.copy(s.matrixWorld);}
-function larga(rec,vai){recs.delete(rec.s);if(rec.vista){grupo.remove(rec.vista);rec.vista.dispose();}delete rec.s.layers.test;if(vai)rec.s.userData.semCorte=true;}
+const LEVE=!/[?&]longe=0/.test(location.search); // rec.pxl: diâmetro na tela, em pixels, abaixo do qual entra a versão leve (debaixo d'água pode ser maior)
+function larga(rec,vai){recs.delete(rec.s);if(rec.vista){grupo.remove(rec.vista);rec.vista.dispose();}if(rec.v2){grupo.remove(rec.v2);rec.v2.dispose();}delete rec.s.layers.test;if(vai)rec.s.userData.semCorte=true;}
 
 function escolhe(rec,cam,esp,yE,pxm){   // [0,nE) = espelho (e também tela) · [0,nA) = tudo da tela
  const E=rec.cel,P=fr.planes,cp=cam.position,far=cam.far,sm=rec.s.castShadow,M=rec.M,C=rec.C,D=rec.vista.instanceMatrix.array,DC=C&&rec.vista.instanceColor.array;let n=0;
  const passa=(x,y,z,r,d)=>{const f=r+ANDA+d*GIRO;for(let k=0;k<4;k++){const p=P[k];if(p.normal.x*x+p.normal.y*y+p.normal.z*z+p.constant<-f)return false;}return true;};
- const copia=(a,b)=>{D.set(M.subarray(a*16,b*16),n*16);if(C)DC.set(C.subarray(a*3,b*3),n*3);n+=b-a;};const resto=[];
+ const copia=(a,b)=>{D.set(M.subarray(a*16,b*16),n*16);if(C)DC.set(C.subarray(a*3,b*3),n*3);n+=b-a;};const resto=[],perto2=[],longe2=[];const v2=rec.v2;
  for(let q=0;q<E.length;q+=7){const x=E[q],y=E[q+1],z=E[q+2],r=E[q+3],a=E[q+5],b=E[q+6],d=Math.hypot(x-cp.x,y-cp.y,z-cp.z),dn=Math.max(0,d-r);
   if(dn>far+2||2*E[q+4]*pxm<.7*dn){if(!(sm&&d<SOMBRA+r))continue;}
   const tela=passa(x,y,z,r,d)||(sm&&d<SOMBRA+r),e=esp&&dn<50&&y+r>yE-.35&&passa(x,2*yE-y,z,r,d);
+  if(v2&&2*E[q+4]*pxm<(window.arcanoSimples.ativo?rec.pxl:0)*dn){if(e)perto2.push(a,b);else if(tela)longe2.push(a,b);continue;}
   if(e)copia(a,b);else if(tela)resto.push(a,b);}
  rec.nE=n;for(let i=0;i<resto.length;i+=2)copia(resto[i],resto[i+1]);rec.nA=n;
- const im=rec.vista.instanceMatrix;im.updateRange.offset=0;im.updateRange.count=n*16;if(n)im.needsUpdate=true;if(C){const ic=rec.vista.instanceColor;ic.updateRange.offset=0;ic.updateRange.count=n*3;if(n)ic.needsUpdate=true;}}
+ const im=rec.vista.instanceMatrix;im.updateRange.offset=0;im.updateRange.count=n*16;if(n)im.needsUpdate=true;if(C){const ic=rec.vista.instanceColor;ic.updateRange.offset=0;ic.updateRange.count=n*3;if(n)ic.needsUpdate=true;}
+ if(v2){const D2=v2.instanceMatrix.array,C2=C&&v2.instanceColor.array;let k=0;const poe=L=>{for(let i=0;i<L.length;i+=2){D2.set(M.subarray(L[i]*16,L[i+1]*16),k*16);if(C)C2.set(C.subarray(L[i]*3,L[i+1]*3),k*3);k+=L[i+1]-L[i];}};poe(perto2);rec.nE2=k;poe(longe2);rec.nA2=k;
+  v2.instanceMatrix.updateRange.count=k*16;if(k)v2.instanceMatrix.needsUpdate=true;if(C){v2.instanceColor.updateRange.count=k*3;if(k)v2.instanceColor.needsUpdate=true;}}}
 
 /* ---------- bandos (mudam a cada quadro: não vale copiar, só decidir se desenha) ---------- */
 const bandos=new Map();
@@ -112,10 +122,10 @@ function prepara(cam,h){
  fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const pxm=h/(2*Math.tan(cam.fov*Math.PI/360));
  for(const rec of [...recs.values()]){const s=rec.s;if(!s.parent){larga(rec);continue;}
   if(s.instanceMatrix.version!==rec.v||s.count!==rec.n||s.geometry!==rec.geo||(s.instanceColor?s.instanceColor.version:-1)!==rec.cv||(rec.vista&&!rec.vista.matrixWorld.equals(s.matrixWorld))){monta(rec);const a=performance.now();rec.muda=a-rec.t<260?rec.muda+1:0;rec.t=a;if(rec.muda>25){larga(rec,true);continue;}}
-  const v=rec.vista;if(v.material!==s.material)v.material=s.material;v.castShadow=s.castShadow;v.receiveShadow=s.receiveShadow;v.renderOrder=s.renderOrder;v.layers.mask=s.layers.mask;v.onBeforeRender=s.onBeforeRender;v.onAfterRender=s.onAfterRender;v.customDepthMaterial=s.customDepthMaterial;
+  const v=rec.vista;if(v.material!==s.material)v.material=s.material;v.castShadow=s.castShadow;v.receiveShadow=s.receiveShadow;v.renderOrder=s.renderOrder;v.layers.mask=s.layers.mask;v.onBeforeRender=s.onBeforeRender;v.onAfterRender=s.onAfterRender;v.customDepthMaterial=s.customDepthMaterial;if(rec.v2){const q=rec.v2;if(q.material!==s.material)q.material=s.material;q.receiveShadow=s.receiveShadow;q.renderOrder=s.renderOrder;q.layers.mask=s.layers.mask;q.onBeforeRender=s.onBeforeRender;q.onAfterRender=s.onAfterRender;}
   if(andou||rec.suja){rec.suja=false;escolhe(rec,cam,esp,yE,pxm);}}
  vebandos(cam,pxm);if(cena.children.length!==nFilhos&&(quadro%600===0||nFilhos<0))montaZonas();vezonas(cam);}
-function conta(qual){nT=nV=0;for(const rec of recs.values()){const v=rec.vista,n=qual==='espelho'?rec.nE:rec.nA;v.count=n;v.visible=n>0&&visivel(rec.s);nT+=rec.tot;nV+=n;}}
+function conta(qual){nT=nV=0;for(const rec of recs.values()){const v=rec.vista,n=qual==='espelho'?rec.nE:rec.nA;v.count=n;v.visible=n>0&&visivel(rec.s);nT+=rec.tot;nV+=n;if(rec.v2){const k=qual==='espelho'?rec.nE2:rec.nA2;rec.v2.count=k;rec.v2.visible=k>0&&visivel(rec.s);nV+=k;}}}
 function instala(){api=window.arcanoWaterV1226;if(!api||!api.renderer||!api.scene||!window.arcanoVilasProntas||!window.arcanoRenderCache){setTimeout(instala,600);return;}
  cena=api.scene;grupo=new T.Group();grupo.name='Na tela (corte por instância)';cena.add(grupo);caixas=new T.Group();caixas.name='Perguntas de oclusão';cena.add(caixas);gl=api.renderer.getContext();
  const r=api.renderer,ant=r.render;let fundo=0;const tam=new T.Vector2();
@@ -125,9 +135,9 @@ function instala(){api=window.arcanoWaterV1226;if(!api||!api.renderer||!api.scen
   if(window.arcanoEspelhando){conta('espelho');caixas.visible=false;try{return ant.apply(this,arguments);}finally{conta('tela');caixas.visible=true;}}
   if(window.arcanoEspelhoChao){caixas.visible=false;try{return ant.apply(this,arguments);}finally{caixas.visible=true;}}   // espelho do chão molhado (reflexos.js): o que está na tela basta
   // outra câmera qualquer (fotos, luz pré-calculada): desenha as fontes inteiras, como sempre foi
-  for(const q of recs.values()){delete q.s.layers.test;q.vista.visible=false;}const esc=zonas.filter(z=>!z.ve);esc.forEach(z=>mostraZona(z,true));caixas.visible=false;for(const o of bandos.keys())delete o.layers.test;try{return ant.apply(this,arguments);}finally{caixas.visible=true;esc.forEach(z=>mostraZona(z,false));for(const [o,b] of bandos)if(!b.ve)o.layers.test=()=>false;for(const q of recs.values())q.s.layers.test=()=>false;conta('tela');}};
+  for(const q of recs.values()){delete q.s.layers.test;q.vista.visible=false;if(q.v2)q.v2.visible=false;}const esc=zonas.filter(z=>!z.ve);esc.forEach(z=>mostraZona(z,true));caixas.visible=false;for(const o of bandos.keys())delete o.layers.test;try{return ant.apply(this,arguments);}finally{caixas.visible=true;esc.forEach(z=>mostraZona(z,false));for(const [o,b] of bandos)if(!b.ve)o.layers.test=()=>false;for(const q of recs.values())q.s.layers.test=()=>false;conta('tela');}};
  setTimeout(function casa(){if(window.arcanoCasaSolta)return;if(window.arcanoAnimeHouse&&!window.arcanoIntroAtiva)try{juntaCasa();}catch(e){console.warn('[Casa]',e);}else setTimeout(casa,1500);},6000);
  procura();setInterval(()=>{if(!document.hidden&&ligado)procura();},1500);
- window.arcanoCorte={juntaCasa,recs,bandos,get zonas(){return zonas;},get numeros(){return {malhas:recs.size,instancias:nT,naTela:nV,refeitas,lugares:zonas.length,escondidos:zonas.filter(z=>!z.ve).length,pecasEscondidas:zonas.reduce((s,z)=>s+(z.ve?0:z.m.length),0)};},liga(v){ligado=!!v;caixas.visible=ligado;if(!ligado){for(const z of zonas)mostraZona(z,true);for(const [o,b] of bandos){b.ve=true;delete o.layers.test;}}for(const q of recs.values()){if(ligado)q.s.layers.test=()=>false;else{delete q.s.layers.test;q.vista.visible=false;}q.suja=true;}}};}
+ window.arcanoCorte={juntaCasa,recs,bandos,get zonas(){return zonas;},get numeros(){return {malhas:recs.size,instancias:nT,naTela:nV,refeitas,lugares:zonas.length,escondidos:zonas.filter(z=>!z.ve).length,pecasEscondidas:zonas.reduce((s,z)=>s+(z.ve?0:z.m.length),0)};},liga(v){ligado=!!v;caixas.visible=ligado;if(!ligado){for(const z of zonas)mostraZona(z,true);for(const [o,b] of bandos){b.ve=true;delete o.layers.test;}}for(const q of recs.values()){if(ligado)q.s.layers.test=()=>false;else{delete q.s.layers.test;q.vista.visible=false;if(q.v2)q.v2.visible=false;}q.suja=true;}}};}
 instala();
 })();
