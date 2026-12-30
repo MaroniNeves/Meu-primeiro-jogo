@@ -895,6 +895,8 @@ function buildPlaza(api,site){
   return topoDeg(Math.max(0,Math.min(nDeg-1,Math.round(lz/STEP))));});
  for(const sx of [-1,1])for(let z=z0;z<z1;z+=6){const wz=site.z+z,y=h(site.x,wz);box(st,.8,2.2,.8,M.wall,site.x+sx*4.8,y+1,wz);if(O)O.addCircle(site.x+sx*4.8,wz,.55);box(st,.96,.12,.96,M.trim,site.x+sx*4.8,y+2.16,wz);box(st,.5,.1,.5,M.trim,site.x+sx*4.8,y+2.27,wz);window.arcanoObjetos.poeLanterna(st,site.x+sx*4.8,y+2.32+.335*1.25,wz,1.25,M.iron,M.goldM||M.gold);}
  mergeInto(st,scene,'Escadaria do castelo');
+ // site v134: a malha do terreno furava os degraus (riscos verdes que piscavam); debaixo da escadaria ela desce 30 cm. Só o desenho: a altura de andar é a dos degraus
+ for(const m of scene.children)if(/^Ilha Central · terreno/.test(m.name)&&m.geometry){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)-site.x,z=p.getZ(i)-site.z;if(Math.abs(x)<4.7&&z>z0+.8&&z<z1-.6)p.setY(i,p.getY(i)-.3);}p.needsUpdate=true;}
  // Balaustradas da escadaria bloqueiam (não dá para atravessar pelos lados).
  if(O)for(const sx of [-1,1]){const zc=site.z+(z0+z1)/2;O.addBox({x:site.x+sx*4.8,z:zc,hw:.35,hd:(z1-z0)/2,rot:0});}
  const fx=site.x,fz=site.z+88,fy=h(fx,fz);

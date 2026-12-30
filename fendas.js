@@ -72,7 +72,7 @@ function cria(L){
  // ---- sombra que ela joga na sala e clarão violeta na parede e no chão ----
  const mancha=(w,h,nome,frag,bl)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({name:nome,uniforms:U,transparent:true,depthWrite:false,toneMapped:false,blending:bl||T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float uT,uA;varying vec2 u;${RUIDO}void main(){${frag}}`}));m.name='Fenda · '+nome;m.renderOrder=bl?-3:-2;return m;};
  const esc='float d=length(u*vec2(1.,1.));float a=(1.-smoothstep(.25,1.,d))*.74*uA;gl_FragColor=vec4(.004,.002,.010,a);'+FIM,
-  luz='float d=length(u*vec2(1.9,1.05)),f=exp(-d*d*2.6)*(1.-smoothstep(.7,1.,length(u)));f*=.8+.2*sin(uT*2.3)+.15*(vn(u*5.+uT*.4)-.5);gl_FragColor=vec4(vec3(2.7,.72,4.6)*f*uA,1.);';
+  luz='float d=length(u*vec2(1.9,1.05)),f=exp(-d*d*2.6)*(1.-smoothstep(.7,1.,length(u)));f*=.8+.2*sin(uT*2.3)+.15*(vn(u*5.+uT*.4)-.5);gl_FragColor=vec4(vec3(1.9,.62,4.6)*f*uA,1.);';
  {const a=mancha(13,8.6,'sombra na parede',esc,T.NormalBlending);a.position.set(0,2.6,.006);g.add(a);const b=mancha(13,11,'sombra no chão',esc,T.NormalBlending);b.rotation.x=-Math.PI/2;b.position.set(0,.012,3.2);g.add(b);
   const c=mancha(6.4,7.4,'clarão na parede',luz);c.position.set(0,2.5,.01);g.add(c);const e=mancha(5.6,6.4,'clarão no chão',luz.replace('vec2(1.9,1.05)','vec2(1.5,1.2)'));e.rotation.x=-Math.PI/2;e.position.set(0,.02,1.0);g.add(e);}
  // ---- cinza e fagulhas que saem do rasgo ----
