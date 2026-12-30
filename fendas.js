@@ -62,12 +62,14 @@ function cria(L){
     const d=len/n*(.7+R()*.6);ax+=(R()-.5)*.95;ax+=(a-ax)*.28;x+=Math.cos(ax)*d;y+=Math.sin(ax)*d;s+=d;if(y<.66||y>6.35||Math.abs(x)>5.4)break;}
    for(let i=0;i<seg.length;i++){const A=seg[Math.max(0,i-1)],B=seg[Math.min(seg.length-1,i+1)],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1,w2=seg[i][2]*2.1+.008;for(const k of [-1,1]){P.push(seg[i][0]-dy/l*w2*k,seg[i][1]+dx/l*w2*k,.012);X.push(k);S.push(seg[i][3]);W.push(seg[i][2]/w2);nv++;}if(i)I.push(nv-4,nv-3,nv-2,nv-3,nv-1,nv-2);}};
   for(let i=1;i<N;i++){if(R()<.18)continue;const q=C[i],l=i%2?1:-1,x=q.c+(l<0?-q.e:q.d),v=q.v;ramo(x,q.y,(l<0?Math.PI:0)+l*(v-.5)*1.7+(R()-.5)*.7,1.0+R()*2.3,.014+R()*.020,0,0);}
+  // a primeira linha: um risco fino pelo meio, que cresce para cima e para baixo antes de a pedra ceder
+  C.forEach((q,i)=>{const w=.012+.03*Math.sin(Math.PI*q.v),w2=w*2.1+.008;for(const k of [-1,1]){P.push(q.c+w2*k,q.y,.013);X.push(k);S.push(Math.abs(q.v-.46)*2.2-2.6);W.push(w/w2);nv++;}if(i)I.push(nv-4,nv-3,nv-2,nv-3,nv-1,nv-2);});
   ramo(C[N].c,C[N].y,Math.PI/2+.15,1.9,.034,0,0);ramo(C[N].c,C[N].y,Math.PI/2-.55,1.6,.026,0,0);ramo(C[0].c,C[0].y,-Math.PI/2-.2,.4,.05,0,1);
   const m=new T.Mesh(geo({position:[P,3],aX:[X,1],aS:[S,1],aW:[W,1],i:I}),new T.ShaderMaterial({name:'fenda rachaduras',uniforms:U,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
    vertexShader:`attribute float aX,aS,aW;varying float vX,vS,vW;varying vec2 vP;void main(){vX=aX;vS=aS;vW=aW;vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`uniform float uT,uA;varying float vX,vS,vW;varying vec2 vP;${RUIDO}
-    void main(){float r=uA*4.6-.15;if(vS>r)discard;float n=vn(vP*26.)*.35,x=abs(vX)+n*.35-.05,k=1.-smoothstep(vW*.8,vW*1.1,x),b=1.-smoothstep(vW*1.1,1.,x);
-     float calor=exp(-vS*2.7)*(.42+.2*sin(uT*2.1+vS*5.))+smoothstep(r-.5,r,vS)*1.2*step(uA,.999);
+    void main(){float r=uA*6.6-2.7;if(vS>r)discard;float n=vn(vP*26.)*.35,x=abs(vX)+n*.35-.05,k=1.-smoothstep(vW*.8,vW*1.1,x),b=1.-smoothstep(vW*1.1,1.,x);
+     float calor=exp(-max(vS,0.)*2.7)*(.42+.2*sin(uT*2.1+vS*5.))+smoothstep(r-.5,r,vS)*1.2*step(uA,.999);
      vec3 c=mix(mix(vec3(.17,.135,.115),vec3(.10,.065,.20),exp(-vS*.9))*(vX>0.?1.25:.2),mix(vec3(.004,.003,.007),vec3(.30,.11,.95),clamp(calor*(1.-x/max(vW,.02)*.7),0.,1.)),k);gl_FragColor=vec4(c,max(k*.96,b*.6));${FIM}}`}));m.name='Fenda · rachaduras';m.renderOrder=-1;g.add(m);}
  // ---- sombra que ela joga na sala e clarão violeta na parede e no chão ----
  const mancha=(w,h,nome,frag,bl)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({name:nome,uniforms:U,transparent:true,depthWrite:false,toneMapped:false,blending:bl||T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float uT,uA;varying vec2 u;${RUIDO}void main(){${frag}}`}));m.name='Fenda · '+nome;m.renderOrder=bl?-3:-2;return m;};
