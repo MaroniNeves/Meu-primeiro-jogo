@@ -164,7 +164,7 @@ function juntaGeo(list){// geometrias (já posicionadas) numa só, com índices
  let nv=0,ni=0;const gs=list.map(g=>{g=g.index?g:g.toNonIndexed();if(!g.index){const n=g.attributes.position.count,ix=[];for(let i=0;i<n;i++)ix.push(i);g.setIndex(ix);}return g;});
  for(const g of gs){nv+=g.attributes.position.count;ni+=g.index.count;}
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new Uint32Array(ni);let ov=0,oi=0;
- for(const g of gs){const c=g.attributes.position.count;P.set(g.attributes.position.array,ov*3);if(!g.attributes.normal)g.computeVertexNormals();N.set(g.attributes.normal.array,ov*3);if(g.attributes.uv)U.set(g.attributes.uv.array.subarray(0,c*2),ov*2);
+ for(const g of gs){const c=g.attributes.position.count;P.set(g.attributes.position.array,ov*3);if(!g.attributes.normal)g.computeVertexNormals();N.set(arcanoCru(g.attributes.normal),ov*3);if(g.attributes.uv)U.set(g.attributes.uv.array.subarray(0,c*2),ov*2);
   const ix=g.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+ov;ov+=c;oi+=ix.length;}
  const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(P,3));r.setAttribute('normal',new T.BufferAttribute(N,3));r.setAttribute('uv',new T.BufferAttribute(U,2));r.setIndex(new T.BufferAttribute(I,1));r.computeBoundingSphere();return r;}
 const G=(geo,x,y,z,rx,ry,rz,sx,sy,sz)=>{const o=new T.Object3D();o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.scale.set(sx||1,sy||sx||1,sz||sx||1);o.updateMatrix();return geo.applyMatrix4(o.matrix);};

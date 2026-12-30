@@ -870,7 +870,7 @@ for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){
 baseCapacity.set(soilCapacity);basePermeability.set(permeability);
 for(let k=0;k<size;k++)permeability[k]=0;
 // A paleta inicial é substituída pelo mosaico de solos depois que o terreno existe.
-landG.setAttribute('color',new T.BufferAttribute(colors,3));landG.computeVertexNormals();
+landG.setAttribute('color',new T.BufferAttribute(colors,3));landG.computeVertexNormals();landG.userData.semCompactar=true;   // a cor muda quando o solo molha
 const land=new T.Mesh(landG,new T.MeshStandardMaterial({map:groundTexture(),vertexColors:true,roughness:1,side:T.FrontSide}));
 // O mapa de terra original é multiplicativo e deixa o gramado marrom.
 // Nos pixels vivos, preservar a cor verde da superfície e apenas parte

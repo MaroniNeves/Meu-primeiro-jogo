@@ -132,7 +132,7 @@ function fundeGrupo(src,nome){src.updateMatrixWorld(true);const inv=new T.Matrix
   const m=ms[0];if(!bk.has(m))bk.set(m,[]);bk.get(m).push(g);});
  const out=new T.Group();out.name=nome;
  for(const [m,list] of bk){let n=0,ni=0;for(const g of list){n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}const Pp=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),Cc=m.vertexColors?new Float32Array(n*3).fill(1):null,I=n>65535?new Uint32Array(ni):new Uint16Array(ni);let off=0,oi=0;
-  for(const g of list){const c=g.attributes.position.count;Pp.set(g.attributes.position.array,off*3);N.set(g.attributes.normal.array,off*3);U.set(g.attributes.uv.array.subarray(0,c*2),off*2);if(Cc&&g.attributes.color)Cc.set(g.attributes.color.array.subarray(0,c*3),off*3);
+  for(const g of list){const c=g.attributes.position.count;Pp.set(g.attributes.position.array,off*3);N.set(arcanoCru(g.attributes.normal),off*3);U.set(g.attributes.uv.array.subarray(0,c*2),off*2);if(Cc&&g.attributes.color)Cc.set(arcanoCru(g.attributes.color).subarray(0,c*3),off*3);
    if(g.index){const ix=g.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+off;oi+=ix.length;}else{for(let i=0;i<c;i++)I[oi+i]=off+i;oi+=c;}off+=c;g.dispose();}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(Pp,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));if(Cc)geo.setAttribute('color',new T.BufferAttribute(Cc,3));geo.setIndex(new T.BufferAttribute(I,1));
   geo.computeBoundingSphere();const me=new T.Mesh(geo,m);me.name=nome;me.castShadow=false;me.receiveShadow=true;out.add(me);}
@@ -717,7 +717,7 @@ function constroi(api,VM,AM,AT,O,I){
   DADOS.becos={arcos:nA,varais:nV,lista};}
 
  function mergeGeos(list){let n=0;const L2=list.map(g=>g.index?g.toNonIndexed():g);for(const g of L2)n+=g.attributes.position.count;const Pp=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
-  for(const g of L2){if(!g.attributes.normal)g.computeVertexNormals();const c=g.attributes.position.count;Pp.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array.subarray(0,c*2),o*2);o+=c;}
+  for(const g of L2){if(!g.attributes.normal)g.computeVertexNormals();const c=g.attributes.position.count;Pp.set(g.attributes.position.array,o*3);N.set(arcanoCru(g.attributes.normal),o*3);U.set(g.attributes.uv.array.subarray(0,c*2),o*2);o+=c;}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(Pp,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));return geo;}
 
  // ---------- enxaimel dos andares de cima: cada peça encosta em outra ----------

@@ -362,9 +362,9 @@ function funde(src){src.updateMatrixWorld(true);const inv=new T.Matrix4().copy(s
  src.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const l=bk.get(o.material)||[];if(!l.length)bk.set(o.material,l);l.push([o.geometry,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)]);});
  const nm=new T.Matrix3();for(const [m,l] of bk){let n=0,ni=0;for(const [g] of l){if(!g.attributes.normal)g.computeVertexNormals();n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
   const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),Cc=m.vertexColors?new Float32Array(n*3).fill(1):null,I=n>65535?new Uint32Array(ni):new Uint16Array(ni);let of=0,oi=0;
-  for(const [g,M4] of l){const c=g.attributes.position.count,a=g.attributes.position.array,b=g.attributes.normal.array,e=M4.elements,vira=M4.determinant()<0;nm.getNormalMatrix(M4);const q=nm.elements;
+  for(const [g,M4] of l){const c=g.attributes.position.count,a=g.attributes.position.array,b=arcanoCru(g.attributes.normal),e=M4.elements,vira=M4.determinant()<0;nm.getNormalMatrix(M4);const q=nm.elements;
    for(let i=0;i<c;i++){const j=i*3,k=(of+i)*3,x=a[j],y=a[j+1],z=a[j+2],u=b[j],v=b[j+1],w=b[j+2];P[k]=e[0]*x+e[4]*y+e[8]*z+e[12];P[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[k+2]=e[2]*x+e[6]*y+e[10]*z+e[14];const r=q[0]*u+q[3]*v+q[6]*w,s=q[1]*u+q[4]*v+q[7]*w,t=q[2]*u+q[5]*v+q[8]*w,L=Math.sqrt(r*r+s*s+t*t)||1;N[k]=r/L;N[k+1]=s/L;N[k+2]=t/L;}
-   if(g.attributes.uv)U.set(g.attributes.uv.array.subarray(0,c*2),of*2);if(Cc&&g.attributes.color)Cc.set(g.attributes.color.array.subarray(0,c*3),of*3);
+   if(g.attributes.uv)U.set(g.attributes.uv.array.subarray(0,c*2),of*2);if(Cc&&g.attributes.color)Cc.set(arcanoCru(g.attributes.color).subarray(0,c*3),of*3);
    if(g.index){const ix=g.index.array,nn=ix.length;for(let i=0;i<nn;i++)I[oi+i]=ix[vira?(i%3===1?i+1:i%3===2?i-1:i):i]+of;oi+=nn;}else{for(let i=0;i<c;i++)I[oi+i]=of+i;oi+=c;}of+=c;}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));if(Cc)geo.setAttribute('color',new T.BufferAttribute(Cc,3));geo.setIndex(new T.BufferAttribute(I,1));geo.computeBoundingSphere();out.push([geo,m]);}
  return out;}

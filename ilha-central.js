@@ -1297,7 +1297,7 @@ function install(){
   // Junta tudo por material (poucas chamadas de desenho).
   grp.updateMatrixWorld(true);
   const byMat=new Map();grp.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld).toNonIndexed();if(!byMat.has(o.material))byMat.set(o.material,[]);byMat.get(o.material).push(g);});
-  for(const [m,gs] of byMat){let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),Nn=new Float32Array(n*3);let o=0;for(const g of gs){P.set(g.attributes.position.array,o*3);Nn.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;}
+  for(const [m,gs] of byMat){let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),Nn=new Float32Array(n*3);let o=0;for(const g of gs){P.set(g.attributes.position.array,o*3);Nn.set(arcanoCru(g.attributes.normal),o*3);o+=g.attributes.position.count;}
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(Nn,3));
    const mesh=new T.Mesh(geo,m);mesh.name='Pontes de pedra dos afluentes';mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
   window.arcanoStreamBridges=list;
