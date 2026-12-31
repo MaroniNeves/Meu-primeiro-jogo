@@ -3838,15 +3838,16 @@ async function loadGameCharacter(){
  gameStatus('Carregando o personagem…');
  try{
   const {GLTFLoader}=await comPrazo(import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),30000,'tempo esgotado (GLTFLoader)');
+  const {MeshoptDecoder}=await comPrazo(import('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/libs/meshopt_decoder.module.js'),30000,'tempo esgotado (meshopt)').catch(e=>{console.warn('[Arcano] descompactador:',e);return {};});
   let gltf=null,ultimoErro=null;
   // site v100: personagem escolhido (escolha-personagem.js); se não vier, o boneco de teste fica de reserva
   const esc=window.arcanoPersonagem,escolhido=esc&&esc.atual;
   for(const url of (esc&&esc.url?[esc.url,...GAME_CHARACTER_GLB_URLS]:GAME_CHARACTER_GLB_URLS)){
-   try{gltf=await comPrazo(new GLTFLoader().loadAsync(url),45000,'tempo esgotado: '+url);break;}
+   try{const leitor=new GLTFLoader();if(MeshoptDecoder)leitor.setMeshoptDecoder(MeshoptDecoder);gltf=await comPrazo(leitor.loadAsync(url),esc&&url===esc.url?120000:45000,'tempo esgotado: '+url);if(esc&&url===esc.url)gltf.userData.arcanoUrl=escolhido.url;break;}
    catch(e){ultimoErro=e;console.warn('[Arcano] Personagem não veio de',url,e);}
   }
   if(!gltf)throw ultimoErro||new Error('personagem indisponível');
-  const model=gltf.scene;
+  const model=gltf.scene,daLista=escolhido&&escolhido.escala&&gltf.userData.arcanoUrl===escolhido.url?escolhido:null;
   model.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(model),sz=box.getSize(new T.Vector3());
   const length=Math.max(.001,sz.y),center=box.getCenter(new T.Vector3());
@@ -3855,8 +3856,14 @@ async function loadGameCharacter(){
   model.traverse(o=>{
    if(o.isMesh||o.isSkinnedMesh){o.castShadow=false;o.receiveShadow=false;if(escolhido&&escolhido.url){o.userData.semContorno=o.userData.animeSolid=true;o.frustumCulled=false;for(const m of [].concat(o.material))m.userData.animeStyled=true;}}   // sem os degraus de sombra: manchavam o rosto
   });
+  if(daLista){   // v136: modelos já em metros, com os pés na origem (a capa não pode empurrar o corpo para a frente)
+   model.scale.setScalar(daLista.escala);model.position.set(0,0,0);
+   if(mobile)model.traverse(o=>{const t=o.isMesh&&o.material.map;if(!t||t.source.meia||!t.image)return;t.source.meia=true;   // no celular, textura com metade do lado: 1/4 da memória
+    const i=t.image,c=document.createElement('canvas');c.width=i.width>>1;c.height=i.height>>1;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);t.image=c;t.source.needsUpdate=true;t.needsUpdate=true;if(i.close)i.close();});
+   model.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map.anisotropy=mobile?2:8;});
+  }
   const old=game.character;
-  game.root.add(model);if(old)game.root.remove(old);
+  game.root.add(model);if(old){game.root.remove(old);if(old!==model)old.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [].concat(o.material)){if(m.map)m.map.dispose();m.dispose();}if(o.skeleton)o.skeleton.dispose();});}   // devolve a memória de quem saiu
   game.character=model;
   game.mixer=new T.AnimationMixer(model);
   game.actions={};
@@ -3866,6 +3873,11 @@ async function loadGameCharacter(){
    if(/run/.test(label))game.actions.run=game.mixer.clipAction(clip);
    if(/idle/.test(label))game.actions.idle=game.mixer.clipAction(clip);
   }
+  game.gestos=null;game.nado=0;game.parada=0;
+  if(daLista){const acha=n=>{const c=gltf.animations.find(a=>a.name===n);return c?game.mixer.clipAction(c):null;};
+   for(const k in daLista.clipes){const a=acha(daLista.clipes[k]);if(a)game.actions[k]=a;}
+   for(const k in daLista.ritmo)if(game.actions[k])game.actions[k].timeScale=daLista.ritmo[k];
+   game.gestos=(daLista.gestos||[]).map(acha).filter(Boolean);game.gestos.forEach((a,k)=>game.actions['gesto'+k]=a);game.nado=daLista.nado||0;}
   game.animation='';game.hasModel=true;game.isMage=false;
   chooseGameAnimation('idle');
   gameStatus('Personagem carregado · WASD ou direcional');
@@ -4152,8 +4164,15 @@ function updateGame(dt){
  if(diveButton)diveButton.style.display=game.swimming&&game.active?'':'none';
  game.root.position.copy(game.position);
  game.root.rotation.y=game.heading;
- const anim=length>.1?(control.run?'run':'walk'):'idle';
+ let anim=length>.1?(control.run?'run':'walk'):'idle';
+ if(game.swimming&&game.actions.swim)anim=length>.1?'swim':'float';
+ else if(anim==='idle'&&game.gestos&&game.gestos.length){   // parada há um tempo: um gesto de vez em quando
+  game.parada+=dt;const n=game.gestos.length,ciclo=16,k=Math.floor(game.parada/ciclo),d=game.parada-k*ciclo;
+  if(k>0&&d<game.gestos[(k-1)%n].getClip().duration-.25)anim='gesto'+(k-1)%n;
+ }
+ if(length>.1||game.swimming)game.parada=0;
  chooseGameAnimation(anim);
+ if(game.nado&&game.character&&game.hasModel)game.character.position.y+=((game.swimming?(length>.1?game.nado*.3:game.nado):0)-game.character.position.y)*Math.min(1,dt*5);
  if(game.mixer)game.mixer.update(Math.min(dt,.065));
  if(game.isMage&&game.character){
   // Caminhada suave sem distorcer os ossos usados pelas animações cast.
