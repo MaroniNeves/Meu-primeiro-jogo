@@ -287,5 +287,8 @@ function windowTile(){
 }
 function apply(material,t,scale){if(!material||!t)return material;material.bumpMap=t.bump;material.bumpScale=scale!=null?scale:2;material.needsUpdate=true;return material;}
 const marca=(fn,t)=>o=>{const r=fn(o);if(r&&r.bump)r.bump.userData={tipo:t};return r;};   // tons-procedurais.js sabe o que é pedra (relevo)
-window.arcanoTex={stone:marca(stone,'stone'),cobble:marca(cobble,'cobble'),wood,marble,shingles:marca(shingles,'shingles'),plaster,windowTile,apply};
+// site v133: a pintura só é feita quando alguém usa a imagem (muitas ficavam prontas na memória sem nunca aparecer)
+const depois=fn=>o=>{let r=null;const faz=k=>{if(!r)r=fn(o);const c=r[k].image;return c;},q={};for(const k of ['map','bump']){const t=tex(null,k==='map');let v,tem=false;
+  Object.defineProperty(t.source,'data',{configurable:true,enumerable:true,get(){if(!tem){tem=true;v=faz(k);}return v;},set(x){tem=true;v=x;}});q[k]=t;}return q;};
+window.arcanoTex={stone:marca(depois(stone),'stone'),cobble:marca(depois(cobble),'cobble'),wood:depois(wood),marble:depois(marble),shingles:marca(depois(shingles),'shingles'),plaster:depois(plaster),windowTile,apply};
 })();

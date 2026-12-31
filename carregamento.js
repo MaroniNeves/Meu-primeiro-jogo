@@ -171,7 +171,7 @@ async function boot(){
  if(!await motorPronto())return;prazo=setTimeout(()=>{if(!pronto)fimBoot();},70000);set(.2,'Erguendo a ilha acima das nuvens');
  await wait(()=>window.arcanoIsland&&window.arcanoIsland.forest,35000);set(.45,'Plantando a floresta e as vilas');
  await wait(()=>document.readyState==='complete',15000);await wait(()=>window.arcanoMinasObj,15000);set(.6,'Abrindo as minas');
- set(.8,'Acendendo a magia');await frames(2);compile();await frames(3);compile();
+ set(.8,'Acendendo a magia');await frames(2);try{const a=window.arcanoWaterV1226;if(window.arcanoMemoria&&a)window.arcanoMemoria.tudo(a.scene);}catch(e){console.warn(e);}compile();await frames(3);compile();
  desenha=true;set(1,'Pronto');await frames(3);fimBoot();
  // a primeira mina é montada depois, com o menu já na tela
  setTimeout(()=>{const M=window.arcanoMinasObj;if(M&&M.prewarm)M.prewarm().then(()=>{try{const a=window.arcanoWaterV1226;a.renderer.compile(M.objs[0].root,a.getMainCamera(),a.scene);}catch(e){}});},5000);}

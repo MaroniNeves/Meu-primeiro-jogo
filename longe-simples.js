@@ -67,7 +67,7 @@ function dist(r,cam){const o=r.o,c=r.g.boundingSphere;if(o.isInstancedMesh){let 
 function pede(r){const g=r.g;if(dados.has(g)||ocup.size>=MAXJ)return false;const P=g.attributes.position.array,N=g.attributes.normal,U=g.attributes.uv,s=r.s,raio=g.boundingSphere.radius*s,fl=r.folha,multi=Array.isArray(r.o.material)||g.groups.length>0;
  const eps=(fl?[.012,.022]:raio<4?[.007,.018,.045,.11]:[.018,.045,.11,.24]).map(e=>e/s),bloco=!multi&&!r.o.isSkinnedMesh&&!r.o.isInstancedMesh&&raio>13&&r.n>4000?15/s:0;
  const seg=multi?(g.groups.length?g.groups.map(q=>[q.start,Math.min(q.count,1e9)]):[[0,g.index?g.index.count:g.attributes.position.count]]):null;
- const n=N&&!N.isInterleavedBufferAttribute&&!N.normalized&&N.array instanceof Float32Array?N.array.slice():null,u=U&&!U.isInterleavedBufferAttribute&&!U.normalized&&U.array instanceof Float32Array?U.array.slice():null,p=P.slice(),i=g.index?g.index.array.slice():null;
+ const n=!N?null:N.isInterleavedBufferAttribute||N.normalized?window.arcanoCru(N):N.array instanceof Float32Array?N.array.slice():null,u=U&&!U.isInterleavedBufferAttribute&&!U.normalized&&U.array instanceof Float32Array?U.array.slice():null,p=P.slice(),i=g.index?g.index.array.slice():null;
  dados.set(g,{pronto:false});ocup.set(++nJob,g);W.postMessage({id:nJob,P:p,N:n,U:u,I:i,n:g.index?g.index.count:g.attributes.position.count,eps,bloco,seg},[p.buffer,n&&n.buffer,u&&u.buffer,i&&i.buffer].filter(Boolean));return true;}
 function chegou(e){const m=e.data;const g=ocup.get(m.id);if(!g)return;ocup.delete(m.id);if(m.erro){console.warn('[Longe]',m.erro);dados.set(g,{pronto:true,nada:true});return;}
  // nível 0 = original; os níveis que não compensam foram descartados

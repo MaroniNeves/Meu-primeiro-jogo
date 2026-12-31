@@ -57,11 +57,11 @@ function install(){
     const r=g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z);
     // v87: a lista é refeita quando a cena muda; a peça começa no estado em que está (antes começava 'visível' e, se
     // estivesse escondida e a câmera já tivesse chegado perto, ficava escondida até a câmera ir longe e voltar)
-    pieces.push({o,c,lim:45+r*55,off:o.layers.isEnabled(FAR)&&!o.layers.isEnabled(0)});});}
+    pieces.push({o,c,lim:62+r*150,off:o.layers.isEnabled(FAR)&&!o.layers.isEnabled(0)});});}
   built=scene.children.length;}
  setTimeout(collect,8000);setInterval(()=>{if(scene.children.length!==built)collect();},15000);
  let li=0;setInterval(()=>{const cam=api.getMainCamera&&api.getMainCamera();if(!cam||!pieces.length)return;const p=cam.position;
-  const n=Math.min(pieces.length,1500);for(let k=0;k<n;k++){li=(li+1)%pieces.length;const q=pieces[li],d=q.c.distanceTo(p),off=d>q.lim;
+  const n=Math.min(pieces.length,1500);for(let k=0;k<n;k++){li=(li+1)%pieces.length;const q=pieces[li],d=q.c.distanceTo(p),off=d>q.lim*(q.off?1:1.1);   // site v134: some mais longe e com folga, para não piscar no limite
    if(off!==q.off){q.off=off;if(off){q.o.layers.disable(0);q.o.layers.enable(FAR);}else{q.o.layers.enable(0);q.o.layers.disable(FAR);}}}},200);
  window.arcanoRenderCache={pecas:()=>({total:pieces.length,cortadas:pieces.filter(q=>q.off).length}),stats:()=>({sombrasRefeitas:updates,sombrasReaproveitadas:reused}),invalidate:()=>{for(const l of lights)l.shadow.needsUpdate=true;r.shadowMap.needsUpdate=true;}};
 }

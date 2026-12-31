@@ -19,7 +19,7 @@ function hsl2rgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;retu
 /* ---------- Casca pintada (casca-pintada.js): cor + altura, sem emenda ---------- */
 function barkPair(lite){const C=window.arcanoCasca,k=C.par(C.cores.gigante,lite?512:1024,1024),m=new T.CanvasTexture(k.cor),bp=new T.CanvasTexture(k.altura);for(const t of [m,bp]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}m.colorSpace=T.SRGBColorSpace;return {map:m,bump:bp};}
 function Mesher(){return {P:[],N:[],U:[],C:[],I:[],n:0};}
-function build(m,mat,name,vc){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(m.N,3));g.setAttribute('uv',new T.Float32BufferAttribute(m.U,2));if(vc)g.setAttribute('color',new T.Float32BufferAttribute(m.C,3));g.setIndex(m.I);g.computeBoundingSphere();const mesh=new T.Mesh(g,mat);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;return mesh;}
+function build(m,mat,name,vc){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(m.N,3));g.setAttribute('uv',new T.Float32BufferAttribute(m.U,2));if(vc)g.setAttribute('color',new T.Float32BufferAttribute(m.C,3));g.setIndex(m.I);g.computeBoundingSphere();m.P=[];m.N=[];m.U=[];m.C=[];m.I=[];const mesh=new T.Mesh(g,mat);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;return mesh;}
 function tube(m,pts,rad,sides,tileLen,tint){
  const up0=Math.abs(pts[1].y-pts[0].y)>Math.abs(pts[1].x-pts[0].x)+Math.abs(pts[1].z-pts[0].z)?new T.Vector3(1,0,0):new T.Vector3(0,1,0);
  let nrm=new T.Vector3().subVectors(pts[1],pts[0]).cross(up0).normalize(),run=0;const base=m.n,voltas=Math.max(1,Math.round(TAU*rad[0]/8));
@@ -222,7 +222,7 @@ function install(){
   for(let i=0;i<78;i++){const u=.2+.74*Math.sqrt((i+.5)/78),a=i*2.39996+1.3,r=raioC(a)*u,rx=5.4+rnd()*2.6;tufo(V3(CX+Math.sin(a)*r,forroC(r,a)+4+rnd()*4,CZ+Math.cos(a)*r),rx,rx*.55,108+rnd()*16,3,.5,true);}
   // tufos soltos nos galhos altos do centro
   for(let i=0;i<9;i++){const a=i*2.4,r=3+i*1.7;tufo(V3(CX+Math.sin(a)*r,topoC(r,a)+1+rnd()*2.4,CZ+Math.cos(a)*r),3.6+rnd()*1.6,3.2+rnd(),92+rnd()*12,0,1.05);}}
- const lg=new T.BufferGeometry();for(const [n,k] of [['position',3],['normal',3],['uv',2],['color',3]])lg.setAttribute(n,new T.Float32BufferAttribute({position:L.P,normal:L.N,uv:L.U,color:L.C}[n],k));lg.setIndex(L.I);lg.computeBoundingSphere();
+ const lg=new T.BufferGeometry();for(const [n,k] of [['position',3],['normal',3],['uv',2],['color',3]])lg.setAttribute(n,new T.Float32BufferAttribute({position:L.P,normal:L.N,uv:L.U,color:L.C}[n],k));lg.setIndex(L.I);lg.computeBoundingSphere();L.P=L.N=L.U=L.C=L.I=null;
  const leaves=new T.Mesh(lg,leafM);leaves.name='Folhas da árvore gigante';leaves.castShadow=false;leaves.receiveShadow=false;root.add(leaves);
  const corMat=new T.MeshStandardMaterial({name:'leaf miolo da árvore gigante',vertexColors:true,roughness:1,map:FT});if(window.arcanoPaintLeaf)window.arcanoPaintLeaf(corMat);
  const cores=build(corM,corMat,'Miolo da copa da árvore gigante',true);cores.castShadow=true;cores.receiveShadow=false;root.add(cores);

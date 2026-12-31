@@ -139,7 +139,7 @@ function Mg(){const P=[],N=[],C=[],c=new T.Color();
   get size(){return P.length;},
   build(bake,dayFn){const ALB=dayFn?C.slice():null;if(bake)for(let i=0;i<P.length;i+=3){const k=bake(P[i],P[i+1],P[i+2],N[i],N[i+1],N[i+2]);C[i]*=k[0];C[i+1]*=k[1];C[i+2]*=k[2];}
    const g=new T.BufferGeometry();if(dayFn){const dy=new Float32Array(P.length/3);for(let i=0;i<P.length;i+=3)dy[i/3]=dayFn(P[i],P[i+1],P[i+2],N[i],N[i+1],N[i+2]);g.setAttribute('aDay',new T.BufferAttribute(dy,1));g.setAttribute('aAlb',new T.Float32BufferAttribute(ALB,3));}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));
-   g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeBoundingSphere();return g;}};}
+   g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeBoundingSphere();P.length=N.length=C.length=0;return g;}};}   // as listas de montagem já foram copiadas: solta (eram ~40 MB por mina)
 const mat=(x,y,z,rx,ry,rz,sx,sy,sz)=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0)),
  new T.Vector3(sx==null?1:sx,sy==null?(sx==null?1:sx):sy,sz==null?(sx==null?1:sx):sz));
 const facet=c=>(x,y,z,nx,ny,nz)=>{const j=.86+hash(nx,ny,nz)*.2;return [c.r*j,c.g*j,c.b*j];};
