@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" href="../icone-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ateliê Arcano | Teste de Jogabilidade 2D</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" href="../icone-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Regnum Nubium | Teste de Jogabilidade 2D</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,Segoe UI,sans-serif}*{box-sizing:border-box}body{margin:0;background:#080f19;color:#eaf0ee;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 header{position:fixed;top:10px;left:10px;right:10px;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}header>*{pointer-events:auto}
@@ -110,7 +110,7 @@ header a:hover{background:#284039}
 @media(max-height:540px) and (orientation:landscape){#miniMapButton{top:115px;width:86px;height:86px}#expandedMap{max-height:55dvh}}
 </style></head><body>
 <canvas id="game" aria-label="Mapa jogável de sete ilhas flutuantes"></canvas>
-<header><div class="pill"><strong>Ateliê Arcano · Teste 2D</strong><small>Prólogo — Os Sete Refúgios</small></div><a href="../index.html" aria-label="Voltar à página principal">⌂ Página principal</a><a href="../magias/espadas.html">Efeitos 3D</a><a href="../magias/index.html">Magias</a></header>
+<header><div class="pill"><strong>Regnum Nubium · Teste 2D</strong><small>Prólogo — Os Sete Refúgios</small></div><a href="../index.html" aria-label="Voltar à página principal">⌂ Página principal</a><a href="../magias/espadas.html">Efeitos 3D</a><a href="../magias/index.html">Magias</a></header>
 <section class="panel" id="info"><b id="area">Ilha Central · Luz</b><div id="objective">Explore a cidade e investigue as fendas.</div><div id="notice">No celular, arraste o botão redondo para andar · E para interagir</div><div id="stats">Dungeons seladas: 0/6</div><div id="clockTag">☀️ Dia · 10:00</div></section>
 <button id="mapToggle" type="button" aria-expanded="false" aria-controls="nav">🗺️ Ilhas</button><section class="panel" id="nav" role="dialog" aria-label="Destinos do barco voador"><button id="closeMap" type="button">Fechar ✕</button><h2>Barco Voador · Destinos</h2><p id="mapHelp">Vá ao porto e interaja para escolher sua próxima ilha.</p><div id="destinations"></div></section>
 <button id="miniMapButton" type="button" aria-label="Expandir minimapa" aria-controls="mapOverlay" aria-expanded="false"><canvas id="miniMap" width="280" height="280"></canvas><span>◈ MINIMAPA</span><small>⛶ Expandir</small></button>

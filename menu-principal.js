@@ -1,4 +1,4 @@
-/* Menu principal do Ateliê Arcano (v91) — site.
+/* Menu principal de Regnum Nubium (v91) — site.
    Abertura "Toque para começar" (libera o som e, no celular, a tela cheia) e menu principal por cima do MUNDO VIVO:
    a câmera passeia pela cidade do castelo, o píer, o castelo à noite e a cachoeira; o dedo/mouse mexe a câmera de leve
    (paralaxe), as faíscas seguem o toque e estouram quando se toca no vazio; atrás do nome gira o círculo das sete ilhas.
@@ -92,7 +92,8 @@ body.arc-sem-minimapa #forestMini{display:none!important}
 #arcMenu .ui-ic{width:1.2em;height:1.2em}
 /* marca */
 #arcMenu .marca{display:flex;flex-direction:column;align-items:center;text-align:center;will-change:transform;filter:drop-shadow(0 2px 6px rgba(24,32,50,.55))}
-#arcMenu .marca h1{margin:0;font:700 var(--tit,48px)/1 var(--ui-tit);letter-spacing:-.01em;white-space:nowrap;color:#fffdf6}
+#arcMenu .marca .dev{display:table;margin:14px auto 0;padding:5px 14px;border:1px solid #fffdf67a;border-radius:99px;background:#0b141b73;color:#fffdf6;font:600 13px/1.2 system-ui,sans-serif;letter-spacing:.04em}
+#arcMenu .marca h1{margin:0;font:700 min(var(--tit,48px),calc((100vw - 64px)/7.3))/1 var(--ui-tit);letter-spacing:-.01em;white-space:nowrap;color:#fffdf6}
 #arcMenu .marca .ui-fio{order:2;margin:.45em 0 .25em;width:var(--fio,300px);max-width:none}
 #arcMenu .marca .sub{order:3;font:400 var(--sub,16px)/1.2 var(--ui-tit);color:#f3ecdc}
 /* abertura */
@@ -201,17 +202,17 @@ body.arc-sem-minimapa #forestMini{display:none!important}
 document.head.appendChild(css);
 
 // ---------------- telas ----------------
-const menu=document.createElement('div');menu.id='arcMenu';menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Menu do Ateliê Arcano');
+const menu=document.createElement('div');menu.id='arcMenu';menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Menu de Regnum Nubium');
 const BOTOES=[
  ['continuar','Continuar','','destaque'],['novo','Novo jogo','Comece uma nova aventura nas sete ilhas'],['carregar','Carregar','Salvamento automático e três espaços'],
- ['config','Configurações','Gráficos, áudio, controles e jogo'],['creditos','Créditos','Quem fez o Ateliê Arcano'],['sair','Sair','Até a próxima, aventureiro']];
+ ['config','Configurações','Gráficos, áudio, controles e jogo'],['creditos','Créditos','Quem fez Regnum Nubium'],['sair','Sair','Até a próxima, aventureiro']];
 const PAUSA=[['retomar','Continuar','','destaque','continuar'],['salvar','Salvar jogo','','','salvar'],['carregar','Carregar jogo','','','carregar'],['config','Configurações','','','config'],['personagem','Personagem','','','personagem'],['mapa','Mapa','','','mapa'],['menu','Menu principal','','','casa']];
 const bt=([a,t,s,cls,icone])=>`<button type="button" data-a="${a}" class="${cls||''}"><span class="ic">${ic(icone||a)}</span><span class="tx"><b>${t}</b><small>${s||''}</small></span></button>`;
 menu.innerHTML=`<div class="vinheta"></div><div class="cortina"></div><canvas class="fx"></canvas>
-<div class="tela titulo" data-t="titulo"><div class="marca">${circulo()}<h1>Ateliê Arcano</h1><div class="sub">As sete ilhas acima das nuvens</div></div>
+<div class="tela titulo" data-t="titulo"><div class="marca">${circulo()}<h1>Regnum Nubium</h1><div class="sub">As sete ilhas acima das nuvens</div><div class="dev">Em desenvolvimento</div></div>
  <div class="toque">${movel?'Toque para começar':'Clique ou aperte uma tecla para começar'}</div><div class="canto">versão ${esc(window.arcanoVersao||'')}</div></div>
 <div class="tela principal" data-t="principal"><div class="coluna">
- <div class="marca">${circulo()}<h1>Ateliê Arcano</h1><div class="sub">As sete ilhas</div></div>
+ <div class="marca">${circulo()}<h1>Regnum Nubium</h1><div class="sub">As sete ilhas</div></div>
  <nav class="botoes">${BOTOES.map(bt).join('')}</nav>
  <div class="rodape"><span>versão ${esc(window.arcanoVersao||'')}</span><a data-a="prologo" role="button" tabindex="0">Ver o prólogo</a><a data-a="lab" role="button" tabindex="0">Laboratório e outros modos</a><a data-a="instalar" role="button" tabindex="0" hidden>Instalar aplicativo</a></div>
 </div></div>
@@ -466,7 +467,7 @@ Q('.conteudo').addEventListener('input',e=>{const r=e.target.closest('input[type
 {const p=$('arcanoQuickPanel');if(p)new MutationObserver(()=>{if(p.hidden)document.body.classList.remove('arc-avancado');}).observe(p,{attributes:true,attributeFilter:['hidden']});}
 
 // ---------------- créditos ----------------
-const CREDITOS=`<div class="marca">${circulo()}<h1>Ateliê Arcano</h1><div class="sub">As sete ilhas acima das nuvens</div></div>
+const CREDITOS=`<div class="marca">${circulo()}<h1>Regnum Nubium</h1><div class="sub">As sete ilhas acima das nuvens</div></div>
 <h3>Criação, direção e mundo</h3><p>MaroniNeves</p>
 <h3>Programação</h3><p>MaroniNeves<small>com a assistência de Claude (Anthropic)</small></p>
 <h3>Música e sons</h3><p>"Trilha Arcana"<small>composta e sintetizada em código — harpa, celesta, cordas, sinos e flauta</small></p><p>Sons do ambiente e do menu<small>síntese própria, feita em tempo real</small></p>
@@ -726,7 +727,7 @@ function irLaboratorio(){
  const mm=$('arcanoModeMenu');if(mm)mm.hidden=false;
 }
 async function sair(){
- if(!await confirma('Sair do Ateliê Arcano?','Sair','Ficar'))return;
+ if(!await confirma('Sair de Regnum Nubium?','Sair','Ficar'))return;
  musica(0,1.4);mostra('sair');
  setTimeout(()=>{if(tela!=='sair')return;telaCheia(false);try{window.close();}catch(e){}},1200);
 }

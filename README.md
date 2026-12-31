@@ -1,4 +1,4 @@
-# Meu Primeiro Jogo — Ateliê Arcano
+# Meu Primeiro Jogo — Regnum Nubium
 
 Laboratório/jogo 3D independente com floresta, grama Quaternius,
 personagem animado, ciclo de clima, física da água e ecossistema.
