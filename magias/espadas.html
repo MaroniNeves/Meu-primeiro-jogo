@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><link rel="icon" href="../icone-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#081421"><title>Ateliê Arcano | Laboratório de Efeitos 3D</title>
+<meta name="theme-color" content="#081421"><title>Regnum Nubium | Laboratório de Efeitos 3D</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;--gold:#d3ae6d;--mint:#80ffbb;--line:#344a5b;--ink:#06111b}
 *{box-sizing:border-box}body{margin:0;background:#06111b;color:#e9f2f7;overflow:hidden}canvas{display:block;touch-action:none}#view{position:fixed;inset:0;background:radial-gradient(ellipse at 56% 42%,#102837,#06101b 65%)}
@@ -20,9 +20,9 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
 <style id="arcano-home-style">#arcanoHomeLink{position:fixed!important;top:calc(12px + env(safe-area-inset-top,0px))!important;right:12px!important;bottom:auto!important;left:auto!important;z-index:2147483000!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:9px 13px;background:#172e2aea!important;border:1px solid #b5ba91!important;border-radius:11px!important;box-shadow:0 5px 16px #0009;color:#f8eed3!important;text-decoration:none!important;font:700 12px/1.2 system-ui,sans-serif!important;white-space:nowrap;touch-action:manipulation}@media(max-width:600px){#arcanoHomeLink{top:calc(8px + env(safe-area-inset-top,0px))!important;right:8px!important;padding:8px 10px!important;font-size:11px!important}}</style></head>
-<body><a id="arcanoHomeLink" href="../index.html" aria-label="Voltar à página principal do Ateliê Arcano">⌂ Página principal</a>
+<body><a id="arcanoHomeLink" href="../index.html" aria-label="Voltar à página principal de Regnum Nubium">⌂ Página principal</a>
 <div id="view" aria-label="Visualização interativa das magias 3D"></div>
-<header id="top"><div><div class="smallcaps">✦ Artefatos do mundo • Efeitos 3D</div><h1>Ateliê Arcano</h1><p>Laboratório de VFX com modelos GLB, fogo, água, fumaça, chuva e magia procedural em tempo real.</p></div><div id="fps">THREE.JS · VFX LAB</div></header>
+<header id="top"><div><div class="smallcaps">✦ Artefatos do mundo • Efeitos 3D</div><h1>Regnum Nubium</h1><p>Laboratório de VFX com modelos GLB, fogo, água, fumaça, chuva e magia procedural em tempo real.</p></div><div id="fps">THREE.JS · VFX LAB</div></header>
 <section id="panel" aria-label="Controles dos efeitos"><div class="topline"><div class="kicker">Biblioteca de magias</div><div id="family">Natureza · Defesa</div></div><div id="presets"></div><p id="desc"></p>
 <div id="actionrow"><button class="action main" id="replay">✦ Lançar magia</button><button class="action" id="loop" aria-pressed="true">↻ Repetir: ligado</button><button class="action" id="pause">Ⅱ Pausar</button></div>
 <div class="settings"><div class="field"><label for="onlineAssets">Modelos 3D prontos (GLB)</label><input id="onlineAssets" type="checkbox" checked aria-label="Carregar modelos 3D online"></div><div id="assetStatus" class="asset-status">Modelos externos opcionais • CC0 • requer internet</div><div class="field"><label for="origin">Origem do efeito</label><select id="origin"><option value="auto">Automática conforme magia</option><option value="sword">Espada</option><option value="dagger">Adaga</option><option value="axe">Machado</option><option value="staff">Cajado</option><option value="arrow">Flecha</option><option value="ground">Chão</option><option value="air">Ar</option></select></div>

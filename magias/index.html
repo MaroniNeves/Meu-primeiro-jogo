@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" /><link rel="icon" href="../icone-192.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Ateliê Arcano | 100 Magias 3D Anime</title>
+    <title>Regnum Nubium | 100 Magias 3D Anime</title>
     <link rel="preload" as="fetch" href="./models/Idle.fbx" crossorigin />
     <!-- `crossorigin` to match TextureLoader, which requests anonymously. -->
     <link rel="preload" as="image" href="./models/diffuse.png" crossorigin />
@@ -35,7 +35,7 @@
 
 </style>
 <style id="arcano-home-style">#arcanoHomeLink{position:fixed!important;top:calc(12px + env(safe-area-inset-top,0px))!important;right:12px!important;bottom:auto!important;left:auto!important;z-index:2147483000!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:9px 13px;background:#172e2aea!important;border:1px solid #b5ba91!important;border-radius:11px!important;box-shadow:0 5px 16px #0009;color:#f8eed3!important;text-decoration:none!important;font:700 12px/1.2 system-ui,sans-serif!important;white-space:nowrap;touch-action:manipulation}@media(max-width:600px){#arcanoHomeLink{top:calc(8px + env(safe-area-inset-top,0px))!important;right:8px!important;padding:8px 10px!important;font-size:11px!important}}</style></head>
-  <body><a id="arcanoHomeLink" href="../index.html" aria-label="Voltar à página principal do Ateliê Arcano">⌂ Página principal</a>
+  <body><a id="arcanoHomeLink" href="../index.html" aria-label="Voltar à página principal de Regnum Nubium">⌂ Página principal</a>
     <canvas id="viewport"></canvas>
 
     <!-- Boot / loading veil -->
@@ -70,7 +70,7 @@ const ABILITIES=[{"id":"ice","label":"Frost Lance","school":"frost","cast":"LINE
 const SCHOOL={frost:'❄️ Gelo',flame:'🔥 Fogo',storm:'⚡ Raios',stone:'🪨 Terra',verdant:'🍃 Natureza',void:'🌑 Trevas',arcane:'✨ Arcano',blood:'🩸 Sangue',aether:'🌪️ Ar/Vento',tide:'🌊 Água',forge:'⚙️ Metal',lumen:'☀️ Luz',ink:'✒️ Tinta',chrono:'⏳ Tempo',hive:'🐝 Enxame'};
 const FEATURED=['geyser','undertow','tiderush','bubblecage','ice','glacier','meteor','dragonbreath','pyroclasm','thunder','chainarc','balllightning','dawnbreak','godspear','solarlens','astralgate','voidrift','singularity','nightfall','firewhip','cyclone'];
 const $=(q)=>document.querySelector(q), make=(tag,attrs={},parent)=>{const el=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>{if(k==='text')el.textContent=v;else if(k==='class')el.className=v;else el.setAttribute(k,v)});parent&&parent.append(el);return el};
-const top=make('header',{class:'ar-control ar-top'},document.body);const title=make('div',{class:'ar-title'},top);make('strong',{text:'✦ Ateliê Arcano — Anime VFX 3D'},title);const subtitle=make('small',{text:'100 magias Three.js • 15 escolas • modelos e shaders 3D'},title);
+const top=make('header',{class:'ar-control ar-top'},document.body);const title=make('div',{class:'ar-title'},top);make('strong',{text:'✦ Regnum Nubium — Anime VFX 3D'},title);const subtitle=make('small',{text:'100 magias Three.js • 15 escolas • modelos e shaders 3D'},title);
 const menu=make('button',{class:'ar-ctlbtn',text:'☰ Magias','aria-label':'Abrir biblioteca'},top);const clearTop=make('button',{class:'ar-ctlbtn',text:'Limpar'},top);
 const panel=make('aside',{class:'ar-control ar-panel','aria-label':'Lista de magias'},document.body);const ph=make('div',{class:'ar-panel-head'},panel);make('strong',{text:'Biblioteca de feitiços'},ph);const close=make('button',{class:'ar-ctlbtn',text:'✕','aria-label':'Fechar biblioteca'},ph);
 const filters=make('div',{class:'ar-filter'},panel);const search=make('input',{placeholder:'Pesquisar fogo, gelo, luz, raio…','aria-label':'Pesquisar magias',type:'search'},filters);const filter=make('select',{'aria-label':'Escola de magia'},filters);
