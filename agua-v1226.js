@@ -3984,6 +3984,7 @@ function castMageSpell(slot){
   });
   return true;
  }
+ if(window.arcanoMira){const h=window.arcanoMira(game.position.x,game.position.z,game.heading);if(h!=null)game.heading=h;}   // v137: ajuda de mira quando há sombras por perto
  game.castCooldown=1.25;
  game.spellPending={slot,delay:.12};
  setMageSpellStatus(slot);

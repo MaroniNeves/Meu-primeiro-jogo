@@ -192,7 +192,7 @@ function trata(o,raiz){for(const m of Array.isArray(o.material)?o.material:[o.ma
  const casa=/^casa (roof|stone|plank|ceil|door)/.test(o.name||''),im=m.bumpMap&&m.bumpMap.image||(casa&&m.map&&m.map.image);
  if(f[0]>0&&m.map&&im&&im.width&&m.map.wrapS===T.RepeatWrapping&&!SEMPECA.test(m.name||''))pede(im,u);
  const ant=m.onBeforeCompile,chave=m.customProgramCacheKey;
- m.onBeforeCompile=function(sh,r){if(ant)ant.call(this,sh,r);if(!sh.vertexShader.includes('#include <project_vertex>')||!sh.fragmentShader.includes('#include <map_fragment>'))return;
+ m.onBeforeCompile=function(sh,r){if(ant)ant.call(this,sh,r);if(sh.vertexShader.includes('vArcW')||!sh.vertexShader.includes('#include <project_vertex>')||!sh.fragmentShader.includes('#include <map_fragment>'))return;
   for(const k in u)if(k!=='f')sh.uniforms[k]=u[k];
   sh.vertexShader='varying vec3 vArcW;varying vec2 vArcO;\n'+sh.vertexShader.replace('#include <project_vertex>',VERT);
   if(rel)sh.fragmentShader=sh.fragmentShader.replace('#include <bumpmap_pars_fragment>',CBUMP());
