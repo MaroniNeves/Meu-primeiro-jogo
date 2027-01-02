@@ -465,7 +465,7 @@ function install(){
   // leves deixava o movimento do personagem irregular (pequenos saltos).
   {
    rendering=true;
-   window.arcanoReflexoAtivo=aguaNaTela(camera);
+   window.arcanoReflexoAtivo=aguaNaTela(camera)&&!(window.arcanoAguaVista&&!window.arcanoAguaVista());   // v138: água atrás de parede ou morro não pede reflexo
    if(window.arcanoReflexoAtivo){window.arcanoEspelhando=true;try{renderReflection(camera);}finally{rendering=window.arcanoEspelhando=false;}}rendering=false;
   }
   grab(r);
