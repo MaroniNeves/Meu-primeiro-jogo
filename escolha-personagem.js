@@ -6,6 +6,9 @@
 const KEY='arcano.personagem',raiz=new URL('./',document.currentScript?document.currentScript.src:location.href).href+'assets/personagens/';
 const LISTA=[
  {id:'ruiva',nome:'Ruby',url:'ruiva.glb?v=1',altura:1.73},
+ // v136: a maga e suas roupas. Corpo em metros (escala), movimentos próprios, ritmo dos passos acertado pela velocidade do jogo.
+ ...[['biquini','Maga · biquíni','Biquíni'],['colegial','Maga · academia','Uniforme da academia'],['arcana','Maga Arcana','Manto arcano'],['suprema','Maga Suprema','Manto supremo'],['transformacao','Maga Transformada','Forma desperta']]
+  .map(([k,nome,roupa])=>({id:'maga-'+k,nome,roupa,url:'maga-'+k+'.glb?v=1',altura:1.65,escala:1.06,clipes:{run:'Correr rápido',swim:'Voar para frente',float:'Flutuar'},ritmo:{walk:1.6,run:.9},gestos:['Olhar em volta','Mexer o pé','Cruzar os braços','Espreguiçar'],nado:-.2})),
  {id:'rapaz',nome:'Rapaz da jaqueta',url:'rapaz.glb?v=1',altura:1.73},
  {id:'menina',nome:'Menina do tapa-olho',url:'menina.glb?v=1',altura:1.62},
  {id:'xbot',nome:'Boneco de teste',url:null,altura:1.73}];
