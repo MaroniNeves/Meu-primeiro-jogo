@@ -114,7 +114,7 @@ function Builder(){
   box(key,w,h,d,x,y,z,ry,o){B.add(key,new T.BoxGeometry(w,h,d),x,y,z,ry,o);},
   xg:new T.Group(),xg1:new T.Group(),
   finish(M,shadow){const grp=new T.Group();
-   for(const [XG,nomeX] of [[B.xg,'casa mobília'],[B.xg1,'casa mobília andar de cima']])if(XG.children.length){XG.updateMatrixWorld(true);const bk=new Map();
+   for(const [XG,nomeX] of [[B.xg,'casa mobília'],[B.xg1,'casa mobília andar de cima']])if(XG.children.length){if(window.arcanoMoveis&&window.arcanoMoveis.viva){(grp.userData.moveis||(grp.userData.moveis=[])).push([XG,nomeX]);continue;}XG.updateMatrixWorld(true);const bk=new Map();
     XG.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(!g.attributes.normal)g.computeVertexNormals();if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));if(!bk.has(o.material))bk.set(o.material,[]);bk.get(o.material).push(g);});
     for(const [m,list] of bk){let n=0;for(const g of list)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let off=0;
      for(const g of list){const k=g.attributes.position.count;P.set(g.attributes.position.array,off*3);N.set(arcanoCru(g.attributes.normal),off*3);U.set(g.attributes.uv.array.subarray(0,k*2),off*2);off+=k;g.dispose();}
@@ -498,6 +498,8 @@ function build(o){o=o||{};
  ivy(B,R,W/2+.02,wallTop-.1,.5,3.2,3.0,119,1,PI/2);
  barrelLike(B,-Wc/2-.4,D/2+1.9,0);barrelLike(B,Wc/2+.5,D/2+1.8,0);
  const g=B.finish(M,o.leafShadow);g.name='Casa '+(o.style||'mond');g.add(ctx.root);
+ // site v139: os móveis só viram malha quando o jogador chega perto, como nas outras vilas (moveis-anime.js)
+ for(const [XG,nome] of g.userData.moveis||[])window.arcanoMoveis.viva({a:g,R:Math.max(W,D)/2,nome,sombra:true,monta:h=>h.add(XG),poe(){}});delete g.userData.moveis;
  // luz de dentro
  if(o.light){const pl=new T.PointLight('#ffcf8a',1.6,9,1.6);pl.position.set(-sxS*W*.26,Y0+fh-.9,-.6);g.add(pl);}
  // API: abrir/fechar portas e janelas

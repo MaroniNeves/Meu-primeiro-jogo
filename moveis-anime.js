@@ -351,7 +351,7 @@ function sala(g,o){const n0=g.children.length,tema=salaBase(g,o);if(!o.pequena&&
 // Os móveis de cada cômodo só existem perto do jogador: monta ao chegar (um por vez), esconde ao se afastar e solta a memória
 // dos que ficaram longe. o = {a: âncora no mundo, R: raio, monta(g,colisores), poe(c): cria a colisão, nome, forca}
 const VIVAS=[];let vivasLiga=false;
-function montaViva(o){const g=new T.Group(),col=[];o.monta(g,col);const m=new T.Group();m.name=o.nome||'móveis do cômodo';for(const [geo,mt] of F().funde(g)){const q=new T.Mesh(geo,mt);q.name=m.name;q.castShadow=false;q.receiveShadow=true;m.add(q);}
+function montaViva(o){const g=new T.Group(),col=[];o.monta(g,col);const m=new T.Group();m.name=o.nome||'móveis do cômodo';for(const [geo,mt] of F().funde(g)){const q=new T.Mesh(geo,mt);q.name=m.name;q.castShadow=!!o.sombra&&(!mt.emissive||mt.emissiveIntensity<.5);q.receiveShadow=true;m.add(q);}
  o.a.add(m);o.m=m;for(const h of window.__animeAddHooks||[])try{h(m);}catch(e){}if(!o.col){o.col=true;for(const c of col)o.poe(c);}}
 function soltaViva(o){o.a.remove(o.m);for(const q of o.m.children)q.geometry.dispose();o.m=null;}
 const W0=new T.Vector3();

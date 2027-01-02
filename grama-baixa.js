@@ -104,7 +104,7 @@ function install(){
   
    for(const[,D]of L){const q=Math.min(D.n,P.max-n);if(q<=0)break;P.nomes.forEach((k,i)=>{const s=at[k].itemSize;at[k].array.set(q<D.n?D.d[i].subarray(0,q*s):D.d[i],n*s);});at.gbB.array.set(q<D.n?D.B.subarray(0,q*4):D.B,n*4);n+=q;}
    P.f.instanceCount=n;P.wf.visible=n>0;if(n)for(const k of[...P.nomes,'gbB']){at[k].updateRange.offset=0;at[k].updateRange.count=n*at[k].itemSize;at[k].needsUpdate=true;}}}
- api.scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material===base)pega(o);});
+ api.scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material===base&&!o.userData.pedaco)pega(o);});
  // ---------- calçadas, praças e casas das vilas: nada de folha saindo pelo piso (quadradinhos de 0,5 m cobertos por eles) ----------
  const PISO=new Set(),G=.5,ck=(i,j)=>i*65536+j;
  {const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();

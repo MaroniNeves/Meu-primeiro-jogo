@@ -132,7 +132,7 @@ function matFolhas(){if(MF)return MF;const S=NF*FS,c=cv(S),g=c.getContext('2d');
 // junta tiras curvas numa malha só
 function Folhas(){const P=[],Nn=[],U=[],I=[];const t=V(),n=V(),s=V(),p=V(),q=V(),up=V(0,1,0);
  return {/* base b, direção d, comprimento L, largura w, célula, curva (cai para baixo), giro em torno do eixo */
-  add(b,d,L,w,c,curva,giro,seg){seg=seg||2;t.copy(d).normalize();s.crossVectors(t,up);if(s.lengthSq()<1e-4)s.set(1,0,0);s.normalize();if(giro)s.applyAxisAngle(t,giro);n.crossVectors(s,t).normalize();
+  add(b,d,L,w,c,curva,giro,seg){seg=seg||(L<.11?1:2);t.copy(d).normalize();s.crossVectors(t,up);if(s.lengthSq()<1e-4)s.set(1,0,0);s.normalize();if(giro)s.applyAxisAngle(t,giro);n.crossVectors(s,t).normalize();
    const i0=P.length/3,cx=c%NF,cy=Math.floor(c/NF),m=.012;p.copy(b);const dir=t.clone(),h=L/seg;
    for(let k=0;k<=seg;k++){const v=k/seg;n.crossVectors(s,dir).normalize();
     for(const e of [-1,0,1]){q.copy(p).addScaledVector(s,e*w/2).addScaledVector(n,e?w*.09:0);P.push(q.x,q.y,q.z);const nn=n.clone().addScaledVector(s,e*.35);if(nn.y<0&&Math.abs(dir.y)<.8)nn.negate();nn.y+=.25;nn.normalize();Nn.push(nn.x,nn.y,nn.z);U.push((cx+m+(1-2*m)*(e+1)/2)/NF,1-(cy+m+(1-2*m)*(1-v))/NF);}
@@ -143,8 +143,9 @@ function Folhas(){const P=[],Nn=[],U=[],I=[];const t=V(),n=V(),s=V(),p=V(),q=V()
 // ================= geometria =================
 function por(p,geo,m,x,y,z,rx,ry,rz){const o=new T.Mesh(geo,m||matObjetos());o.position.set(x||0,y||0,z||0);if(rx||ry||rz)o.rotation.set(rx||0,ry||0,rz||0);p.add(o);return o;}
 const sub=(p,x,y,z,ry,s)=>{const g=new T.Group();g.position.set(x||0,y||0,z||0);g.rotation.y=ry||0;if(s)g.scale.setScalar(s);p.add(g);return g;};
-const torno=(pts,seg)=>new T.LatheGeometry(pts.map(q=>new T.Vector2(q[0],q[1])),seg||14);
-const bola=(r,w,h)=>new T.SphereGeometry(r,w||10,h||7);
+// site v139: peça pequena (xícara, fruta, pote) usa menos lados; a olho nu o contorno é o mesmo
+const torno=(pts,seg)=>{let R=0;for(const q of pts)R=Math.max(R,Math.abs(q[0]));return new T.LatheGeometry(pts.map(q=>new T.Vector2(q[0],q[1])),Math.min(seg||14,R<.05?10:R<.1?12:R<.16?16:99));};
+const bola=(r,w,h)=>r<.02?new T.SphereGeometry(r,Math.min(w||10,6),Math.min(h||7,4)):new T.SphereGeometry(r,w||10,h||7);
 function tosca(g,a,f,s){const p=g.attributes.position,n=g.attributes.normal;s=s||0;for(let i=0;i<p.count;i++){const x=p.getX(i)*f,y=p.getY(i)*f,z=p.getZ(i)*f,k=a*(Math.sin(x*1.7+s)+Math.sin(y*2.1+s*2+1)+Math.sin(z*1.9+s*3+2)+.5*Math.sin(x*4.1+z*3.7+s));p.setXYZ(i,p.getX(i)+n.getX(i)*k,p.getY(i)+n.getY(i)*k,p.getZ(i)+n.getZ(i)*k);}g.computeVertexNormals();return g;}
 function tubo(pts,rs,seg,fech){seg=seg||6;const P=[],U=[],I=[],n=pts.length,t=V(),a=V(),b=V(),ref=V(.31,.2,.93).normalize();const Q=pts.map(q=>V(q[0],q[1],q[2]));
  for(let i=0;i<n;i++){t.subVectors(Q[Math.min(n-1,i+1)],Q[Math.max(0,i-1)]).normalize();a.crossVectors(t,Math.abs(t.dot(ref))>.95?V(1,0,0):ref).normalize();b.crossVectors(t,a);const r=Array.isArray(rs)?rs[i]:rs;for(let k=0;k<=seg;k++){const w=k/seg*TAU,c=Math.cos(w)*r,s=Math.sin(w)*r;P.push(Q[i].x+a.x*c+b.x*s,Q[i].y+a.y*c+b.y*s,Q[i].z+a.z*c+b.z*s);U.push(k/seg,i/(n-1));}}
@@ -253,7 +254,7 @@ const planta={
   f.malha(p);},
  monstera(p,o){const y0=cachepo(p,o.vaso,1),R=rng(o.seed),f=Folhas(),h=(o.h||1.5)/1.5;for(let i=0;i<13;i++){const a=i*2.4+R()*.4,t=i/12,alt=(.35+t*.62)*h,ab=(.42-.2*t+R()*.08)*h,e=[Math.cos(a)*ab,y0+alt,Math.sin(a)*ab];cp(p,tubo([[Math.cos(a)*.04,y0-.03,Math.sin(a)*.04],[Math.cos(a)*ab*.45,y0+alt*.75,Math.sin(a)*ab*.45],e],[.013,.01,.007],5),C.caule);const s=(.4-.1*t)*h;f.add(V(...e),V(Math.cos(a),.18+t*.5,Math.sin(a)),s,s*.95,F.monstera,1.15,(R()-.5)*.5,4);}f.malha(p);},
  palmeira(p,o){const y0=cachepo(p,o.vaso,1),R=rng(o.seed),f=Folhas(),h=(o.h||1.9)/1.9;for(let i=0;i<15;i++){const a=i*2.4+R()*.5,t=i/14,x=Math.cos(a)*.07,z=Math.sin(a)*.07,e=[x+Math.cos(a)*(.22-.12*t)*h,y0+(.45+.42*t)*h,z+Math.sin(a)*(.22-.12*t)*h];cp(p,tubo([[x,y0-.03,z],[x*1.6,y0+.25*h,z*1.6],e],[.014,.011,.006],5),C.caule);f.add(V(...e),V(Math.cos(a)*(.75-.35*t),.9,Math.sin(a)*(.75-.35*t)),(.62+R()*.16)*h,.34*h,F.palma,1.5,(R()-.5)*.5,6);}f.malha(p);},
- samambaia(p,o){const y0=o.solta||cachepo(p,o.vaso,.85),R=rng(o.seed),f=Folhas(),s=o.s||1;for(let i=0;i<34;i++){const a=i*2.4+R()*.4,t=i/33;f.add(V(Math.cos(a)*.05*s,y0-.02,Math.sin(a)*.05*s),V(Math.cos(a)*(1-.6*t),.75+.7*t,Math.sin(a)*(1-.6*t)),(.5+R()*.16)*s,.15*s,F.samambaia,1.7-.4*t,(R()-.5)*.3,5);}f.malha(p);},
+ samambaia(p,o){const y0=o.solta||cachepo(p,o.vaso,.85),R=rng(o.seed),f=Folhas(),s=o.s||1;for(let i=0;i<34;i++){const a=i*2.4+R()*.4,t=i/33;f.add(V(Math.cos(a)*.05*s,y0-.02,Math.sin(a)*.05*s),V(Math.cos(a)*(1-.6*t),.75+.7*t,Math.sin(a)*(1-.6*t)),(.5+R()*.16)*s,.15*s,F.samambaia,1.7-.4*t,(R()-.5)*.3,s<.8?3:5);}f.malha(p);},
  espada(p,o){const y0=cachepo(p,o.vaso,.9),R=rng(o.seed),f=Folhas(),h=(o.h||1.3)/1.3;for(let i=0;i<17;i++){const a=i*2.4,r=.13*Math.sqrt(i/17);f.add(V(Math.cos(a)*r,y0-.03,Math.sin(a)*r),V(Math.cos(a)*.16,1,Math.sin(a)*.16),(.55+R()*.4)*h,.17,F.espada,-.05,a+R(),4);}f.malha(p);},
  oliveira(p,o){const y0=cachepo(p,o.vaso,1),R=rng(o.seed),f=Folhas(),h=o.h||1.7;const P=[];for(let i=0;i<=6;i++){const t=i/6;P.push([Math.sin(t*4)*.035,y0-.03+(h*.6-y0)*t,Math.cos(t*3)*.03]);}cp(p,tubo(P,[.036,.032,.028,.026,.024,.022,.018],7),C.tronco);const top=P[6];
   for(let b=0;b<14;b++){const a=b*2.4,u=.15+.85*(b%5)/4,L=(.3+R()*.14),d=V(Math.cos(a)*(1-u*.55),u*.95,Math.sin(a)*(1-u*.55)).normalize(),e=V(top[0]+d.x*L,top[1]+d.y*L,top[2]+d.z*L);cp(p,tubo([top,[(top[0]+e.x)/2,(top[1]+e.y)/2+.03,(top[2]+e.z)/2],[e.x,e.y,e.z]],[.011,.007,.003],4),C.tronco);
@@ -264,7 +265,7 @@ const planta={
   for(let i=0;i<13;i++){const a=i*2.4,t=i/12,r=(.17-.13*t)*s+R()*.02*s,h=(.1+.2*t+R()*.03)*s,c=V(x+Math.cos(a)*r,y+h,z+Math.sin(a)*r),up=V(Math.cos(a)*(.9-.7*t),.75+.4*t,Math.sin(a)*(.9-.7*t)).normalize();
    cp(p,tubo([[x+Math.cos(a)*.012*s,y-.04*s,z+Math.sin(a)*.012*s],[(x*1+c.x)/2,y+h*.45,(z+c.z)/2],[c.x,c.y,c.z]],.0032*s,4),C.caule);
    const t1=V().crossVectors(up,V(0,1,.02)).normalize(),t2=V().crossVectors(up,t1),n=i%3===0?9:6,sz=(.062+R()*.014)*s,ce=CO[i%3===1?1:0];
-   for(let k=0;k<n;k++){const w=k/n*TAU+(k%2)*.1,ab=k%2&&n>6?.6:1.15;f.add(c,up.clone().multiplyScalar(k%2&&n>6?.95:.5).addScaledVector(t1,Math.cos(w)*ab).addScaledVector(t2,Math.sin(w)*ab),sz,sz*.85,ce,-.25,w,2);}
+   for(let k=0;k<n;k++){const w=k/n*TAU+(k%2)*.1,ab=k%2&&n>6?.6:1.15;f.add(c,up.clone().multiplyScalar(k%2&&n>6?.95:.5).addScaledVector(t1,Math.cos(w)*ab).addScaledVector(t2,Math.sin(w)*ab),sz,sz*.85,ce,-.25,w,1);}
    const m=bola(.0105*s,7,5);cp(p,m,C.manteiga,c.x+up.x*.008*s,c.y+up.y*.008*s,c.z+up.z*.008*s);}
   for(let i=0;i<16;i++){const a=i*2.4+1,t=R();f.add(V(x+Math.cos(a)*.03*s,y+.01*s,z+Math.sin(a)*.03*s),V(Math.cos(a),.35+t*1.2,Math.sin(a)),(.14+R()*.06)*s,.05*s,i%4===0?F.alecrim:i%2?F.clara:F.ficus,.9,(R()-.5));}
   f.malha(p);},

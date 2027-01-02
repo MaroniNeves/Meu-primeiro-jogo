@@ -224,6 +224,12 @@ function deerPrims(kind){
   add(tube([[0,-L,fz],[0,-L-.05,fz+.018],[0,-L-.09,pz]],[[.021,.025],[.021,.025],[.026,.03]],{n:6,ca:0,cb:0},kn),bk,.015,pel,.03);
   for(const s of [-1,1]){add(ell(s*.0165,-L-.13,pz+.022,.0185,.045,.036,kn),bk,.004,()=>hoofC,.006);}});
  return P;}
+// site v139: a pele vem pronta de assets/cervo-pele.bin (a mesma forma, sem os triângulos que não mudavam o contorno: tools/cervo-leve.mjs);
+// se o arquivo não chegar, a pele é calculada aqui como antes
+const pelePronta=/[?&]pele=0/.test(location.search)||typeof fetch!=='function'?Promise.resolve():Promise.race([fetch('./assets/cervo-pele.bin?v=1').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>{const H=new Uint32Array(b,0,2),cab=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,H[0])));let o=H[1];
+ for(const k of cab){const n=k.nv,q=new Uint16Array(b,o,n*3);o+=n*6;const c=new Uint16Array(b,o,n*3);o+=n*6;const ix=new Uint16Array(b,o,k.ni);o+=k.ni*2;const nn=new Int8Array(b,o,n*3);o+=n*3;const si=new Uint8Array(b,o,n*4);o+=n*4;const sw=new Uint8Array(b,o,n*4);o+=n*4;o=o+3&~3;
+  const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),W=new Float32Array(n*4);for(let i=0;i<n;i++){const l=Math.hypot(nn[i*3],nn[i*3+1],nn[i*3+2])||1;for(let e=0;e<3;e++){P[i*3+e]=k.a[e]+q[i*3+e]/65535*k.s[e];N[i*3+e]=nn[i*3+e]/l;C[i*3+e]=c[i*3+e]/65535;}const t=sw[i*4]+sw[i*4+1]+sw[i*4+2]+sw[i*4+3]||1;for(let e=0;e<4;e++)W[i*4+e]=sw[i*4+e]/t;}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('skinIndex',new T.BufferAttribute(Uint16Array.from(si),4));g.setAttribute('skinWeight',new T.BufferAttribute(W,4));g.setIndex(new T.BufferAttribute(ix.slice(),1));g.computeBoundingSphere();g.boundingSphere.radius*=1.35;g.userData.shared=true;if(!PELE[k.k])PELE[k.k]=g;}}).catch(e=>console.warn('[Cervos] pele pronta',e)),new Promise(r=>setTimeout(r,12000))]);
 function deerSkin(kind){
  if(!PELE[kind]){const t0=performance.now();PELE[kind]=skinGeometry(deerPrims(kind),mobile?.019:.015);PELE[kind].userData.ms=Math.round(performance.now()-t0);}
  return PELE[kind];}
@@ -240,7 +246,8 @@ function makeDeer(kind){
  bones.push(neck2);   // osso 12 (meio do pescoço)
  root.add(body);
  const geo=deerSkin(kind),skin=new T.SkinnedMesh(geo,peloMat(kind)),ink=new T.SkinnedMesh(geo,inkMat);
- skin.castShadow=true;ink.userData.ink=true;root.add(skin,ink);root.updateMatrixWorld(true);
+ skin.castShadow=true;ink.userData.ink=true;ink.userData.animeOutline=true;root.add(skin,ink);   // site v139: o contorno automático (anime-genshin.js) fazia outro contorno em cima deste
+root.updateMatrixWorld(true);
  const sk=new T.Skeleton(bones);skin.bind(sk);ink.bind(sk,skin.bindMatrix);
  body.scale.setScalar(S);
  // rosto: narinas, boca, olho amendoado cor de âmbar com cílios
@@ -540,5 +547,5 @@ function install(){
  })(last);
  window.arcanoAnimais={deer,herds,homes,makeDeer,hit:(d,dmg)=>hit(d,dmg,0,{x:state.px,z:state.pz}),config:{BIRTH_MIN,BIRTH_MAX,GROW_TIME}};
 }
-install();
+pelePronta.then(install);
 })();

@@ -72,6 +72,19 @@ function escolhe(rec,cam,esp,yE,pxm){   // [0,nE) = espelho (e também tela) · 
  if(v2){const D2=v2.instanceMatrix.array,C2=C&&v2.instanceColor.array;let k=0;const poe=L=>{for(let i=0;i<L.length;i+=2){D2.set(M.subarray(L[i]*16,L[i+1]*16),k*16);if(C)C2.set(C.subarray(L[i]*3,L[i+1]*3),k*3);k+=L[i+1]-L[i];}};poe(perto2);rec.nE2=k;poe(longe2);rec.nA2=k;
   v2.instanceMatrix.updateRange.count=k*16;if(k)v2.instanceMatrix.needsUpdate=true;if(C){v2.instanceColor.updateRange.count=k*3;if(k)v2.instanceColor.needsUpdate=true;}}}
 
+/* ---------- chão da ilha em pedaços (site v139): os mesmos vértices, com a lista de triângulos separada por quadrados de 72 m.
+   Só vai para a tela (e para o reflexo) o pedaço que aparece; a malha inteira continua existindo para quem consulta o terreno ---------- */
+let chao=null,t0Chao=0;
+function divideChao(){if(chao||!SET||/[?&]chao=0/.test(location.search))return;const L=cena.children.filter(o=>o.isMesh&&/^Ilha Central · terreno/.test(o.name)&&o.geometry.index);if(!L.length)return;
+ if(!t0Chao)t0Chao=performance.now();if(!window.arcanoGramaBaixa&&performance.now()-t0Chao<45000)return;   // a grama baixa lê a malha inteira antes
+ chao=new T.Group();chao.name='Pedaços do terreno da ilha';const G=72;
+ for(const o of L){o.updateMatrixWorld(true);const g=o.geometry,P=g.attributes.position,I=g.index.array,K=new Map();
+  for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2],k=Math.floor((P.getX(a)+P.getX(b)+P.getX(c))/3/G)+','+Math.floor((P.getZ(a)+P.getZ(b)+P.getZ(c))/3/G);let l=K.get(k);if(!l)K.set(k,l=[]);l.push(a,b,c);}
+  for(const l of K.values()){const q=new T.BufferGeometry();q.attributes=g.attributes;q.setIndex(new T.BufferAttribute(new Uint32Array(l),1));const x=new T.Box3();for(const i of l){v0.fromBufferAttribute(P,i);x.expandByPoint(v0);}x.min.y-=.6;x.max.y+=.3;q.boundingBox=x;q.boundingSphere=x.getBoundingSphere(new T.Sphere());
+   const m=new T.Mesh(q,o.material);m.name='pedaço do terreno';m.receiveShadow=o.receiveShadow;m.castShadow=o.castShadow;m.renderOrder=o.renderOrder;m.matrixAutoUpdate=false;m.matrix.copy(o.matrixWorld);m.userData.pedaco=o;m.userData.semContorno=true;m.raycast=()=>{};chao.add(m);}
+  o.layers.test=()=>false;}
+ cena.add(chao);chao.updateMatrixWorld(true);}
+
 /* ---------- grama do vale (site v138): setores de 10 m, fixos. Longe, cada tufo usa menos triângulos (erro de ~1,3 pixel);
    setor atrás de casa ou morro não é desenhado ---------- */
 const tapetes=new Map(),NIVEL=[.16,.25,.5],ERRO=1.3;
@@ -156,7 +169,7 @@ function juntaCasa(){const casa=window.arcanoAnimeHouse;if(!casa||casa.userData.
  console.info('[Casa] '+antes+' peças fixas em '+depois);nFilhos=-1;}
 
 let grupo=null,cena=null,api=null;
-function procura(){   // malhas novas; as que mudam o tempo todo (bichos) ficam de fora
+function procura(){try{divideChao();}catch(e){console.warn('[Corte] chão',e);}   // malhas novas; as que mudam o tempo todo (bichos) ficam de fora
  cena.traverse(o=>{if(!o.isInstancedMesh||o.userData.semCorte||recs.has(o))return;const w=olho.get(o),v=o.instanceMatrix.version;if(!w){olho.set(o,{v,q:0});if(!/Tapete de grama/.test(o.name))return;}
   else{const dv=v-w.v;w.v=v;if(dv>12){if(++w.q>1){o.userData.semCorte=true;if(o.count*tri(o.geometry)>4000&&o.geometry.attributes.position.count>300)bandos.set(o,{ve:true});}return;}}
   if(o.count<8||temAtr(o.geometry)||o.count*tri(o.geometry)<5000||o.morphTexture)return;
@@ -188,6 +201,6 @@ function instala(){api=window.arcanoWaterV1226;if(!api||!api.renderer||!api.scen
   for(const q of recs.values()){delete q.s.layers.test;q.vista.visible=false;if(q.v2)q.v2.visible=false;}const esc=zonas.filter(z=>!z.ve);esc.forEach(z=>mostraZona(z,true));const aq=!aqua.ve;if(aq)for(const o of aqua.l)delete o.layers.test;caixas.visible=false;for(const o of bandos.keys())delete o.layers.test;try{return ant.apply(this,arguments);}finally{caixas.visible=true;esc.forEach(z=>mostraZona(z,false));if(aq)for(const o of aqua.l)o.layers.test=some;for(const [o,b] of bandos)if(!b.ve)o.layers.test=()=>false;for(const q of recs.values())q.s.layers.test=()=>false;conta('tela');}};
  setTimeout(function casa(){if(window.arcanoCasaSolta)return;if(window.arcanoAnimeHouse&&!window.arcanoIntroAtiva)try{juntaCasa();}catch(e){console.warn('[Casa]',e);}else setTimeout(casa,1500);},6000);
  procura();setInterval(()=>{if(!document.hidden&&ligado)procura();},1500);
- window.arcanoCorte={oclusao(v){OCL=!!v&&SET;for(const S of setores.values()){S.ve=true;S.zeros=0;S.p0=null;}for(const S of azul){S.ve=true;S.zeros=0;S.p0=null;}for(const z of zonas){z.zeros=0;z.p0=null;mostraZona(z,true);}for(const q of recs.values())q.suja=true;for(const q of tapetes.values())q.suja=true;ult.h=0;},tapetes,get quadro(){return quadro;},setores,aqua,get azul(){return azul;},juntaCasa,recs,bandos,get zonas(){return zonas;},get numeros(){return {malhas:recs.size,instancias:nT,naTela:nV,refeitas,lugares:zonas.length,escondidos:zonas.filter(z=>!z.ve).length,pecasEscondidas:zonas.reduce((s,z)=>s+(z.ve?0:z.m.length),0),setores:setores.size,setoresEscondidos:[...setores.values()].filter(S=>!S.ve).length,agua:azul.length,aguaVista:vistaAgua};},liga(v){ligado=!!v;caixas.visible=ligado;if(!ligado){for(const [o,q] of tapetes){delete o.layers.test;q.ve=true;o.geometry=q.g;q.k=-1;}for(const z of zonas)mostraZona(z,true);for(const S of setores.values())S.ve=true;for(const S of azul)S.ve=true;vistaAgua=true;for(const o of aqua.l)delete o.layers.test;aqua.ve=true;for(const [o,b] of bandos){b.ve=true;delete o.layers.test;}}for(const q of recs.values()){if(ligado)q.s.layers.test=()=>false;else{delete q.s.layers.test;q.vista.visible=false;if(q.v2)q.v2.visible=false;}q.suja=true;}}};}
+ window.arcanoCorte={oclusao(v){OCL=!!v&&SET;for(const S of setores.values()){S.ve=true;S.zeros=0;S.p0=null;}for(const S of azul){S.ve=true;S.zeros=0;S.p0=null;}for(const z of zonas){z.zeros=0;z.p0=null;mostraZona(z,true);}for(const q of recs.values())q.suja=true;for(const q of tapetes.values())q.suja=true;ult.h=0;},tapetes,get chao(){return chao;},get quadro(){return quadro;},setores,aqua,get azul(){return azul;},juntaCasa,recs,bandos,get zonas(){return zonas;},get numeros(){return {malhas:recs.size,instancias:nT,naTela:nV,refeitas,lugares:zonas.length,escondidos:zonas.filter(z=>!z.ve).length,pecasEscondidas:zonas.reduce((s,z)=>s+(z.ve?0:z.m.length),0),setores:setores.size,setoresEscondidos:[...setores.values()].filter(S=>!S.ve).length,agua:azul.length,aguaVista:vistaAgua};},liga(v){ligado=!!v;caixas.visible=ligado;if(!ligado){for(const [o,q] of tapetes){delete o.layers.test;q.ve=true;o.geometry=q.g;q.k=-1;}for(const z of zonas)mostraZona(z,true);for(const S of setores.values())S.ve=true;for(const S of azul)S.ve=true;vistaAgua=true;for(const o of aqua.l)delete o.layers.test;aqua.ve=true;for(const [o,b] of bandos){b.ve=true;delete o.layers.test;}}for(const q of recs.values()){if(ligado)q.s.layers.test=()=>false;else{delete q.s.layers.test;q.vista.visible=false;if(q.v2)q.v2.visible=false;}q.suja=true;}}};}
 instala();
 })();

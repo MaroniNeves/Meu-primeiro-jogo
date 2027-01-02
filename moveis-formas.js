@@ -14,7 +14,7 @@ const T=window.THREE,OJ=window.arcanoObjetos;if(!T||!OJ||!OJ._)return;
 const PI=Math.PI,TAU=PI*2,cos=Math.cos,sin=Math.sin,abs=Math.abs,min=Math.min,max=Math.max;
 const {RECEITA,sup,manchas,fio,damasco,laca,veios,capitone,tb,al,cx,perna,quatro,crista}=OJ._,{tubo,torno,por,sub,moldura,mat,movel,planta,comida,C}=OJ;
 const rng=s=>{s=(s>>>0)||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
-const V=(x,y,z)=>new T.Vector3(x,y,z),bola=(r,a,b)=>new T.SphereGeometry(r,a||10,b||7);
+const V=(x,y,z)=>new T.Vector3(x,y,z),bola=(r,a,b)=>r<.02?new T.SphereGeometry(r,min(a||10,6),min(b||7,4)):new T.SphereGeometry(r,a||10,b||7);
 
 // ================= materiais novos =================
 const quadros=(g,q,S,n,rej,l)=>{for(const [k,c] of [[g,rej],[q,'#3a3a3a']]){k.fillStyle=c;for(let i=0;i<=n;i++){k.fillRect(i*S/n-l/2,0,l,S);k.fillRect(0,i*S/n-l/2,S,l);}}};
